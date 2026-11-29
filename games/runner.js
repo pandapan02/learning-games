@@ -22,6 +22,7 @@
 
   var GAME_INST = null;
   var STOPPED = false;   /* 出题时角色完全停住，答完才走 */
+  var GAME_OVER = false; /* 生命耗尽：停掉一切，只弹一次结算 */
   var HITSTOP = 0;       /* 答对后的顿帧（秒），0.07 = 70 毫秒 */
   var ASKED = {};        /* 已经出过题的坑序号，每个坑只问一次 */
   var HEARTBEAT = null;  /* 悬停时的心跳定时器 */
@@ -131,8 +132,20 @@
         '</div>';
 
       var host = document.getElementById('rnHost');
+      /* 竖屏时提醒一句：横过来玩视野更好 */
+      if (host.clientHeight > host.clientWidth * 1.3) {
+        var tip = document.createElement('div');
+        tip.textContent = '↻ 横屏玩视野更好';
+        tip.style.cssText = 'position:absolute;left:0;right:0;top:38%;text-align:center;' +
+          'color:#5bb8ff;font-size:3.4vmin;font-weight:800;opacity:.75;pointer-events:none;z-index:4';
+        host.appendChild(tip);
+        setTimeout(function () { try { tip.remove(); } catch (e) {} }, 4000);
+      }
       var hostW = host.clientWidth || 960;
-      var hostH = host.clientHeight || 540;
+      var hostH0 = host.clientHeight || 540;
+      /* 限成 16:9：竖屏下不拉成一条，画面不变形，下面留给选项 */
+      var hostH = Math.min(hostH0, Math.round(hostW * 3 / 4));
+      if (hostH < 200) hostH = Math.max(200, hostH0);
 
       var GRAV_UP = 1500, GRAV_DOWN = 2700;
       var JUMP_H = 170, JUMP_V = -Math.sqrt(2 * GRAV_UP * JUMP_H);
@@ -163,6 +176,7 @@
         create: function () {
           var self = this;
           PITS = []; lives = LIVES; this.falling = false; this.pass = 0; this.answered = true;
+          GAME_OVER = false;
           SCORE = 0; STREAK = 0; ASKED = {};           var _first = this;
           setTimeout(function () { try { _first.askNext(); } catch (e) {} }, 400);
           document.getElementById('rnHearts').textContent = '♥♥♥';
@@ -313,7 +327,7 @@
         },
 
         fallInPit: function () {
-          if (this.falling) return;
+          if (this.falling || GAME_OVER || lives <= 0) return;
           this.airHover = false;
           if (this.hero && this.hero.body) this.hero.body.setAllowGravity(true);
           if (this.pass > 0) {
@@ -343,6 +357,10 @@
           }
 
           lives--;
+          if (lives <= 0 && this.hero.body) {
+            this.hero.setVelocity(0, 0);
+            this.hero.body.setAllowGravity(false);
+          }
           var hh = '';
           for (var h2 = 0; h2 < LIVES; h2++) hh += (h2 < lives ? '♥' : '♡');
           document.getElementById('rnHearts').textContent = hh;
@@ -360,6 +378,7 @@
           var self = this;
           this.falling = false;
           if (lives <= 0) {
+            GAME_OVER = true;
             this.flash('三条命用完了', '#ff5c6c');
             setTimeout(function () {
               if (ctx && ctx.finish) ctx.finish('酷跑：掉坑 3 次，得分 ' + SCORE);
@@ -548,7 +567,7 @@
 
         update: function (time, delta) {
           var dt = Math.min(0.05, delta / 1000);
-          if (this.falling || !this.hero.body || !this.hero.body.enable) return;
+          if (GAME_OVER || this.falling || !this.hero.body || !this.hero.body.enable) return;
 
           if (HITSTOP > 0) HITSTOP = Math.max(0, HITSTOP - dt);
 
@@ -614,9 +633,37 @@
         }
       });
 
+      /* 调试接口：读角色的真实坐标和状态。
+         写测试时用它判断「到底动没动」，不靠截图猜。 */
+      window.__runnerState = function () {
+        try {
+          var sc = GAME_INST && GAME_INST.scene && GAME_INST.scene.getScene('rn');
+          if (!sc || !sc.hero || !sc.hero.body) return null;
+          return {
+            x: Math.round(sc.hero.x),
+            y: Math.round(sc.hero.y),
+            vx: Math.round(sc.hero.body.velocity.x),
+            vy: Math.round(sc.hero.body.velocity.y),
+            grounded: !!(sc.hero.body.blocked.down || sc.hero.body.touching.down),
+            stopped: STOPPED,
+            hitstop: +HITSTOP.toFixed(3),
+            hover: !!sc.airHover,
+            falling: !!sc.falling,
+            pass: sc.pass,
+            answered: sc.answered,
+            lives: lives,
+            score: SCORE,
+            streak: STREAK,
+            options: document.getElementById('rnPick').children.length,
+            word: curWord ? curWord.name : null
+          };
+        } catch (e) { return null; }
+      };
+
       GAME_INST = new Phaser.Game({
         type: Phaser.CANVAS,
         parent: 'rnHost',
+        scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
         width: hostW,
         height: hostH,
         backgroundColor: '#0b0e14',
