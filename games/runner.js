@@ -105,6 +105,7 @@
       var LIVES = 3;
 
       var PITS = [], ASKED = {}, passing = -1, falling = false;
+      var fellPit = -1;      /* 掉进去的是哪个坑 */
       var stopped = false, answered = true, curWord = null, curBlank = null;
       var score = 0, streak = 0, lives = LIVES;
 
@@ -409,6 +410,17 @@
         doFall: function () {
           if (falling) return;
           falling = true;
+
+          /* 趁现在还在坑上方，记下是哪个坑。
+             等落到底再找就晚了 —— 那时角色已经飞出坑的横向范围。 */
+          fellPit = -1;
+          for (var fp = 0; fp < PITS.length; fp++) {
+            if (this.hero.x >= PITS[fp].x - 60 &&
+                this.hero.x <= PITS[fp].x + PITS[fp].w + 60) {
+              fellPit = fp;
+              break;
+            }
+          }
           lives--;
           paintHearts();
           sfx('wrong');
@@ -435,14 +447,20 @@
             return;
           }
 
-          /* 找掉进去的那个坑，复活到它对面 */
+          /* 复活到「掉进去的那个坑」对面。
+             以前是复活时现场找坑，但那时角色已经飞出范围，找不到就回起点，
+             然后撞上 ASKED 已为 true 的第一个坑，一直掉。 */
           var target = 140;
-          for (var i = 0; i < PITS.length; i++) {
-            if (PITS[i].x <= this.hero.x + 40 && PITS[i].x + PITS[i].w >= this.hero.x - 40) {
-              target = PITS[i].x + PITS[i].w + 90;
-              break;
+          if (fellPit >= 0 && PITS[fellPit]) {
+            target = PITS[fellPit].x + PITS[fellPit].w + 90;
+          } else {
+            for (var i = 0; i < PITS.length; i++) {
+              if (PITS[i].x + PITS[i].w < this.hero.x) {
+                target = PITS[i].x + PITS[i].w + 90;
+              }
             }
           }
+          fellPit = -1;
           this.hero.body.setAllowGravity(true);
           this.hero.setPosition(target, GROUND_Y - 44);
           this.hero.setVelocity(SPEED, 0);
