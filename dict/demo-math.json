@@ -1,0 +1,25 @@
+{
+ "schema": "learn-game/dict@1",
+ "subject": "math",
+ "name": "三年级 · 乘法口诀",
+ "version": 1,
+ "license": "CC-BY-4.0",
+ "words": [
+  {"name": "7×8", "trans": ["56"]},
+  {"name": "6×9", "trans": ["54"]},
+  {"name": "8×8", "trans": ["64"]},
+  {"name": "9×9", "trans": ["81"]},
+  {"name": "7×6", "trans": ["42"]},
+  {"name": "8×9", "trans": ["72"]},
+  {"name": "6×7", "trans": ["42"]},
+  {"name": "9×7", "trans": ["63"]},
+  {"name": "5×8", "trans": ["40"]},
+  {"name": "4×9", "trans": ["36"]},
+  {"name": "6×6", "trans": ["36"]},
+  {"name": "7×9", "trans": ["63"]},
+  {"name": "8×7", "trans": ["56"]},
+  {"name": "9×6", "trans": ["54"]},
+  {"name": "5×7", "trans": ["35"]},
+  {"name": "4×7", "trans": ["28"]}
+ ]
+}
