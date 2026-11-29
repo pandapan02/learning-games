@@ -126,6 +126,19 @@
             '<div class="raBtn" data-k="jump" style="pointer-events:auto;background:rgba(61,220,151,.22);' +
               'border-color:#3ddc97">跳</div>' +
           '</div>' +
+          '<div id="raPreview" style="position:absolute;left:50%;top:50%;' +
+            'transform:translate(-50%,-50%);display:none;flex-direction:column;' +
+            'align-items:center;justify-content:center;gap:2.5vmin;' +
+            'padding:5vmin 7vmin;background:rgba(8,12,18,.93);border:2px solid #5bb8ff;' +
+            'border-radius:2.4vmin;z-index:8;min-width:52vmin;text-align:center">' +
+            '<div id="raPvTip" style="font-size:3vmin;color:#5bb8ff;font-weight:800">先看一眼，马上要打它</div>' +
+            '<div id="raPvWord" style="font-size:10vmin;font-weight:900;color:#ffc857;letter-spacing:.5vmin;line-height:1.1"></div>' +
+            '<div id="raPvMean" style="font-size:4.6vmin;color:#eef3f9;font-weight:800"></div>' +
+            '<div id="raPvCount" style="font-size:2.6vmin;color:#8794a7;margin-top:1vmin"></div>' +
+            '<div id="raPvSkip" style="font-size:2.8vmin;color:#8794a7;margin-top:1vmin;' +
+              'border:1.5px solid #3a4658;border-radius:1.4vmin;padding:.8vmin 2.4vmin;cursor:pointer">' +
+              '跳过预读 ›</div>' +
+          '</div>' +
           '<div id="raMsg" style="position:absolute;left:0;right:0;top:30%;text-align:center;' +
             'font-size:4.5vmin;font-weight:900;pointer-events:none;opacity:0;transition:.25s;z-index:5"></div>' +
         '</div>';
@@ -146,6 +159,8 @@
       padEl.style.bottom = 'auto';
       padEl.style.padding = '0 3vmin';
       pick.style.top = Math.round(OFF + H * 0.5) + 'px';
+      var pvEl = document.getElementById('raPreview');
+      pvEl.style.top = Math.round(OFF + H * 0.5) + 'px';
 
       var GROUND_Y = Math.round(H * 0.82);
       var GRAV = 1500;
@@ -168,6 +183,7 @@
       var invulnUntil = 0;
       var knockUntil = 0;   /* 击退期间不覆盖速度，否则一帧就抹掉了 */
       var wrongThisRun = [];      /* 第一关答错的词对象，第二关的怪全靠它 */
+      var previewing = false;     /* 预读中：英雄停住，读完才放怪 */
       var l1WrongCount = 0, l2Cleared = 0, l2Total = 0;
 
       function mult(n) {
@@ -576,6 +592,37 @@
           this.time.addEvent({ delay: 50, loop: true, callback: function () { self.tick(); } });
         },
 
+        showPreview: function (words, onDone) {
+          var pv = document.getElementById('raPreview');
+          var pvWord = document.getElementById('raPvWord');
+          var pvMean = document.getElementById('raPvMean');
+          var pvCount = document.getElementById('raPvCount');
+          var pvSkip = document.getElementById('raPvSkip');
+          var i = 0, timer = null, finished = false;
+
+          function finish() {
+            if (finished) return;
+            finished = true;
+            if (timer) clearTimeout(timer);
+            pv.style.display = 'none';
+            previewing = false;
+            onDone();
+          }
+          function show() {
+            if (i >= words.length) { finish(); return; }
+            var w = words[i++];
+            pvWord.textContent = w.name;
+            pvMean.textContent = meaningOf(w);
+            pvCount.textContent = i + ' / ' + words.length;
+            pv.style.display = 'flex';
+            timer = setTimeout(show, 1400);
+          }
+
+          pvSkip.onclick = finish;
+          previewing = true;
+          show();
+        },
+
         startLevel2: function () {
           level = 2;
           var words = wrongThisRun.slice(0, 6);
@@ -587,15 +634,24 @@
             score += 50;
             paintHUD();
           } else {
+            var self = this;
             flash('第二关 · 刚才错的 ' + words.length + ' 个', '#5bb8ff');
-            for (var i = 0; i < words.length; i++) {
-              this.spawnMonster(words[i], FLAG1_X + 500 + i * 420);
-            }
+            /* 先把这几个词逐个看一眼，读完再放怪 */
+            this.showPreview(words, function () {
+              for (var i = 0; i < words.length; i++) {
+                self.spawnMonster(words[i], FLAG1_X + 500 + i * 420);
+              }
+              flash('轮到它们了', '#ff8fa0');
+            });
           }
         },
 
         tick: function () {
           if (state === 'done' || !this.hero.body) return;
+          if (previewing) {                /* 预读时站住，别乱跑 */
+            this.hero.setVelocityX(0);
+            return;
+          }
           var hero = this.hero;
           var onGround = hero.body.blocked.down || hero.body.touching.down;
 
