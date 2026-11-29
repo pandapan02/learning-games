@@ -1,0 +1,225 @@
+{
+ "schema": "learn-game/dict@1",
+ "subject": "en",
+ "name": "四年级上册 Unit 4 · 校园规则",
+ "version": 1,
+ "license": "CC-BY-4.0",
+ "words": [
+  {
+   "name": "sure",
+   "trans": [
+    "当然"
+   ],
+   "usphone": "ʃʊr",
+   "unit": 4,
+   "emoji": "👍"
+  },
+  {
+   "name": "better",
+   "trans": [
+    "更好；更好的"
+   ],
+   "usphone": "ˈbetər",
+   "unit": 4,
+   "emoji": "⬆️"
+  },
+  {
+   "name": "make",
+   "trans": [
+    "使变得；使处于"
+   ],
+   "usphone": "meɪk",
+   "unit": 4,
+   "emoji": "🔨"
+  },
+  {
+   "name": "play games",
+   "trans": [
+    "玩游戏"
+   ],
+   "usphone": "",
+   "unit": 4,
+   "emoji": "🎮"
+  },
+  {
+   "name": "have a walk",
+   "trans": [
+    "散步"
+   ],
+   "usphone": "",
+   "unit": 4,
+   "emoji": "🚶"
+  },
+  {
+   "name": "talk",
+   "trans": [
+    "说话；谈心"
+   ],
+   "usphone": "tɔːk",
+   "unit": 4,
+   "emoji": "💬"
+  },
+  {
+   "name": "close",
+   "trans": [
+    "合上，闭上"
+   ],
+   "usphone": "kloʊz",
+   "unit": 4,
+   "emoji": "🚪"
+  },
+  {
+   "name": "count",
+   "trans": [
+    "数数"
+   ],
+   "usphone": "kaʊnt",
+   "unit": 4,
+   "emoji": "🔢"
+  },
+  {
+   "name": "read",
+   "trans": [
+    "读；阅读"
+   ],
+   "usphone": "rid",
+   "unit": 4,
+   "emoji": "📖"
+  },
+  {
+   "name": "get",
+   "trans": [
+    "去取"
+   ],
+   "usphone": "ɡet",
+   "unit": 4,
+   "emoji": "🫱"
+  },
+  {
+   "name": "shh",
+   "trans": [
+    "嘘"
+   ],
+   "usphone": "",
+   "unit": 4,
+   "emoji": "🤫"
+  },
+  {
+   "name": "quiet",
+   "trans": [
+    "安静的"
+   ],
+   "usphone": "'kwaɪət",
+   "unit": 4,
+   "emoji": "🤐"
+  },
+  {
+   "name": "library",
+   "trans": [
+    "图书馆"
+   ],
+   "usphone": "'laɪbrɛri",
+   "unit": 4,
+   "emoji": "📚"
+  },
+  {
+   "name": "sorry",
+   "trans": [
+    "抱歉的，惭愧的"
+   ],
+   "usphone": "'sɔri",
+   "unit": 4,
+   "emoji": "😔"
+  },
+  {
+   "name": "put back",
+   "trans": [
+    "放回原处"
+   ],
+   "usphone": "",
+   "unit": 4,
+   "emoji": "↩️"
+  },
+  {
+   "name": "rule",
+   "trans": [
+    "规则"
+   ],
+   "usphone": "ruːl",
+   "unit": 4,
+   "emoji": "📋"
+  },
+  {
+   "name": "line up",
+   "trans": [
+    "排队"
+   ],
+   "usphone": "",
+   "unit": 4,
+   "emoji": "🚶‍♂️"
+  },
+  {
+   "name": "push",
+   "trans": [
+    "推，挤"
+   ],
+   "usphone": "pʊʃ",
+   "unit": 4,
+   "emoji": "👉"
+  },
+  {
+   "name": "share",
+   "trans": [
+    "分享"
+   ],
+   "usphone": "ʃer",
+   "unit": 4,
+   "emoji": "🤝"
+  },
+  {
+   "name": "say",
+   "trans": [
+    "说，讲"
+   ],
+   "usphone": "se",
+   "unit": 4,
+   "emoji": "🗨️"
+  },
+  {
+   "name": "keep",
+   "trans": [
+    "（使）保持，处于"
+   ],
+   "usphone": "kip",
+   "unit": 4,
+   "emoji": "🔒"
+  },
+  {
+   "name": "classroom",
+   "trans": [
+    "教室"
+   ],
+   "usphone": "'klæs'rʊm",
+   "unit": 4,
+   "emoji": "🏫"
+  },
+  {
+   "name": "canteen",
+   "trans": [
+    "餐厅"
+   ],
+   "usphone": "kænˈtin",
+   "unit": 4,
+   "emoji": "🍚"
+  },
+  {
+   "name": "playground",
+   "trans": [
+    "操场"
+   ],
+   "usphone": "ˈpleˌɡraʊnd",
+   "unit": 4,
+   "emoji": "🛝"
+  }
+ ]
+}
