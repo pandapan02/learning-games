@@ -192,8 +192,8 @@
 
           this.groundGroup = this.physics.add.staticGroup();
           var segs = [], x = -200;
-          for (var k = 0; k < 14; k++) {
-            var segW = 620 + Math.random() * 200;
+          for (var k = 0; k < 22; k++) {
+            var segW = 340 + Math.random() * 120;
             segs.push([x, segW]);
             PITS.push({ x: x + segW, w: PIT_W });
             x += segW + PIT_W;
