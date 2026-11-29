@@ -22,55 +22,63 @@
 
   var G = null, AC = null;
 
-  function sfx(kind) {
+  /* iOS / 安卓都要在用户手势里创建并 resume，否则一直静音 */
+  function unlockAudio() {
     try {
-      var c = AC || (AC = new (window.AudioContext || window.webkitAudioContext)());
-      if (c.state === 'suspended') c.resume();
-      var o = c.createOscillator(), g = c.createGain(), t = c.currentTime;
-      o.connect(g); g.connect(c.destination);
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+    } catch (e) {}
+  }
+  window.addEventListener('pointerdown', unlockAudio, { once: true });
+  window.addEventListener('keydown', unlockAudio, { once: true });
+  window.addEventListener('touchstart', unlockAudio, { once: true });
+
+  /* 音高随连对上升：第 n 次连对升 n 个半音，最多 8 个 */
+  function pitchOf(streak) {
+    var half = Math.min(Math.max(streak - 1, 0), 8);
+    return Math.pow(2, half / 12);
+  }
+
+  function tone(type, f0, f1, dur, gain, when) {
+    var t = (when || 0) + AC.currentTime;
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function sfx(kind, streak) {
+    try {
+      unlockAudio();
+      if (!AC) return;
+      var p = pitchOf(streak || 1);
       if (kind === 'jump') {
-        o.type = 'square';
-        o.frequency.setValueAtTime(320, t);
-        o.frequency.exponentialRampToValueAtTime(720, t + 0.12);
-        g.gain.setValueAtTime(0.08, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        o.start(t); o.stop(t + 0.18);
+        tone('square', 300, 760, 0.13, 0.07);
       } else if (kind === 'coin') {
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(880, t);
-        o.frequency.setValueAtTime(1320, t + 0.08);
-        g.gain.setValueAtTime(0.1, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-        o.start(t); o.stop(t + 0.32);
+        /* 两声上行，越连对越高 */
+        tone('triangle', 880 * p, 880 * p, 0.07, 0.09);
+        tone('triangle', 1320 * p, 1320 * p, 0.12, 0.08, 0.07);
       } else if (kind === 'stomp') {
-        o.type = 'square';
-        o.frequency.setValueAtTime(520, t);
-        o.frequency.exponentialRampToValueAtTime(180, t + 0.14);
-        g.gain.setValueAtTime(0.11, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-        o.start(t); o.stop(t + 0.22);
+        /* 打击感：低方波 + 下滑 */
+        tone('square', 520, 160, 0.16, 0.1);
+        tone('sawtooth', 240, 90, 0.12, 0.05, 0.01);
       } else if (kind === 'level') {
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(523, t);
-        o.frequency.setValueAtTime(659, t + 0.12);
-        o.frequency.setValueAtTime(784, t + 0.24);
-        g.gain.setValueAtTime(0.1, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-        o.start(t); o.stop(t + 0.52);
+        tone('triangle', 523, 523, 0.14, 0.09);
+        tone('triangle', 659, 659, 0.14, 0.09, 0.13);
+        tone('triangle', 784, 784, 0.22, 0.1, 0.26);
       } else if (kind === 'wrong') {
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(260, t);
-        o.frequency.exponentialRampToValueAtTime(120, t + 0.2);
-        g.gain.setValueAtTime(0.08, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-        o.start(t); o.stop(t + 0.26);
+        tone('sawtooth', 260, 120, 0.22, 0.07);
       } else if (kind === 'hurt') {
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(180, t);
-        o.frequency.exponentialRampToValueAtTime(70, t + 0.3);
-        g.gain.setValueAtTime(0.12, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
-        o.start(t); o.stop(t + 0.36);
+        tone('sawtooth', 180, 60, 0.3, 0.1);
+        tone('square', 90, 50, 0.24, 0.06, 0.02);
+      } else if (kind === 'star') {
+        tone('triangle', 784, 784, 0.12, 0.09);
+        tone('triangle', 1047, 1047, 0.12, 0.09, 0.1);
+        tone('triangle', 1319, 1319, 0.24, 0.1, 0.2);
       }
     } catch (e) {}
   }
@@ -185,6 +193,7 @@
       var wrongThisRun = [];      /* 第一关答错的词对象，第二关的怪全靠它 */
       var previewing = false;     /* 预读中：英雄停住，读完才放怪 */
       var l1WrongCount = 0, l2Cleared = 0, l2Total = 0;
+      var stars = 0;   /* 通关星级：第一关错 0 次 3 星，1~2 次 2 星，3 次以上 1 星 */
 
       function mult(n) {
         if (n >= 8) return 2.0;
@@ -322,7 +331,7 @@
           if (kind === 'monster' && ref) {
             ref.alive = false;
             if (level === 2) l2Cleared++;
-            sfx('stomp');
+            sfx('stomp', streak);
             if (ref.obj) {
               try {
                 var kill = [ref.obj];
@@ -337,7 +346,7 @@
             }
             flash('打倒了！+' + gain, '#3ddc97');
           } else {
-            sfx('coin');
+            sfx('coin', streak);
             flash('+' + gain + '  ' + (w ? meaningOf(w) : ''), '#3ddc97');
           }
           if (kind === 'coin' && ref) { ref.eaten = true; if (ref.img) ref.img.destroy(); }
@@ -625,6 +634,7 @@
 
         startLevel2: function () {
           level = 2;
+          stars = l1WrongCount === 0 ? 3 : (l1WrongCount <= 2 ? 2 : 1);
           var words = wrongThisRun.slice(0, 6);
           l2Total = words.length;      /* 必须在 paintHUD 之前算好 */
           paintHUD();
@@ -716,13 +726,16 @@
             state = 'done';
             hero.setVelocityX(0);
             var rate = COIN_COUNT ? Math.round(got / COIN_COUNT * 100) : 0;
-            flash('通关！', '#ffc857');
+            var starTxt = '';
+            for (var si = 0; si < 3; si++) starTxt += (si < stars ? '★' : '☆');
+            flash(starTxt + '  通关！', '#ffc857');
+            sfx('star');
             setTimeout(function () {
               if (ctx && ctx.finish) {
-                ctx.finish('单词冒险：金币 ' + got + '/' + COIN_COUNT + ' · 第一关错 ' +
-                  l1WrongCount + ' 次 · 第二关打回 ' + l2Cleared + ' 个 · 得分 ' + score);
+                ctx.finish(starTxt + ' 单词冒险：金币 ' + got + '/' + COIN_COUNT +
+                  ' · 第一关错 ' + l1WrongCount + ' 次 · 第二关打回 ' + l2Cleared + ' 个 · 得分 ' + score);
               }
-            }, 1200);
+            }, 1400);
           }
 
           if (this.textures.exists('b_walk1')) {
@@ -746,7 +759,7 @@
         return {
           state: state, level: level,
           x: Math.round(scene.hero.x), y: Math.round(scene.hero.y),
-          hearts: hearts, got: got, score: score, streak: streak, wrong: wrong,
+          hearts: hearts, got: got, score: score, streak: streak, wrong: wrong, stars: stars,
           wrongThisRun: wrongThisRun.map(function (w) { return w.name; }),
           coinsLeft: coins.filter(function (c) { return !c.eaten; }).length,
           monstersLeft: monsters.filter(function (m) { return m.alive; }).length,
