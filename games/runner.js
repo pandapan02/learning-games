@@ -1,4 +1,4 @@
-/* 单词酷跑 · Phaser 版
+/* 单词跑酷 · Phaser 版
    答对跳过坑，答错掉下去。出题时整个人停住，想多久都行。
    依赖同目录上一级的 phaser.min.js（已在仓库里）。 */
 
@@ -22,6 +22,30 @@
 
   var GAME_INST = null;
   var STOPPED = false;   /* 出题时角色完全停住，答完才走 */
+  var HITSTOP = 0;       /* 答对后的顿帧（秒），0.07 = 70 毫秒 */
+
+  /* ── 连对倍率（借鉴天天酷跑的多层得分）──
+     答对不是 +1，是 +10 × 倍率。连对越多倍率越高，答错清零。 */
+  var SCORE = 0;
+  var STREAK = 0;
+  function mult(s) {
+    if (s >= 8) return 2.0;
+    if (s >= 5) return 1.5;
+    if (s >= 3) return 1.2;
+    return 1.0;
+  }
+  function paintScore() {
+    var el = document.getElementById('rnScore');
+    if (!el) return;
+    var m = mult(STREAK);
+    if (STREAK >= 3) {
+      el.innerHTML = '<span style="color:#ffc857">' + SCORE + '</span>' +
+        ' <span style="font-size:2.2vmin;color:#ff9f43">×' + m.toFixed(1) +
+        ' 连对' + STREAK + '</span>';
+    } else {
+      el.innerHTML = '<span style="color:#ffc857">' + SCORE + '</span>';
+    }
+  }
 
   /* ══════ 音效：Web Audio API 现场合成 ══════
      五个短音，零文件、零依赖。
@@ -87,7 +111,7 @@
         '<div id="rnHud" style="position:absolute;left:0;top:0;right:0;display:flex;' +
         'justify-content:space-between;padding:1.2vmin 2vmin;font-size:2.8vmin;' +
         'font-weight:900;pointer-events:none;z-index:2">' +
-        '<div id="rnHearts" style="color:#ff5c6c">♥♥♥</div>' +
+        '<div><div id="rnHearts" style="color:#ff5c6c">♥♥♥</div><div id="rnScore" style="color:#ffc857;font-size:3.4vmin;margin-top:0.6vmin"></div></div>' +
         '<div id="rnWord" style="color:#ffc857;text-align:right;line-height:1.3"></div></div>' +
         '<div id="rnPick" style="position:absolute;left:0;right:0;bottom:0;display:flex;' +
         'gap:1.2vmin;justify-content:center;padding:2vmin 2vmin 3vmin;flex-wrap:wrap;z-index:3"></div>' +
@@ -116,6 +140,7 @@
         create: function () {
           var self = this;
           PITS = []; lives = LIVES; this.falling = false; this.pass = 0; this.answered = true;
+          SCORE = 0; STREAK = 0;
           document.getElementById('rnHearts').textContent = '♥♥♥';
 
           var sky = this.add.graphics();
@@ -249,7 +274,7 @@
           if (lives <= 0) {
             this.flash('三条命用完了', '#ff5c6c');
             setTimeout(function () {
-              if (ctx && ctx.finish) ctx.finish('跑酷：掉坑 3 次');
+              if (ctx && ctx.finish) ctx.finish('酷跑：掉坑 3 次，得分 ' + SCORE);
             }, 1200);
             return;
           }
@@ -263,6 +288,25 @@
           this.answered = true;
           this.pass = 0;
           STOPPED = false;
+          HITSTOP = 0;
+        },
+
+        slowTint: function () {
+          if (!this.tintFx) {
+            this.tintFx = this.add.graphics();
+            this.tintFx.setScrollFactor(0);
+            this.tintFx.setDepth(60);
+          }
+          var g = this.tintFx;
+          g.clear();
+          g.fillStyle(0x5bb8ff, 0.10);
+          g.fillRect(0, 0, hostW, hostH);
+          g.lineStyle(3, 0x8fd4ff, 0.45);
+          g.strokeRect(2, 2, hostW - 4, hostH - 4);
+        },
+
+        clearTint: function () {
+          if (this.tintFx) this.tintFx.clear();
         },
 
         flash: function (text, color) {
@@ -314,6 +358,7 @@
             box.appendChild(b);
           });
           this.pass = 0;
+          paintScore();
           STOPPED = true;      /* 出题 → 整个人停住，想多久都行 */
           sfx('slow');
         },
@@ -333,17 +378,19 @@
             if (nextIdx >= 0) this.pass = 1;
             sfx('right');
 
-            /* ── hit stop：答对那一下，画面停 70 毫秒 ──
-               物理和动画都暂停，让"过坑"这个动作有分量。
-               震动幅度给得轻（0.004），多了会晕。 */
+            /* 连对倍率：答对就涨连对，分数按当前倍率加 */
+            STREAK++;
+            var gain = Math.round(10 * mult(STREAK));
+            SCORE += gain;
+            paintScore();
+            this.flash('+' + gain + (STREAK >= 3 ? ' ×' + mult(STREAK).toFixed(1) : ''), '#3ddc97');
+
+            /* ── hit stop：答对那一下，速度归零 70 毫秒 ──
+               不用 physics.world.pause() —— 实测它不仅会卡住，
+               还可能和慢放叠加，导致 resume 不生效。
+               现在改成 HITSTOP 计时，每帧算速度，不存在忘了恢复的状态。 */
             this.cameras.main.shake(140, 0.004);
-            if (this.physics && this.physics.world) {
-              this.physics.world.pause();
-              var _self = this;
-              setTimeout(function () {
-                try { _self.physics.world.resume(); } catch (e) {}
-              }, 70);
-            }
+            HITSTOP = 0.07;
             if (curWord) ctx.onResult(curWord.name, true, 2);
             this.flash('✓', '#3ddc97');
           } else {
@@ -351,6 +398,8 @@
             el.style.background = 'rgba(255,92,108,.3)';
             this.pass = 0;
             sfx('wrong');
+            STREAK = 0;          /* 答错清零，倍率归 1 */
+            paintScore();
             if (curWord) ctx.onResult(curWord.name, false, 0);
             this.flash('✗ ' + blank.toUpperCase(), '#ff5c6c');
           }
@@ -361,7 +410,9 @@
           var dt = Math.min(0.05, delta / 1000);
           if (this.falling || !this.hero.body || !this.hero.body.enable) return;
 
-          var wantSpeed = STOPPED ? 0 : (this.pass > 0 ? SPEED * 1.75 : SPEED);
+          if (HITSTOP > 0) HITSTOP = Math.max(0, HITSTOP - dt);
+          var wantSpeed = (STOPPED || HITSTOP > 0) ? 0
+                        : (this.pass > 0 ? SPEED * 1.75 : SPEED);
           if (this.hero.body.velocity.x < wantSpeed - 10) this.hero.setVelocityX(wantSpeed);
           else if (this.hero.body.velocity.x > wantSpeed + 10) this.hero.setVelocityX(wantSpeed);
 
@@ -378,6 +429,27 @@
                   (this.hero.body.blocked.down || this.hero.body.touching.down)) {
                 this.hero.setVelocityY(JUMP_V);
                 sfx('jump');
+
+                /* ── 起跳慢放（子弹时间）──
+                   只对"答对后这一跳"生效。
+                   physics.world.timeScale 值越大越慢：2.6 ≈ 慢 2.6 倍。 */
+                /* 起跳的"慢放感"只用视觉做，不改物理时间。
+                   改 physics.world.timeScale 实测会和 hit stop 打架。 */
+                if (!this.slowed) {
+                  this.slowed = true;
+                  var _sc = this;
+                  try {
+                    this.cameras.main.zoomTo(1.07, 140, 'Sine.easeOut');
+                    this.slowTint();
+                  } catch (e) {}
+                  setTimeout(function () {
+                    try {
+                      _sc.cameras.main.zoomTo(1.0, 300, 'Sine.easeOut');
+                      _sc.clearTint();
+                    } catch (e) {}
+                    _sc.slowed = false;
+                  }, 320);
+                }
               }
             }
           }
