@@ -1,0 +1,9 @@
+{
+  "id": "yourgame",
+  "name": "🎮 你们的玩法",
+  "goal": "学完能 ____（能 + 动词 + 判断标准）",
+  "desc": "一句话说清怎么玩",
+  "stage": true,
+  "needs": ["dict"],
+  "notes": ""
+}
