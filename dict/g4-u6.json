@@ -1,0 +1,99 @@
+{
+ "schema": "learn-game/dict@1",
+ "subject": "en",
+ "name": "四年级上册 Unit 6 · 交通规则",
+ "version": 1,
+ "license": "CC-BY-4.0",
+ "words": [
+  {
+   "name": "stop",
+   "trans": [
+    "停下"
+   ],
+   "usphone": "stɑp",
+   "unit": 6,
+   "emoji": "🛑"
+  },
+  {
+   "name": "should",
+   "trans": [
+    "应该"
+   ],
+   "usphone": "ʃəd",
+   "unit": 6,
+   "emoji": "🟢"
+  },
+  {
+   "name": "shouldn't",
+   "trans": [
+    "不应该"
+   ],
+   "usphone": "",
+   "unit": 6,
+   "emoji": "🔴"
+  },
+  {
+   "name": "watch out",
+   "trans": [
+    "当心"
+   ],
+   "usphone": "",
+   "unit": 6,
+   "emoji": "⚠️"
+  },
+  {
+   "name": "light",
+   "trans": [
+    "灯"
+   ],
+   "usphone": "laɪt",
+   "unit": 6,
+   "emoji": "💡"
+  },
+  {
+   "name": "phone",
+   "trans": [
+    "手机"
+   ],
+   "usphone": "foʊn",
+   "unit": 6,
+   "emoji": "📱"
+  },
+  {
+   "name": "street",
+   "trans": [
+    "街道"
+   ],
+   "usphone": "strit",
+   "unit": 6,
+   "emoji": "🛣️"
+  },
+  {
+   "name": "safety",
+   "trans": [
+    "安全，平安"
+   ],
+   "usphone": "ˈseɪfti",
+   "unit": 6,
+   "emoji": "🛡️"
+  },
+  {
+   "name": "careful",
+   "trans": [
+    "小心的"
+   ],
+   "usphone": "'kɛrfl",
+   "unit": 6,
+   "emoji": "⚠️"
+  },
+  {
+   "name": "safe",
+   "trans": [
+    "安全的"
+   ],
+   "usphone": "seɪf",
+   "unit": 6,
+   "emoji": "🛡️"
+  }
+ ]
+}
