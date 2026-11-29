@@ -1,19 +1,17 @@
 
-/* ══════════ 单词冒险 v1.0 ══════════
-   自己走 → 碰金币出题 → 答对吃到 / 答错留下 → 走到终点结算
+/* ══════════ 单词冒险 v1.1 ══════════
+   自己走 → 碰金币答题 / 撞怪答题 → 走到终点
 
-   状态只有三个：
-     walk      自由走动
-     question  答题中，锁移动
-     done      终点结算
+   怪 = 错题本里的词（LG.wrongBook）
+   答对打倒它，答错扣一颗心、被弹开
 
-   素材：Kenney CC0（bunny / coin / ground）
+   状态：walk / question / done
 */
 (function () {
   if (typeof Phaser === 'undefined') {
     LG.register({
       id: 'adventure', name: '🗺️ 单词冒险',
-      goal: '走到终点，路上碰金币答题',
+      goal: '走到终点，路上答题打怪',
       desc: '需要 Phaser，当前没加载到',
       subjects: ['en'],
       mount: function (root) {
@@ -46,13 +44,13 @@
         g.gain.setValueAtTime(0.1, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
         o.start(t); o.stop(t + 0.32);
-      } else if (kind === 'right') {
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(660, t);
-        o.frequency.setValueAtTime(990, t + 0.06);
-        g.gain.setValueAtTime(0.09, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        o.start(t); o.stop(t + 0.24);
+      } else if (kind === 'stomp') {
+        o.type = 'square';
+        o.frequency.setValueAtTime(520, t);
+        o.frequency.exponentialRampToValueAtTime(180, t + 0.14);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        o.start(t); o.stop(t + 0.22);
       } else if (kind === 'wrong') {
         o.type = 'sawtooth';
         o.frequency.setValueAtTime(260, t);
@@ -60,6 +58,13 @@
         g.gain.setValueAtTime(0.08, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
         o.start(t); o.stop(t + 0.26);
+      } else if (kind === 'hurt') {
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(180, t);
+        o.frequency.exponentialRampToValueAtTime(70, t + 0.3);
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+        o.start(t); o.stop(t + 0.36);
       }
     } catch (e) {}
   }
@@ -67,8 +72,8 @@
   LG.register({
     id: 'adventure',
     name: '🗺️ 单词冒险',
-    goal: '走到终点，路上碰金币答题',
-    desc: '自己走，碰金币答题，答对吃到金币',
+    goal: '走到终点，路上答题打怪',
+    desc: '自己走，碰金币答题，撞怪答题；答错扣心',
     subjects: ['en'],
 
     mount: function (root, ctx) {
@@ -87,17 +92,21 @@
           '<div id="raHud" style="position:absolute;left:0;top:0;right:0;display:flex;' +
             'justify-content:space-between;align-items:flex-start;padding:1.2vmin 2vmin;' +
             'font-size:2.8vmin;font-weight:900;pointer-events:none;z-index:2">' +
-            '<div><div id="raCoins" style="color:#ffc857;font-size:3.4vmin">金币 0 / 12</div>' +
-            '<div id="raScore" style="font-size:4vmin;margin-top:.6vmin;color:#eef3f9"></div></div>' +
+            '<div>' +
+              '<div id="raHearts" style="color:#ff5c6c;font-size:3.6vmin;letter-spacing:.4vmin">♥♥♥</div>' +
+              '<div id="raCoins" style="color:#ffc857;font-size:3.2vmin;margin-top:.4vmin">金币 0 / 12</div>' +
+              '<div id="raScore" style="font-size:3.6vmin;margin-top:.4vmin;color:#eef3f9"></div>' +
+            '</div>' +
             '<div id="raTip" style="font-size:2vmin;color:#8794a7;text-align:right;line-height:1.4">' +
             '← → 走 · 空格跳</div>' +
           '</div>' +
           '<div id="raPick" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);' +
             'display:none;flex-direction:column;align-items:center;gap:2vmin;' +
-            'padding:3vmin 4vmin;background:rgba(11,14,20,.94);border:2px solid #5bb8ff;' +
+            'padding:3vmin 4vmin;background:rgba(11,14,20,.95);border:2px solid #5bb8ff;' +
             'border-radius:2vmin;z-index:6;max-width:92%">' +
             '<div id="raWord" style="color:#ffc857;text-align:center;line-height:1.4"></div>' +
-            '<div id="raOpts" style="display:flex;gap:1.5vmin;flex-wrap:wrap;justify-content:center"></div>' +
+            '<div id="raOpts" style="display:flex;gap:1.5vmin;flex-wrap:wrap;justify-content:center;' +
+              'max-width:78vmin"></div>' +
           '</div>' +
           '<div id="raPad" style="position:absolute;left:0;right:0;bottom:0;display:flex;' +
             'justify-content:space-between;padding:2vmin 3vmin;z-index:4;pointer-events:none">' +
@@ -108,7 +117,7 @@
             '<div class="raBtn" data-k="jump" style="pointer-events:auto;background:rgba(61,220,151,.22);' +
               'border-color:#3ddc97">跳</div>' +
           '</div>' +
-          '<div id="raMsg" style="position:absolute;left:0;right:0;top:38%;text-align:center;' +
+          '<div id="raMsg" style="position:absolute;left:0;right:0;top:30%;text-align:center;' +
             'font-size:4.5vmin;font-weight:900;pointer-events:none;opacity:0;transition:.25s;z-index:5"></div>' +
         '</div>';
 
@@ -116,21 +125,15 @@
       var pick = document.getElementById('raPick');
       var W = host.clientWidth || 960;
       var H0 = host.clientHeight || 540;
-      /* 横屏 16:9；竖屏 4:3（16:9 在手机上只有一条缝） */
       var portrait = H0 > W * 1.1;
       var H = Math.min(H0, Math.round(W * (portrait ? 0.78 : 9 / 16)));
       if (H < 200) H = Math.max(200, H0);
-      /* 操作键一律压在画布内下沿 —— 竖屏下也离拇指近，不用伸到屏幕最底 */
+
       var padEl = document.getElementById('raPad');
       var btnPx = Math.max(68, Math.round(Math.min(W, H) * 0.16));
-      /* 画布垂直居中：把上方多出来的空白分一半 */
       var OFF = Math.max(0, Math.round((H0 - H - btnPx - 16) / 2));
       var hasRoom = H0 - H > btnPx + 40;
-      if (hasRoom) {
-        padEl.style.top = (OFF + H + 10) + 'px';
-      } else {
-        padEl.style.top = (OFF + H - btnPx - 10) + 'px';
-      }
+      padEl.style.top = hasRoom ? (OFF + H + 10) + 'px' : (OFF + H - btnPx - 10) + 'px';
       padEl.style.bottom = 'auto';
       padEl.style.padding = '0 3vmin';
       pick.style.top = Math.round(OFF + H * 0.5) + 'px';
@@ -141,13 +144,17 @@
       var SPEED = 200;
       var COIN_GAP = 300, COIN_COUNT = 12;
       var FLAG_X = 200 + COIN_COUNT * COIN_GAP + 200;
+      var MONSTER_X = [650, 1450, 2250, 3050];
+      var MAX_HEARTS = 3;
 
       var state = 'walk';
       var keys = { left: false, right: false };
-      var jumpQueued = false;   /* 按下就排队，tick 里消费 —— 快按一下也能跳 */
-      var coins = [], scene = null;
-      var curCoin = null, curWord = null, curBlank = null;
-      var got = 0, score = 0, streak = 0, wrong = 0;
+      var jumpQueued = false;
+      var coins = [], monsters = [], scene = null;
+      var curRef = null, curKind = null, curWord = null, curBlank = null;
+      var curCorrect = null;
+      var got = 0, score = 0, streak = 0, wrong = 0, hearts = MAX_HEARTS;
+      var invulnUntil = 0;
 
       function mult(n) {
         if (n >= 8) return 2.0;
@@ -158,10 +165,16 @@
       function paintHUD() {
         var c = document.getElementById('raCoins');
         var s = document.getElementById('raScore');
+        var h = document.getElementById('raHearts');
         if (c) c.textContent = '金币 ' + got + ' / ' + COIN_COUNT;
+        if (h) {
+          var t = '';
+          for (var i = 0; i < MAX_HEARTS; i++) t += (i < hearts ? '♥' : '♡');
+          h.textContent = t;
+        }
         if (s) {
           s.innerHTML = streak >= 3
-            ? '<span style="color:#ffc857">' + score + '</span> <span style="font-size:2.2vmin;color:#ff9f43">×' + mult(streak).toFixed(1) + '</span>'
+            ? '<span style="color:#ffc857">' + score + '</span> <span style="font-size:2.4vmin;color:#ff9f43">×' + mult(streak).toFixed(1) + '</span>'
             : '<span style="color:#eef3f9">' + score + '</span>';
         }
       }
@@ -171,47 +184,96 @@
         m.textContent = text;
         m.style.color = color;
         m.style.opacity = '1';
-        setTimeout(function () { m.style.opacity = '0'; }, 700);
+        setTimeout(function () { m.style.opacity = '0'; }, 750);
+      }
+      function pool() {
+        return (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{2,12}$/.test(w.name); });
+      }
+      function meaningOf(w) {
+        return (w.trans && w.trans[0]) || '';
       }
 
-      /* ══ 出题（唯一入口）══ */
-      function askQuestion(coin) {
-        var pool = (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{3,10}$/.test(w.name); });
-        if (!pool.length) return;
-        curCoin = coin;
-        curWord = pool[Math.random() * pool.length | 0];
+      /* ══ 出题（唯一入口）
+            kind='coin'    → 挖一个字母，选字母
+            kind='monster' → 看英文，选中文 ══ */
+      function askQuestion(kind, ref, forcedWord) {
+        var list = pool();
+        if (!list.length) return;
+        curKind = kind;
+        curRef = ref;
+
+        if (kind === 'monster' && forcedWord) {
+          curWord = forcedWord;
+        } else {
+          curWord = list[Math.random() * list.length | 0];
+        }
         var name = curWord.name;
-        var hole = 1 + (Math.random() * (name.length - 1) | 0);
-        curBlank = name[hole];
-        var shown = name.split('').map(function (c, i) { return i === hole ? '_' : c; }).join('');
-
-        document.getElementById('raWord').innerHTML =
-          '<div style="font-size:3.2vmin;color:#a8b6c8;font-weight:700">' +
-          ((curWord.trans && curWord.trans[0]) || '') + '</div>' +
-          '<div style="font-size:7.5vmin;font-weight:900;letter-spacing:.6vmin;margin-top:1.2vmin">' + shown + '</div>';
-
-        var opts = [curBlank.toLowerCase()];
-        var alpha = 'abcdefghijklmnopqrstuvwxyz', guard = 0;
-        while (opts.length < 4 && guard++ < 60) {
-          var ch = alpha[Math.random() * 26 | 0];
-          if (opts.indexOf(ch) < 0) opts.push(ch);
-        }
-        for (var i = opts.length - 1; i > 0; i--) {
-          var j = Math.random() * (i + 1) | 0;
-          var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
-        }
         var box = document.getElementById('raOpts');
         box.innerHTML = '';
-        opts.forEach(function (o) {
-          var b = document.createElement('div');
-          b.textContent = o;
-          b.style.cssText = 'min-width:14vmin;height:14vmin;display:flex;align-items:center;' +
-            'justify-content:center;border-radius:1.8vmin;background:#1c2635;' +
-            'border:2.5px solid #5bb8ff;font-size:6.5vmin;font-weight:900;color:#eef3f9;' +
-            'cursor:pointer';
-          b.onclick = function () { answer(o === curBlank.toLowerCase(), b); };
-          box.appendChild(b);
-        });
+
+        if (kind === 'monster') {
+          /* 英文 → 选中文 */
+          curCorrect = meaningOf(curWord);
+          document.getElementById('raWord').innerHTML =
+            '<div style="font-size:2.8vmin;color:#ff8fa0;font-weight:800">打倒它</div>' +
+            '<div style="font-size:7.5vmin;font-weight:900;letter-spacing:.4vmin;margin-top:1vmin">' + name + '</div>' +
+            '<div style="font-size:2.6vmin;color:#a8b6c8;margin-top:.8vmin">这个词是什么意思？</div>';
+
+          var opts = [curCorrect || '—'];
+          var guardM = 0;
+          while (opts.length < 4 && guardM++ < 80) {
+            var other = meaningOf(list[Math.random() * list.length | 0]);
+            if (other && other !== curCorrect && opts.indexOf(other) < 0) opts.push(other);
+          }
+          while (opts.length < 4) opts.push('——');
+          for (var i = opts.length - 1; i > 0; i--) {
+            var j = Math.random() * (i + 1) | 0;
+            var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+          }
+          opts.forEach(function (o) {
+            var b = document.createElement('div');
+            b.textContent = o;
+            b.style.cssText = 'min-width:20vmin;min-height:12vmin;padding:1vmin 2vmin;' +
+              'display:flex;align-items:center;justify-content:center;border-radius:1.6vmin;' +
+              'background:#1c2635;border:2.5px solid #ff8fa0;font-size:4.2vmin;font-weight:800;' +
+              'color:#eef3f9;cursor:pointer;text-align:center';
+            b.onclick = function () { answer(o === curCorrect, b); };
+            box.appendChild(b);
+          });
+        } else {
+          /* 挖空字母 → 选字母 */
+          var hole = 1 + (Math.random() * (name.length - 1) | 0);
+          curBlank = name[hole];
+          curCorrect = curBlank.toLowerCase();
+          var shown = name.split('').map(function (c, i) {
+            return i === hole ? '_' : c;
+          }).join('');
+          document.getElementById('raWord').innerHTML =
+            '<div style="font-size:3.2vmin;color:#a8b6c8;font-weight:700">' +
+            meaningOf(curWord) + '</div>' +
+            '<div style="font-size:7.5vmin;font-weight:900;letter-spacing:.6vmin;margin-top:1.2vmin">' + shown + '</div>';
+
+          var letters = [curBlank.toLowerCase()];
+          var alpha = 'abcdefghijklmnopqrstuvwxyz', guard = 0;
+          while (letters.length < 4 && guard++ < 60) {
+            var ch = alpha[Math.random() * 26 | 0];
+            if (letters.indexOf(ch) < 0) letters.push(ch);
+          }
+          for (var k = letters.length - 1; k > 0; k--) {
+            var m = Math.random() * (k + 1) | 0;
+            var tt = letters[k]; letters[k] = letters[m]; letters[m] = tt;
+          }
+          letters.forEach(function (o) {
+            var b = document.createElement('div');
+            b.textContent = o;
+            b.style.cssText = 'min-width:14vmin;height:14vmin;display:flex;align-items:center;' +
+              'justify-content:center;border-radius:1.8vmin;background:#1c2635;' +
+              'border:2.5px solid #5bb8ff;font-size:6.5vmin;font-weight:900;color:#eef3f9;' +
+              'cursor:pointer';
+            b.onclick = function () { answer(o === curCorrect, b); };
+            box.appendChild(b);
+          });
+        }
 
         pick.style.display = 'flex';
         state = 'question';
@@ -220,29 +282,77 @@
 
       function answer(ok, el) {
         if (state !== 'question') return;
+        var kind = curKind, ref = curRef, w = curWord;
+        pick.style.display = 'none';
+        curRef = null; curKind = null;
+
         if (ok) {
           el.style.borderColor = '#3ddc97';
           streak++;
-          var gain = Math.round(10 * mult(streak));
+          var gain = Math.round((kind === 'monster' ? 20 : 10) * mult(streak));
           score += gain;
-          got++;
-          if (curCoin) { curCoin.eaten = true; if (curCoin.img) curCoin.img.destroy(); }
-          if (curWord) ctx.onResult(curWord.name, true, 2);
-          sfx('coin');
-          flash('+' + gain + '  ' + ((curWord && curWord.trans && curWord.trans[0]) || ''), '#3ddc97');
+          if (kind === 'coin') got++;
+          if (w) ctx.onResult(w.name, true, 2);
+
+          if (kind === 'monster' && ref) {
+            ref.alive = false;
+            sfx('stomp');
+            if (ref.obj) {
+              try {
+                var kill = [ref.obj];
+                if (ref.label) kill.push(ref.label);
+                ref.obj.scene.tweens.add({
+                  targets: kill, alpha: 0, scaleX: 0.2, scaleY: 0.2, y: ref.obj.y - 30,
+                  duration: 300, onComplete: function () {
+                    kill.forEach(function (o2) { try { o2.destroy(); } catch (e) {} });
+                  }
+                });
+              } catch (e) {}
+            }
+            flash('打倒了！+' + gain, '#3ddc97');
+          } else {
+            sfx('coin');
+            flash('+' + gain + '  ' + (w ? meaningOf(w) : ''), '#3ddc97');
+          }
+          if (kind === 'coin' && ref) { ref.eaten = true; if (ref.img) ref.img.destroy(); }
         } else {
           el.style.borderColor = '#ff5c6c';
           streak = 0;
           wrong++;
-          if (curCoin) curCoin.cooldown = true;   /* 走开才能再碰 */
-          if (curWord) ctx.onResult(curWord.name, false, 0);
-          sfx('wrong');
-          flash('再想想', '#ff5c6c');
+          if (w) ctx.onResult(w.name, false, 0);
+
+          if (kind === 'monster') {
+            hearts--;
+            invulnUntil = Date.now() + 1200;
+            sfx('hurt');
+            flash('被弹开！-' + (w ? meaningOf(w) : ''), '#ff5c6c');
+            if (scene) {
+              scene.cameras.main.shake(220, 0.008);
+              if (scene.hero) {
+                scene.hero.setVelocityX(-SPEED * 1.4);
+                scene.hero.setVelocityY(-260);
+              }
+            }
+            if (ref) ref.cooldown = true;
+          } else {
+            sfx('wrong');
+            flash('再想想', '#ff5c6c');
+            if (ref) ref.cooldown = true;
+          }
         }
+
         paintHUD();
-        pick.style.display = 'none';
-        curCoin = null;
         state = 'walk';
+
+        if (hearts <= 0) {
+          state = 'done';
+          flash('没血了…', '#ffc857');
+          setTimeout(function () {
+            if (ctx && ctx.finish) {
+              ctx.finish('单词冒险：吃 ' + got + '/' + COIN_COUNT + ' 金币 · 得分 ' + score);
+            }
+          }, 1100);
+        }
       }
 
       /* ══ 键盘 ══ */
@@ -263,7 +373,6 @@
 
       /* ══ 触屏 ══ */
       var pads = root.querySelectorAll('.raBtn');
-      var padHandlers = [];
       pads.forEach(function (btn) {
         var k = btn.getAttribute('data-k');
         var down = function (e) {
@@ -281,7 +390,6 @@
         btn.addEventListener('pointerup', up);
         btn.addEventListener('pointercancel', up);
         btn.addEventListener('pointerleave', up);
-        padHandlers.push([btn, down, up]);
       });
 
       var Main = new Phaser.Class({
@@ -302,6 +410,7 @@
           var self = this;
           scene = this;
           state = 'walk'; got = 0; score = 0; streak = 0; wrong = 0;
+          hearts = MAX_HEARTS; invulnUntil = 0;
           paintHUD();
 
           var sky = this.add.graphics();
@@ -320,7 +429,6 @@
           hills.setScrollFactor(0.2);
 
           var total = FLAG_X + 500;
-          /* 贴图自带透明边距，先铺实色泥土打底 */
           var base = this.add.graphics().setDepth(-6);
           base.fillStyle(0x4a3520, 1);
           base.fillRect(0, GROUND_Y, total, H - GROUND_Y + 300);
@@ -357,17 +465,74 @@
 
           /* 金币 */
           coins = [];
-          /* 金币：比原来小一圈，位置抬高到跳起来才够得着 */
           var COIN_Y = GROUND_Y - 135;
           for (var c = 0; c < COIN_COUNT; c++) {
             var cx = 200 + c * COIN_GAP;
             var img = this.add.image(cx, COIN_Y, this.textures.exists('coin') ? 'coin' : 'rhero');
-            if (this.textures.exists('coin')) {
-              img.setScale(0.62);          /* 61px → 38px */
-            } else {
-              img.setTint(0xffc857).setScale(0.18);
-            }
+            if (this.textures.exists('coin')) img.setScale(0.62);
+            else img.setTint(0xffc857).setScale(0.18);
             coins.push({ x: cx, y: COIN_Y, img: img, eaten: false, cooldown: false });
+          }
+
+          /* ══ 怪：从错题本取词 ══ */
+          monsters = [];
+          var hard = [];
+          try {
+            var wb = (LG.wrongBook && LG.wrongBook()) || [];
+            var byName = {};
+            (ctx.dict || []).forEach(function (w) { byName[w.name] = w; });
+            for (var b = 0; b < wb.length && hard.length < MONSTER_X.length; b++) {
+              var full = byName[wb[b].word];
+              if (full && meaningOf(full)) hard.push(full);
+            }
+          } catch (e) {}
+
+          /* 错题本不够就补普通词（仍是要复习的词） */
+          var listAll = pool();
+          var guard = 0;
+          while (hard.length < MONSTER_X.length && guard++ < 200 && listAll.length) {
+            var cand = listAll[Math.random() * listAll.length | 0];
+            if (meaningOf(cand) && hard.indexOf(cand) < 0) hard.push(cand);
+          }
+
+          if (this.textures.exists('coin')) {
+            var mg = this.add.graphics();
+            /* 紫色小怪：身体 + 两只角 + 眼睛 */
+            mg.fillStyle(0x8b5cf6, 1);
+            mg.fillRoundedRect(4, 10, 44, 34, 12);
+            mg.fillStyle(0x6d3fd6, 1);
+            mg.fillTriangle(8, 12, 16, 0, 24, 12);
+            mg.fillTriangle(28, 12, 36, 0, 44, 12);
+            mg.fillStyle(0xffffff, 1);
+            mg.fillCircle(18, 26, 6);
+            mg.fillCircle(34, 26, 6);
+            mg.fillStyle(0x141a22, 1);
+            mg.fillCircle(19, 27, 3);
+            mg.fillCircle(35, 27, 3);
+            mg.generateTexture('mob', 52, 48);
+            mg.destroy();
+          }
+
+          for (var m2 = 0; m2 < MONSTER_X.length && m2 < hard.length; m2++) {
+            var mx = MONSTER_X[m2];
+            var my = GROUND_Y - 26;
+            var mo = this.add.image(mx, my, this.textures.exists('mob') ? 'mob' : 'rhero');
+            if (!this.textures.exists('mob')) mo.setTint(0x8b5cf6).setScale(0.5);
+            /* 头顶挂这个单词 */
+            var lab = this.add.text(mx, my - 40, hard[m2].name, {
+              fontFamily: 'system-ui, sans-serif',
+              fontSize: Math.max(13, Math.round(H * 0.045)) + 'px',
+              color: '#ffd7e0',
+              fontStyle: 'bold'
+            }).setOrigin(0.5, 1);
+            lab.setStroke('#141a22', 3);
+            this.tweens.add({
+              targets: mo, y: my - 7, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+            });
+            monsters.push({
+              x: mx, y: my, word: hard[m2], alive: true, cooldown: false,
+              obj: mo, label: lab
+            });
           }
 
           /* 终点旗 */
@@ -384,7 +549,6 @@
           var hero = this.hero;
           var onGround = hero.body.blocked.down || hero.body.touching.down;
 
-          /* 移动：只有 walk 能走 */
           if (state === 'walk') {
             var vx = 0;
             if (keys.left) vx = -SPEED;
@@ -394,13 +558,13 @@
               hero.setVelocityY(JUMP_V);
               sfx('jump');
             }
-            if (onGround) jumpQueued = false;   /* 落地后才清，空中按下的留给下一次落地 */
+            if (onGround) jumpQueued = false;
           } else {
             hero.setVelocityX(0);
           }
 
-          /* 碰金币 */
           if (state === 'walk') {
+            /* 金币 */
             for (var i = 0; i < coins.length; i++) {
               var c = coins[i];
               if (c.eaten) continue;
@@ -408,17 +572,29 @@
                 if (Math.abs(hero.x - c.x) > 90) c.cooldown = false;
                 else continue;
               }
-              /* 站立时 hero.y ≈ GROUND_Y-44，金币在 -128，dy ≈ 84 > 58 → 走得过去碰不到
-                 跳起来 hero.y 下降 150，dy 变小，才会命中 */
-              var dx = Math.abs(hero.x - c.x), dy = Math.abs(hero.y - c.y);
-              if (dx < 28 && dy < 70) {
-                askQuestion(c);
-                break;
+              if (Math.abs(hero.x - c.x) < 28 && Math.abs(hero.y - c.y) < 70) {
+                askQuestion('coin', c);
+                return;
+              }
+            }
+
+            /* 怪：走过去或跳上去都会触发（撞上就是撞上） */
+            if (Date.now() > invulnUntil) {
+              for (var j = 0; j < monsters.length; j++) {
+                var mo = monsters[j];
+                if (!mo.alive) continue;
+                if (mo.cooldown) {
+                  if (Math.abs(hero.x - mo.x) > 110) mo.cooldown = false;
+                  else continue;
+                }
+                if (Math.abs(hero.x - mo.x) < 36 && hero.y > GROUND_Y - 130) {
+                  askQuestion('monster', mo, mo.word);
+                  return;
+                }
               }
             }
           }
 
-          /* 终点 */
           if (state === 'walk' && hero.x >= FLAG_X - 10) {
             state = 'done';
             hero.setVelocityX(0);
@@ -431,7 +607,6 @@
             }, 1100);
           }
 
-          /* 换帧 */
           if (this.textures.exists('b_walk1')) {
             if (!onGround) {
               if (hero.texture.key !== 'b_jump') hero.setTexture('b_jump');
@@ -454,9 +629,12 @@
           state: state,
           x: Math.round(scene.hero.x),
           y: Math.round(scene.hero.y),
-          vx: Math.round(scene.hero.body.velocity.x),
+          hearts: hearts,
           got: got, score: score, streak: streak, wrong: wrong,
           coinsLeft: coins.filter(function (c) { return !c.eaten; }).length,
+          monstersLeft: monsters.filter(function (m) { return m.alive; }).length,
+          monsterWords: monsters.map(function (m) { return m.word.name + (m.alive ? '' : '✗'); }),
+          kind: curKind,
           word: curWord ? curWord.name : null,
           flagX: FLAG_X
         };
