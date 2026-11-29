@@ -310,6 +310,17 @@
             }
           }
           this.falling = true;
+
+          /* 记下掉进的是哪个坑 —— 复活要放在它对面，不能回起点 */
+          this.fellInto = -1;
+          for (var fp = 0; fp < PITS.length; fp++) {
+            var pp = PITS[fp];
+            if (this.hero.x >= pp.x - 20 && this.hero.x <= pp.x + pp.w + 40) {
+              this.fellInto = fp;
+              break;
+            }
+          }
+
           lives--;
           var hh = '';
           for (var h2 = 0; h2 < LIVES; h2++) hh += (h2 < lives ? '♥' : '♡');
@@ -334,10 +345,19 @@
             }, 1200);
             return;
           }
-          var hx = this.hero.x, target = 140;
-          PITS.forEach(function (p) {
-            if (p.x + p.w < hx && p.x + p.w + 60 > target) target = p.x + p.w + 60;
-          });
+          /* 复活点：掉进去的那个坑的对面。
+             以前是「找 hero 右边最近的坑」，但掉坑时 hero 在坑里面，
+             条件不成立就退回起点 140，于是又跑向同一个坑。 */
+          var target = 140;
+          if (this.fellInto >= 0 && PITS[this.fellInto]) {
+            target = PITS[this.fellInto].x + PITS[this.fellInto].w + 40;
+          } else {
+            var hx = this.hero.x;
+            for (var rp = 0; rp < PITS.length; rp++) {
+              if (PITS[rp].x + PITS[rp].w < hx) target = PITS[rp].x + PITS[rp].w + 40;
+            }
+          }
+          this.fellInto = -1;
           this.hero.body.enable = true;
           this.hero.setPosition(target, GROUND_Y - 40);
           this.hero.setVelocity(SPEED, 0);
@@ -347,6 +367,7 @@
           HITSTOP = 0;
           this.airHover = false;
           if (this.hero.body) this.hero.body.setAllowGravity(true);
+          if (window.__dbg) console.log('[D] 复活到 x=' + target);
         },
 
         slowTint: function () {
