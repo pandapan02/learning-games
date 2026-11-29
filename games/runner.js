@@ -320,6 +320,10 @@
           this.cameras.main.startFollow(this.hero, true, 0.12, 0.12, -W * 0.24, 0);
           this.hero.setVelocityX(SPEED);
 
+          /* 开局先出一题，走的是和后续完全相同的路径 */
+          answered = false;
+          askQuestion();
+
           /* 主循环检查：每 60ms 一次 */
           this.time.addEvent({
             delay: 60, loop: true, callback: function () { self.tick(); }
@@ -360,8 +364,10 @@
             passing = -1;
           }
 
-          /* 到坑边停住出题 */
-          if (!stopped && answered) {
+          /* 到坑边停住出题。
+             条件是「还没答」（!answered）—— 以前写成 answered，
+             所以只有开局那一次能停，后面答完就再也不停了。 */
+          if (!stopped && !answered) {
             var pi = nextPitIndex();
             if (pi >= 0) {
               var d = PITS[pi].x - hx;
@@ -466,7 +472,10 @@
           this.hero.setVelocity(SPEED, 0);
 
           var self = this;
-          setTimeout(function () { if (answered) askQuestion(); }, 150);
+          setTimeout(function () {
+            answered = false;
+            askQuestion();
+          }, 150);
         }
       });
 
