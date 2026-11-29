@@ -1,0 +1,21 @@
+{
+ "schema": "learn-game/dict@1",
+ "subject": "zh",
+ "name": "五年级 · 成语释义",
+ "version": 1,
+ "license": "CC-BY-4.0",
+ "words": [
+  {"name": "画蛇添足", "trans": ["多此一举"]},
+  {"name": "守株待兔", "trans": ["死等运气"]},
+  {"name": "亡羊补牢", "trans": ["及时补救"]},
+  {"name": "刻舟求剑", "trans": ["不知变通"]},
+  {"name": "掩耳盗铃", "trans": ["自欺欺人"]},
+  {"name": "井底之蛙", "trans": ["见识短浅"]},
+  {"name": "对牛弹琴", "trans": ["白费口舌"]},
+  {"name": "狐假虎威", "trans": ["借势欺人"]},
+  {"name": "拔苗助长", "trans": ["急于求成"]},
+  {"name": "南辕北辙", "trans": ["方向相反"]},
+  {"name": "叶公好龙", "trans": ["表面喜欢"]},
+  {"name": "杯弓蛇影", "trans": ["疑神疑鬼"]}
+ ]
+}
