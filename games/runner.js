@@ -23,6 +23,7 @@
   var GAME_INST = null;
   var STOPPED = false;   /* 出题时角色完全停住，答完才走 */
   var HITSTOP = 0;       /* 答对后的顿帧（秒），0.07 = 70 毫秒 */
+  var ASKED = {};        /* 已经出过题的坑序号，每个坑只问一次 */
 
   /* ── 连对倍率（借鉴天天酷跑的多层得分）──
      答对不是 +1，是 +10 × 倍率。连对越多倍率越高，答错清零。 */
@@ -140,7 +141,7 @@
         create: function () {
           var self = this;
           PITS = []; lives = LIVES; this.falling = false; this.pass = 0; this.answered = true;
-          SCORE = 0; STREAK = 0;
+          SCORE = 0; STREAK = 0; ASKED = {};
           document.getElementById('rnHearts').textContent = '♥♥♥';
 
           var sky = this.add.graphics();
@@ -205,7 +206,12 @@
                 }
                 if (cur) {
                   var dist = cur.x - self.hero.x;
-                  if (dist < 380 && dist > 20 && !document.getElementById('rnPick').children.length) {
+                  var pitKey = PITS.indexOf(cur);
+                  /* 每个坑只问一次：问过的不再问，否则答完会立刻重复出题，
+                     角色就永远停在原地（这是之前"卡住"的真正原因）。 */
+                  if (dist < 380 && dist > 20 && !ASKED[pitKey] &&
+                      !document.getElementById('rnPick').children.length) {
+                    ASKED[pitKey] = true;
                     self.askNext();
                   }
                 }
@@ -321,6 +327,7 @@
         askNext: function () {
           var self = this;
           this.answered = false;
+          if (window.__dbg) console.log('[D] 出题');
           var pool = (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{3,10}$/.test(w.name); });
           if (!pool.length) return;
           curWord = pool[Math.random() * pool.length | 0];
@@ -367,6 +374,7 @@
           if (this.answered) return;
           this.answered = true;
           STOPPED = false;     /* 答完 → 恢复移动 */
+          if (window.__dbg) console.log('[D] 答完，恢复移动');
 
           if (ok) {
             el.style.borderColor = '#3ddc97';
