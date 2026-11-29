@@ -1,4 +1,4 @@
-/* 单词跑酷 · Phaser 版
+/* 单词酷跑 · Phaser 版
    答对跳过坑，答错掉下去。出题时整个人停住，想多久都行。
    依赖同目录上一级的 phaser.min.js（已在仓库里）。 */
 
@@ -8,7 +8,7 @@
 (function () {
   if (typeof Phaser === 'undefined') {
     LG.register({
-      id: 'runner', name: '🏃 单词跑酷',
+      id: 'runner', name: '🏃 单词酷跑',
       goal: '答对跳过坑，答错掉下去',
       desc: '这个版本没有加载到 Phaser',
       subjects: ['en'],
@@ -77,7 +77,7 @@
 
   LG.register({
     id: 'runner',
-    name: '🏃 单词跑酷',
+    name: '🏃 单词酷跑',
     goal: '答对跳过坑，答错掉下去；三条命',
     desc: '自动向前跑，答对跳过坑，答错掉下去',
     subjects: ['en'],

@@ -22,7 +22,7 @@
 | ⚔️ 单词对战 | `games/duel.js` | 双人分屏，各答各的；或同题抢答 |
 | 🎲 单词大富翁 | `games/board.js` | 拼出单词就占地，走到别人的地继续拼，拼对就抢回来 |
 | 🎯 单词猜谜 | `games/hangman.js` | 花瓣猜字，猜错掉一片，花瓣数随挖空数变化 |
-| 🏃 单词跑酷 | `games/runner.js` | 跑向坑边停下来出题，答对跳过坑，答错掉下去 |
+| 🏃 单词酷跑 | `games/runner.js` | 跑向坑边停下来出题，答对跳过坑，答错掉下去 |
 
 **间隔重复是壳统一管的**，十个玩法共用同一份学习记录（`localStorage` 的 `lg_srs`）。
 
@@ -145,7 +145,7 @@ shell.js          壳：词库加载、间隔重复、宠物、错题本、排�
 shell.css         样式
 games/            十个玩法，每个一个文件
 dict/             词库
-phaser.min.js     只有单词跑酷需要（Phaser 3，MIT）
+phaser.min.js     只有单词酷跑需要（Phaser 3，MIT）
 templates/        新玩法模板
 `
 
