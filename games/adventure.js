@@ -73,12 +73,22 @@
 
     mount: function (root, ctx) {
       root.innerHTML =
+        '<style>' +
+          '.raBtn{min-width:16vmin;min-height:16vmin;width:16vmin;height:16vmin;' +
+            'display:flex;align-items:center;justify-content:center;' +
+            'border-radius:3vmin;background:rgba(29,36,46,.82);border:2.5px solid #5bb8ff;' +
+            'color:#eef3f9;font-size:6vmin;font-weight:900;user-select:none;' +
+            '-webkit-user-select:none;-webkit-tap-highlight-color:transparent;' +
+            'touch-action:none;cursor:pointer;transition:background .08s,transform .08s}' +
+          '.raBtn:active{transform:scale(.94)}' +
+          '@media (min-width:700px){.raBtn{min-width:74px;min-height:74px;width:74px;height:74px;font-size:30px;border-radius:16px}}' +
+        '</style>' +
         '<div id="raHost" style="position:relative;width:100%;height:100%;overflow:hidden">' +
           '<div id="raHud" style="position:absolute;left:0;top:0;right:0;display:flex;' +
             'justify-content:space-between;align-items:flex-start;padding:1.2vmin 2vmin;' +
             'font-size:2.8vmin;font-weight:900;pointer-events:none;z-index:2">' +
-            '<div><div id="raCoins" style="color:#ffc857">金币 0 / 12</div>' +
-            '<div id="raScore" style="font-size:3.2vmin;margin-top:.6vmin;color:#eef3f9"></div></div>' +
+            '<div><div id="raCoins" style="color:#ffc857;font-size:3.4vmin">金币 0 / 12</div>' +
+            '<div id="raScore" style="font-size:4vmin;margin-top:.6vmin;color:#eef3f9"></div></div>' +
             '<div id="raTip" style="font-size:2vmin;color:#8794a7;text-align:right;line-height:1.4">' +
             '← → 走 · 空格跳</div>' +
           '</div>' +
@@ -106,13 +116,24 @@
       var pick = document.getElementById('raPick');
       var W = host.clientWidth || 960;
       var H0 = host.clientHeight || 540;
-      var H = Math.min(H0, Math.round(W * 9 / 16));
+      /* 横屏 16:9；竖屏 4:3（16:9 在手机上只有一条缝） */
+      var portrait = H0 > W * 1.1;
+      var H = Math.min(H0, Math.round(W * (portrait ? 0.78 : 9 / 16)));
       if (H < 200) H = Math.max(200, H0);
-      /* 竖屏：操作键紧跟画布下面 */
-      if (H0 - H > 120) {
-        document.getElementById('raPad').style.top = (H - 70) + 'px';
-        document.getElementById('raPad').style.bottom = 'auto';
+      /* 操作键一律压在画布内下沿 —— 竖屏下也离拇指近，不用伸到屏幕最底 */
+      var padEl = document.getElementById('raPad');
+      var btnPx = Math.max(68, Math.round(Math.min(W, H) * 0.16));
+      /* 画布垂直居中：把上方多出来的空白分一半 */
+      var OFF = Math.max(0, Math.round((H0 - H - btnPx - 16) / 2));
+      var hasRoom = H0 - H > btnPx + 40;
+      if (hasRoom) {
+        padEl.style.top = (OFF + H + 10) + 'px';
+      } else {
+        padEl.style.top = (OFF + H - btnPx - 10) + 'px';
       }
+      padEl.style.bottom = 'auto';
+      padEl.style.padding = '0 3vmin';
+      pick.style.top = Math.round(OFF + H * 0.5) + 'px';
 
       var GROUND_Y = Math.round(H * 0.82);
       var GRAV = 1500;
@@ -122,7 +143,8 @@
       var FLAG_X = 200 + COIN_COUNT * COIN_GAP + 200;
 
       var state = 'walk';
-      var keys = { left: false, right: false, jump: false };
+      var keys = { left: false, right: false };
+      var jumpQueued = false;   /* 按下就排队，tick 里消费 —— 快按一下也能跳 */
       var coins = [], scene = null;
       var curCoin = null, curWord = null, curBlank = null;
       var got = 0, score = 0, streak = 0, wrong = 0;
@@ -164,9 +186,9 @@
         var shown = name.split('').map(function (c, i) { return i === hole ? '_' : c; }).join('');
 
         document.getElementById('raWord').innerHTML =
-          '<div style="font-size:2.2vmin;color:#8794a7;font-weight:700">' +
+          '<div style="font-size:3.2vmin;color:#a8b6c8;font-weight:700">' +
           ((curWord.trans && curWord.trans[0]) || '') + '</div>' +
-          '<div style="font-size:5vmin;letter-spacing:.4vmin;margin-top:1vmin">' + shown + '</div>';
+          '<div style="font-size:7.5vmin;font-weight:900;letter-spacing:.6vmin;margin-top:1.2vmin">' + shown + '</div>';
 
         var opts = [curBlank.toLowerCase()];
         var alpha = 'abcdefghijklmnopqrstuvwxyz', guard = 0;
@@ -183,9 +205,9 @@
         opts.forEach(function (o) {
           var b = document.createElement('div');
           b.textContent = o;
-          b.style.cssText = 'min-width:12vmin;height:12vmin;display:flex;align-items:center;' +
+          b.style.cssText = 'min-width:14vmin;height:14vmin;display:flex;align-items:center;' +
             'justify-content:center;border-radius:1.8vmin;background:#1c2635;' +
-            'border:2.5px solid #5bb8ff;font-size:5.5vmin;font-weight:900;color:#eef3f9;' +
+            'border:2.5px solid #5bb8ff;font-size:6.5vmin;font-weight:900;color:#eef3f9;' +
             'cursor:pointer';
           b.onclick = function () { answer(o === curBlank.toLowerCase(), b); };
           box.appendChild(b);
@@ -228,14 +250,13 @@
         var k = e.key.toLowerCase();
         if (k === 'arrowleft' || k === 'a') keys.left = true;
         if (k === 'arrowright' || k === 'd') keys.right = true;
-        if (k === ' ' || k === 'arrowup' || k === 'w') keys.jump = true;
+        if (k === ' ' || k === 'arrowup' || k === 'w') { jumpQueued = true; e.preventDefault(); }
         if (k === 'arrowleft' || k === 'arrowright' || k === ' ') e.preventDefault();
       }
       function onUp(e) {
         var k = e.key.toLowerCase();
         if (k === 'arrowleft' || k === 'a') keys.left = false;
         if (k === 'arrowright' || k === 'd') keys.right = false;
-        if (k === ' ' || k === 'arrowup' || k === 'w') keys.jump = false;
       }
       window.addEventListener('keydown', onDown);
       window.addEventListener('keyup', onUp);
@@ -247,14 +268,13 @@
         var k = btn.getAttribute('data-k');
         var down = function (e) {
           e.preventDefault();
-          if (k === 'jump') keys.jump = true;
+          if (k === 'jump') jumpQueued = true;
           else keys[k] = true;
           btn.style.background = 'rgba(91,184,255,.4)';
         };
         var up = function (e) {
           e.preventDefault();
-          if (k === 'jump') keys.jump = false;
-          else keys[k] = false;
+          if (k !== 'jump') keys[k] = false;
           btn.style.background = k === 'jump' ? 'rgba(61,220,151,.22)' : 'rgba(29,36,46,.8)';
         };
         btn.addEventListener('pointerdown', down);
@@ -337,12 +357,17 @@
 
           /* 金币 */
           coins = [];
+          /* 金币：比原来小一圈，位置抬高到跳起来才够得着 */
+          var COIN_Y = GROUND_Y - 135;
           for (var c = 0; c < COIN_COUNT; c++) {
             var cx = 200 + c * COIN_GAP;
-            var cy = GROUND_Y - 70;
-            var img = this.add.image(cx, cy, this.textures.exists('coin') ? 'coin' : 'rhero');
-            if (!this.textures.exists('coin')) { img.setTint(0xffc857).setScale(0.18); }
-            coins.push({ x: cx, y: cy, img: img, eaten: false, cooldown: false });
+            var img = this.add.image(cx, COIN_Y, this.textures.exists('coin') ? 'coin' : 'rhero');
+            if (this.textures.exists('coin')) {
+              img.setScale(0.62);          /* 61px → 38px */
+            } else {
+              img.setTint(0xffc857).setScale(0.18);
+            }
+            coins.push({ x: cx, y: COIN_Y, img: img, eaten: false, cooldown: false });
           }
 
           /* 终点旗 */
@@ -365,11 +390,11 @@
             if (keys.left) vx = -SPEED;
             if (keys.right) vx = SPEED;
             hero.setVelocityX(vx);
-            if (keys.jump && onGround) {
+            if (jumpQueued && onGround) {
               hero.setVelocityY(JUMP_V);
               sfx('jump');
-              keys.jump = false;
             }
+            if (onGround) jumpQueued = false;   /* 落地后才清，空中按下的留给下一次落地 */
           } else {
             hero.setVelocityX(0);
           }
@@ -383,8 +408,10 @@
                 if (Math.abs(hero.x - c.x) > 90) c.cooldown = false;
                 else continue;
               }
+              /* 站立时 hero.y ≈ GROUND_Y-44，金币在 -128，dy ≈ 84 > 58 → 走得过去碰不到
+                 跳起来 hero.y 下降 150，dy 变小，才会命中 */
               var dx = Math.abs(hero.x - c.x), dy = Math.abs(hero.y - c.y);
-              if (dx < 46 && dy < 70) {
+              if (dx < 28 && dy < 70) {
                 askQuestion(c);
                 break;
               }
@@ -434,6 +461,13 @@
           flagX: FLAG_X
         };
       };
+
+      if (OFF > 0) {
+        setTimeout(function () {
+          var cv = host.querySelector('canvas');
+          if (cv) cv.style.marginTop = OFF + 'px';
+        }, 0);
+      }
 
       G = new Phaser.Game({
         type: Phaser.CANVAS,
