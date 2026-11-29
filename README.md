@@ -23,7 +23,7 @@
 | 🎲 单词大富翁 | `games/board.js` | 拼出单词就占地，走到别人的地继续拼，拼对就抢回来 |
 | 🎯 单词猜谜 | `games/hangman.js` | 花瓣猜字，猜错掉一片，花瓣数随挖空数变化 |
 | 🏃 单词酷跑 | `games/runner.js` | 跑向坑边停下来出题，答对跳过坑，答错掉下去 |
-| 🗺️ 单词冒险 | games/adventure.js | 自己走，碰金币出题，答对吃到，走到终点旗结算 |
+| 🗺️ 单词冒险 | `games/adventure.js` | 两关：第一关金币考拼写、怪考意思；过旗后先把错的词看一眼，再把它们全变成怪打一遍 |
 
 **间隔重复是壳统一管的**，十一个玩法共用同一份学习记录（`localStorage` 的 `lg_srs`）。
 
@@ -44,8 +44,8 @@ python -m http.server 8899
 **为什么不能直接双击 `index.html`：**
 浏览器对 `file://` 协议限制了 `XMLHttpRequest`，词库（`dict/*.json`）会加载失败。
 
-**想要单文件版：**
-运行 `python ../tools/bundle2.py`（不在本仓库），它会把所有 js、css、词库内联成一个 HTML，双击就能开。
+**想要单文件版**（发给学生、离线用）：把所有 `<script src>` 和 `dict/*.json` 内联进 `index.html` 即可。
+**唯一例外是 `phaser.min.js`** —— 它源码里有字面量 `</script>`，内联会把页面截断，必须保持外部引用。
 
 ---
 
@@ -92,7 +92,10 @@ python -m http.server 8899
   如果你是老师，自己用或给学生用没问题；**要商用请自己核对授权**。
 - **`dict/_lookup*.json` 没有收录**：那是一份 3 万词的音标+释义查询表，来源不明，
   为避免版权问题不放进仓库。**缺了它的影响**：导入新词时不会自动补音标和释义，
-  其余功能（十个玩法、间隔重复、错题本）都正常。
+  其余功能（十一个玩法、间隔重复、错题本）都正常。
+- **素材**：`runner-assets/` 里的角色、金币、地面来自 [Kenney](https://kenney.nl) 的
+  Platformer Pack，**CC0 公有领域**，可商用、可修改、无需署名（这里仍注明来源）。
+- **Phaser**：`phaser.min.js` 是 Phaser 3，**MIT 许可**，版权归 Phaser 团队。
 
 ---
 

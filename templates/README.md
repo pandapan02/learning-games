@@ -10,9 +10,6 @@
 |---|---|---|---|
 | 空白模板 | `__blank__/` | ✅ 可用 | 最小可跑骨架，含三个 TODO |
 | 贪吃蛇 | `snake/` | 🚧 骨架 | 机制已定，玩法未填 |
-| 俄罗斯方块 | `tetris/` | 📋 设计 | 填词槽方案已写，未开工 |
-| 消消乐 | `match3/` | 📋 设计 | 英中配对，未开工 |
-| 塔防（PVZ 式） | `tower/` | 📋 设计 | 要分两步做 |
 
 ---
 
@@ -20,9 +17,9 @@
 
 ### ① 复制空白模板
 
-```powershell
-# PowerShell
-Copy-Item templates\__blank__ games\snake -Recurse
+```bash
+# 复制空白模板，改名
+cp templates/__blank__/game.js games/snake.js
 ```
 
 ### ② 改元数据（`games/snake/game.json`）
@@ -98,16 +95,3 @@ TODO 3  判定         ctx.onResult(词, 对错, 等级) → next()
 
 ---
 
-## 与 gamedev-skills 的对应
-
-**那套 79 条技能里，跟我们有关的是这几条（在 `D:\Panda\repos\awesome-gamedev-agent-skills\`）：**
-
-```
-skills/disciplines/create-game-assets    美术管线（5 步，先批一个基准）
-skills/disciplines/game-feel             手感（打击感、缓动、反馈）
-skills/disciplines/level-design          关卡
-skills/disciplines/game-ui-ux            界面
-skills/web-engines/phaser-*              如果以后要上 Phaser 引擎
-```
-
-**现在不用它，因为我们还没到"要做引擎级游戏"那一步。** **等贪吃蛇做出来、需要真美术时再读 `create-game-assets`。**
