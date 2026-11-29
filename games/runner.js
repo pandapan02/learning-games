@@ -25,10 +25,6 @@
   var HITSTOP = 0;       /* 答对后的顿帧（秒），0.07 = 70 毫秒 */
   var ASKED = {};        /* 已经出过题的坑序号，每个坑只问一次 */
   var HEARTBEAT = null;  /* 悬停时的心跳定时器 */
-  var NEXT_WORD = null;  /* 预读：下一个要考的词，落地就显示 */
-  var CHARGE = 0;        /* 蓄力 0~1，悬停时 0.8 秒走满 */
-  var CHARGE_OK = false; /* 答对那一刻闪一下 */
-  var CHARGE_BAD = false;/* 答错那一刻断掉变红 */
   var PULSE = 0;         /* 红边脉动的相位 */
 
   /* ── 连对倍率（借鉴天天酷跑的多层得分）──
@@ -167,10 +163,8 @@
         create: function () {
           var self = this;
           PITS = []; lives = LIVES; this.falling = false; this.pass = 0; this.answered = true;
-          SCORE = 0; STREAK = 0; ASKED = {}; NEXT_WORD = null;
-          CHARGE = 0; CHARGE_OK = false; CHARGE_BAD = false;
-          var _peek = this;
-          setTimeout(function () { _peek.peekNext(); }, 300);
+          SCORE = 0; STREAK = 0; ASKED = {};           var _first = this;
+          setTimeout(function () { try { _first.askNext(); } catch (e) {} }, 400);
           document.getElementById('rnHearts').textContent = '♥♥♥';
 
           /* 天空：手画的渐变。bg_layer1..4 是俯视雪地图，横版拉伸会糊成一片灰，
@@ -247,9 +241,12 @@
             delay: 90, loop: true, callback: function () {
               if (self.hero.y > GROUND_Y + 160) { self.fallInPit(); return; }
               if (self.answered && !self.falling) {
+                /* 「下一个坑」= 左边缘还在角色前面（+8px 容差）的坑。
+                   以前用「右边缘在角色右边」，会把脚下那个坑算进来，
+                   复活之后 dist 是负数，就永远不出题。 */
                 var cur = null;
                 for (var i2 = 0; i2 < PITS.length; i2++) {
-                  if (PITS[i2].x + PITS[i2].w > self.hero.x) { cur = PITS[i2]; break; }
+                  if (PITS[i2].x > self.hero.x + 8) { cur = PITS[i2]; break; }
                 }
                 if (cur) {
                   var dist = cur.x - self.hero.x;
@@ -258,7 +255,8 @@
                      角色就永远停在原地（这是之前"卡住"的真正原因）。 */
                   /* 收紧到「快到起跳点」才出题。
                      以前是 380px，角色一出发就在范围内，看起来像起跑就卡住。 */
-                  if (dist <= TAKE_OFF + 18 && dist > 6 && !ASKED[pitKey] &&
+                  /* 只兜底：如果跑到坑边还没有题目（比如刚复活），补一题 */
+                  if (dist <= TAKE_OFF + 18 && dist > 6 &&
                       !document.getElementById('rnPick').children.length) {
                     ASKED[pitKey] = true;
                     /* 先跳起来，再在空中停住出题 —— 比站在原地更有张力 */
@@ -267,6 +265,7 @@
                       self.airHover = true;
                       self.hero.body.setAllowGravity(false);
                       self.hero.setVelocityY(0);
+                      STOPPED = true;      /* 只有到坑边这一下才真的停住 */
                       /* 悬停时的心跳：视听上的紧张感，不扣时间 */
                       if (!HEARTBEAT) {
                         HEARTBEAT = setInterval(function () { sfx('heartbeat'); }, 550);
@@ -372,7 +371,7 @@
              条件不成立就退回起点 140，于是又跑向同一个坑。 */
           var target = 140;
           if (this.fellInto >= 0 && PITS[this.fellInto]) {
-            target = PITS[this.fellInto].x + PITS[this.fellInto].w + 40;
+            target = PITS[this.fellInto].x + PITS[this.fellInto].w + 90;
           } else {
             var hx = this.hero.x;
             for (var rp = 0; rp < PITS.length; rp++) {
@@ -390,6 +389,9 @@
           this.airHover = false;
           if (this.hero.body) this.hero.body.setAllowGravity(true);
           if (window.__dbg) console.log('[D] 复活到 x=' + target);
+          /* 复活后立刻补一题，不用等跑到坑边 */
+          var _rs = this;
+          setTimeout(function () { try { _rs.askNext(); } catch (e) {} }, 200);
         },
 
         /* 悬停时的紧张感：四边红色脉动，越久越快 */
@@ -409,46 +411,6 @@
           g.strokeRect(3, 3, hostW - 6, hostH - 6);
           g.lineStyle(2, 0xffc857, Math.max(0.05, a * 0.6));
           g.strokeRect(10, 10, hostW - 20, hostH - 20);
-        },
-
-        /* 头顶的蓄力条：走满就跳 */
-        chargeFxClear: function () {
-          CHARGE = 0; CHARGE_OK = false; CHARGE_BAD = false;
-          if (this.chargeFx) this.chargeFx.clear();
-        },
-
-        drawCharge: function () {
-          if (!this.chargeFx) {
-            this.chargeFx = this.add.graphics();
-            this.chargeFx.setDepth(80);
-          }
-          var g = this.chargeFx;
-          g.clear();
-          if (!this.airHover && !CHARGE_OK && !CHARGE_BAD) return;
-          if (!this.hero) return;
-
-          var cw = 54, ch = 8;
-          var cx = this.hero.x - cw / 2;
-          var cy = this.hero.y - 58;
-
-          /* 外框 */
-          g.lineStyle(2, 0xffffff, 0.55);
-          g.strokeRect(cx - 2, cy - 2, cw + 4, ch + 4);
-
-          /* 底色 */
-          g.fillStyle(0x0b0e14, 0.75);
-          g.fillRect(cx, cy, cw, ch);
-
-          /* 填充 */
-          var col = CHARGE_BAD ? 0xff5c6c : (CHARGE >= 1 ? 0xffc857 : 0x3ddc97);
-          g.fillStyle(col, 1);
-          g.fillRect(cx, cy, cw * Math.max(0, Math.min(1, CHARGE)), ch);
-
-          /* 满了再加一道白光 */
-          if (CHARGE >= 1 && !CHARGE_BAD) {
-            g.lineStyle(2, 0xffffff, 0.9);
-            g.strokeRect(cx - 4, cy - 4, cw + 8, ch + 8);
-          }
         },
 
         slowTint: function () {
@@ -484,9 +446,7 @@
           if (window.__dbg) console.log('[D] 出题');
           var pool = (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{3,10}$/.test(w.name); });
           if (!pool.length) return;
-          /* 有预读的词就用它，没有才现抽 */
-          curWord = NEXT_WORD || pool[Math.random() * pool.length | 0];
-          NEXT_WORD = null;
+          curWord = pool[Math.random() * pool.length | 0];
           var name = curWord.name;
           var hi = 1 + (Math.random() * (name.length - 1) | 0);
           var blank = name[hi];
@@ -522,25 +482,9 @@
           });
           this.pass = 0;
           paintScore();
-          STOPPED = true;      /* 出题 → 整个人停住，想多久都行 */
+          /* 注意：这里不设 STOPPED。出题现在发生在落地时（半路上），
+             在这里停住就会变成「没到坑前卡住」。停住只在坑边悬停那一步做。 */
           sfx('slow');
-        },
-
-        /* 预读：只显示词和释义，不出选项。
-           调这个的时机是「答完一题、角色落地」之后。 */
-        peekNext: function () {
-          var pool = (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{3,10}$/.test(w.name); });
-          if (!pool.length) return;
-          NEXT_WORD = pool[Math.random() * pool.length | 0];
-          var w = NEXT_WORD;
-          var box = document.getElementById('rnWord');
-          if (!box) return;
-          box.innerHTML =
-            '<div style="font-size:2.4vmin;color:#8794a7;font-weight:700">' +
-            ((w.trans && w.trans[0]) || '') + '</div>' +
-            '<div style="font-size:4.2vmin;letter-spacing:.3vmin;color:#c9d4e2">' +
-            w.name + '</div>';
-          if (window.__dbg) console.log('[D] 预读 ' + w.name);
         },
 
         answer: function (ok, blank, el) {
@@ -555,12 +499,13 @@
             if (this.hero.body) this.hero.body.setAllowGravity(true);
           }
 
-          /* 答完立刻预读下一个词：落地就能看到，不用等到坑前 */
-          this.peekNext();
-
-          /* 蓄力闪一下再清掉（答对金色、答错红色）*/
-          var _cs = this;
-          setTimeout(function () { _cs.chargeFxClear && _cs.chargeFxClear(); }, 220);
+          /* 答完立刻出下一题（挖空 + 选项都有）。
+             以前这里是"预读"——只显示完整单词，到坑前才挖空，
+             结果等于提前把答案给学生看了。 */
+          if (typeof ctx !== 'undefined' && ctx.dict && ctx.dict.length) {
+            var _as = this;
+            setTimeout(function () { try { _as.askNext(); } catch (e) {} }, 260);
+          }
           if (window.__dbg) console.log('[D] 答完，恢复移动');
 
           if (ok) {
@@ -568,11 +513,10 @@
             el.style.background = 'rgba(61,220,151,.3)';
             var nextIdx = -1;
             for (var i = 0; i < PITS.length; i++) {
-              if (PITS[i].x + PITS[i].w > this.hero.x) { nextIdx = i; break; }
+              if (PITS[i].x > this.hero.x + 8) { nextIdx = i; break; }
             }
             if (nextIdx >= 0) this.pass = 1;
             sfx('right');
-            CHARGE = 1; CHARGE_OK = true;
 
             /* 连对倍率：答对就涨连对，分数按当前倍率加 */
             STREAK++;
@@ -594,7 +538,6 @@
             el.style.background = 'rgba(255,92,108,.3)';
             this.pass = 0;
             sfx('wrong');
-            CHARGE_BAD = true;
             STREAK = 0;          /* 答错清零，倍率归 1 */
             paintScore();
             if (curWord) ctx.onResult(curWord.name, false, 0);
@@ -609,10 +552,6 @@
 
           if (HITSTOP > 0) HITSTOP = Math.max(0, HITSTOP - dt);
 
-          /* 悬停时蓄力：0.8 秒走满，满了就停 */
-          if (this.airHover && !CHARGE_OK && !CHARGE_BAD) {
-            CHARGE = Math.min(1, CHARGE + dt / 0.8);
-          }
           var wantSpeed = (STOPPED || HITSTOP > 0) ? 0
                         : (this.pass > 0 ? SPEED * 1.75 : SPEED);
 
@@ -638,7 +577,7 @@
           if (this.pass > 0) {
             var nextIdx = -1;
             for (var i = 0; i < PITS.length; i++) {
-              if (PITS[i].x + PITS[i].w > this.hero.x) { nextIdx = i; break; }
+              if (PITS[i].x > this.hero.x + 8) { nextIdx = i; break; }
             }
             if (nextIdx >= 0) {
               var pit = PITS[nextIdx];
@@ -672,7 +611,6 @@
             }
           }
           this.drawHoverPulse();
-    this.drawCharge();
         }
       });
 
