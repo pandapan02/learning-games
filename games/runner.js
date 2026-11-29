@@ -24,6 +24,9 @@
   var STOPPED = false;   /* 出题时角色完全停住，答完才走 */
   var HITSTOP = 0;       /* 答对后的顿帧（秒），0.07 = 70 毫秒 */
   var ASKED = {};        /* 已经出过题的坑序号，每个坑只问一次 */
+  var HEARTBEAT = null;  /* 悬停时的心跳定时器 */
+  var NEXT_WORD = null;  /* 预读：下一个要考的词，落地就显示 */
+  var PULSE = 0;         /* 红边脉动的相位 */
 
   /* ── 连对倍率（借鉴天天酷跑的多层得分）──
      答对不是 +1，是 +10 × 倍率。连对越多倍率越高，答错清零。 */
@@ -89,6 +92,14 @@
         g.gain.setValueAtTime(0.12, t);
         g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
         o.start(t); o.stop(t + 0.55);
+      } else if (kind === 'heartbeat') {
+        /* 心跳：两下短促低音，悬停时每 0.55 秒来一次 */
+        o.type = 'sine';
+        o.frequency.setValueAtTime(78, t);
+        o.frequency.exponentialRampToValueAtTime(46, t + 0.1);
+        g.gain.setValueAtTime(0.13, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+        o.start(t); o.stop(t + 0.15);
       } else if (kind === 'slow') {
         o.type = 'sine';
         o.frequency.setValueAtTime(540, t);
@@ -153,7 +164,9 @@
         create: function () {
           var self = this;
           PITS = []; lives = LIVES; this.falling = false; this.pass = 0; this.answered = true;
-          SCORE = 0; STREAK = 0; ASKED = {};
+          SCORE = 0; STREAK = 0; ASKED = {}; NEXT_WORD = null;
+          var _peek = this;
+          setTimeout(function () { _peek.peekNext(); }, 300);
           document.getElementById('rnHearts').textContent = '♥♥♥';
 
           /* 天空：手画的渐变。bg_layer1..4 是俯视雪地图，横版拉伸会糊成一片灰，
@@ -193,7 +206,7 @@
           this.groundGroup = this.physics.add.staticGroup();
           var segs = [], x = -200;
           for (var k = 0; k < 22; k++) {
-            var segW = 340 + Math.random() * 120;
+            var segW = 520 + Math.random() * 160;
             segs.push([x, segW]);
             PITS.push({ x: x + segW, w: PIT_W });
             x += segW + PIT_W;
@@ -250,6 +263,10 @@
                       self.airHover = true;
                       self.hero.body.setAllowGravity(false);
                       self.hero.setVelocityY(0);
+                      /* 悬停时的心跳：视听上的紧张感，不扣时间 */
+                      if (!HEARTBEAT) {
+                        HEARTBEAT = setInterval(function () { sfx('heartbeat'); }, 550);
+                      }
                     }
                     self.askNext();
                   }
@@ -310,6 +327,7 @@
             }
           }
           this.falling = true;
+          if (HEARTBEAT) { clearInterval(HEARTBEAT); HEARTBEAT = null; }
 
           /* 记下掉进的是哪个坑 —— 复活要放在它对面，不能回起点 */
           this.fellInto = -1;
@@ -370,6 +388,25 @@
           if (window.__dbg) console.log('[D] 复活到 x=' + target);
         },
 
+        /* 悬停时的紧张感：四边红色脉动，越久越快 */
+        drawHoverPulse: function () {
+          if (!this.pulseFx) {
+            this.pulseFx = this.add.graphics();
+            this.pulseFx.setScrollFactor(0);
+            this.pulseFx.setDepth(70);
+          }
+          var g = this.pulseFx;
+          g.clear();
+          if (!this.airHover) return;
+          PULSE += 0.06;
+          var a = 0.16 + Math.sin(PULSE) * 0.14;      /* 0.02 ~ 0.30 */
+          if (a < 0.04) a = 0.04;
+          g.lineStyle(6, 0xff5c6c, a);
+          g.strokeRect(3, 3, hostW - 6, hostH - 6);
+          g.lineStyle(2, 0xffc857, Math.max(0.05, a * 0.6));
+          g.strokeRect(10, 10, hostW - 20, hostH - 20);
+        },
+
         slowTint: function () {
           if (!this.tintFx) {
             this.tintFx = this.add.graphics();
@@ -403,7 +440,9 @@
           if (window.__dbg) console.log('[D] 出题');
           var pool = (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{3,10}$/.test(w.name); });
           if (!pool.length) return;
-          curWord = pool[Math.random() * pool.length | 0];
+          /* 有预读的词就用它，没有才现抽 */
+          curWord = NEXT_WORD || pool[Math.random() * pool.length | 0];
+          NEXT_WORD = null;
           var name = curWord.name;
           var hi = 1 + (Math.random() * (name.length - 1) | 0);
           var blank = name[hi];
@@ -443,16 +482,37 @@
           sfx('slow');
         },
 
+        /* 预读：只显示词和释义，不出选项。
+           调这个的时机是「答完一题、角色落地」之后。 */
+        peekNext: function () {
+          var pool = (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{3,10}$/.test(w.name); });
+          if (!pool.length) return;
+          NEXT_WORD = pool[Math.random() * pool.length | 0];
+          var w = NEXT_WORD;
+          var box = document.getElementById('rnWord');
+          if (!box) return;
+          box.innerHTML =
+            '<div style="font-size:2.4vmin;color:#8794a7;font-weight:700">' +
+            ((w.trans && w.trans[0]) || '') + '</div>' +
+            '<div style="font-size:4.2vmin;letter-spacing:.3vmin;color:#c9d4e2">' +
+            w.name + '</div>';
+          if (window.__dbg) console.log('[D] 预读 ' + w.name);
+        },
+
         answer: function (ok, blank, el) {
           if (this.answered) return;
           this.answered = true;
           STOPPED = false;     /* 答完 → 恢复移动 */
+          if (HEARTBEAT) { clearInterval(HEARTBEAT); HEARTBEAT = null; }
 
           /* 恢复重力：悬停结束，该飞过去就飞，该掉就掉 */
           if (this.airHover) {
             this.airHover = false;
             if (this.hero.body) this.hero.body.setAllowGravity(true);
           }
+
+          /* 答完立刻预读下一个词：落地就能看到，不用等到坑前 */
+          this.peekNext();
           if (window.__dbg) console.log('[D] 答完，恢复移动');
 
           if (ok) {
@@ -556,6 +616,7 @@
               }
             }
           }
+          this.drawHoverPulse();
         }
       });
 
