@@ -1,0 +1,347 @@
+{
+ "schema": "learn-game/dict@1",
+ "name": "四年级上册 Unit 6-7",
+ "source": "湘少版四年级上册 · 课本生词表翻拍",
+ "version": 1,
+ "license": "CC-BY-4.0",
+ "words": [
+  {
+   "name": "careful",
+   "trans": [
+    "小心的"
+   ],
+   "usphone": "'kɛrfl",
+   "ukphone": "ˈkeəfl",
+   "unit": 6,
+   "tags": [
+    "suf:ful"
+   ]
+  },
+  {
+   "name": "fire",
+   "trans": [
+    "火"
+   ],
+   "usphone": "'faɪr",
+   "ukphone": "'faɪə",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "follow",
+   "trans": [
+    "遵循"
+   ],
+   "usphone": "'fɑlo",
+   "ukphone": "'fɒləʊ",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "head",
+   "trans": [
+    "头"
+   ],
+   "usphone": "hɛd",
+   "ukphone": "hed",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "light",
+   "trans": [
+    "灯"
+   ],
+   "usphone": "laɪt",
+   "ukphone": "laɪt",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "out",
+   "trans": [
+    "向外；（从……里）出来"
+   ],
+   "usphone": "aʊt",
+   "ukphone": "aʊt",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "phone",
+   "trans": [
+    "手机"
+   ],
+   "usphone": "fon",
+   "ukphone": "fəʊn",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "safe",
+   "trans": [
+    "安全的"
+   ],
+   "usphone": "sef",
+   "ukphone": "seɪf",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "safety",
+   "trans": [
+    "安全，平安"
+   ],
+   "usphone": "'sefti",
+   "ukphone": "'seɪftɪ",
+   "unit": 6,
+   "tags": [
+    "suf:ty",
+    "suf:y"
+   ]
+  },
+  {
+   "name": "seat belt",
+   "trans": [
+    "安全带"
+   ],
+   "usphone": "sit bɛlt",
+   "ukphone": "siːt belt",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "should",
+   "trans": [
+    "应该"
+   ],
+   "usphone": "ʃəd; strong form ʃʊd",
+   "ukphone": "ʃəd; strong form ʃʊd",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "shouldn't",
+   "trans": [
+    "不应该"
+   ],
+   "usphone": "'ʃʊdnt",
+   "ukphone": "'ʃʊdnt",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "stop",
+   "trans": [
+    "停下"
+   ],
+   "usphone": "stɑp",
+   "ukphone": "stɒp",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "street",
+   "trans": [
+    "街道"
+   ],
+   "usphone": "strit",
+   "ukphone": "striːt",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "thing",
+   "trans": [
+    "东西，物"
+   ],
+   "usphone": "θɪŋ",
+   "ukphone": "θɪŋ",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "throw",
+   "trans": [
+    "扔"
+   ],
+   "usphone": "θro",
+   "ukphone": "θrəʊ",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "traffic light",
+   "trans": [
+    "交通信号灯"
+   ],
+   "usphone": "'træfɪk laɪt",
+   "ukphone": "'træfɪk laɪt",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "watch out",
+   "trans": [
+    "当心"
+   ],
+   "usphone": "wɑtʃ aʊt",
+   "ukphone": "wɒtʃ aʊt",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "window",
+   "trans": [
+    "窗户"
+   ],
+   "usphone": "'wɪndo",
+   "ukphone": "'wɪndəʊ",
+   "unit": 6,
+   "tags": []
+  },
+  {
+   "name": "begin",
+   "trans": [
+    "开始"
+   ],
+   "usphone": "bɪ'ɡɪn",
+   "ukphone": "bɪ'gɪn",
+   "unit": 7,
+   "tags": []
+  },
+  {
+   "name": "cloud",
+   "trans": [
+    "云，云朵"
+   ],
+   "usphone": "klaʊd",
+   "ukphone": "klaʊd",
+   "unit": 7,
+   "tags": []
+  },
+  {
+   "name": "cloudy",
+   "trans": [
+    "多云的"
+   ],
+   "usphone": "'klaʊdi",
+   "ukphone": "'klaʊdɪ",
+   "unit": 7,
+   "tags": [
+    "suf:y"
+   ]
+  },
+  {
+   "name": "most",
+   "trans": [
+    "大多数"
+   ],
+   "usphone": "most",
+   "ukphone": "məʊst",
+   "unit": 7,
+   "tags": []
+  },
+  {
+   "name": "rain",
+   "trans": [
+    "雨；下雨"
+   ],
+   "usphone": "ren",
+   "ukphone": "reɪn",
+   "unit": 7,
+   "tags": []
+  },
+  {
+   "name": "rainy",
+   "trans": [
+    "下雨的"
+   ],
+   "usphone": "'reni",
+   "ukphone": "'reɪnɪ",
+   "unit": 7,
+   "tags": [
+    "suf:y"
+   ]
+  },
+  {
+   "name": "see",
+   "trans": [
+    "明白；领会"
+   ],
+   "usphone": "si",
+   "ukphone": "siː",
+   "unit": 7,
+   "tags": []
+  },
+  {
+   "name": "snowman",
+   "trans": [
+    "雪人"
+   ],
+   "usphone": "'snomæn",
+   "ukphone": "'snəʊmæn",
+   "unit": 7,
+   "tags": []
+  },
+  {
+   "name": "snowy",
+   "trans": [
+    "下雪的"
+   ],
+   "usphone": "'snoɪ",
+   "ukphone": "'snəʊɪ",
+   "unit": 7,
+   "tags": [
+    "suf:y"
+   ]
+  },
+  {
+   "name": "sunny",
+   "trans": [
+    "晴朗的"
+   ],
+   "usphone": "'sʌni",
+   "ukphone": "'sʌnɪ",
+   "unit": 7,
+   "tags": [
+    "suf:y"
+   ]
+  },
+  {
+   "name": "weather",
+   "trans": [
+    "天气"
+   ],
+   "usphone": "'wɛðɚ",
+   "ukphone": "'weðə",
+   "unit": 7,
+   "tags": [
+    "suf:er"
+   ]
+  },
+  {
+   "name": "wind",
+   "trans": [
+    "风"
+   ],
+   "usphone": "wɪnd; (for v.) waɪnd",
+   "ukphone": "wɪnd; (for v.) waɪnd",
+   "unit": 7,
+   "tags": []
+  },
+  {
+   "name": "windy",
+   "trans": [
+    "刮风的"
+   ],
+   "usphone": "'wɪndi",
+   "ukphone": "'wɪndɪ",
+   "unit": 7,
+   "tags": [
+    "suf:y"
+   ]
+  }
+ ],
+ "subject": "en"
+}
