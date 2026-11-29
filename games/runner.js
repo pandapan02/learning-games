@@ -1,389 +1,408 @@
-/* ══════════ 玩法：单词跑酷 ══════════
+/* 单词跑酷 · Phaser 版
+   答对跳过坑，答错掉下去。出题时整个人停住，想多久都行。
+   依赖同目录上一级的 phaser.min.js（已在仓库里）。 */
 
-   参考了 Mario Word Jumper（catchie.link）的做法：
-     横版卷轴、重力跳跃、坑、悬空的字母块。
-   但它的设计是「跳起来撞字母块，撞错了也安全」，
-   这一版按主人的要求改成：答错就掉坑。
+/* ══════════ 整合版：跑酷（Phaser 挂进 #root）══════════
+   和独立页面版的区别：不自己建 canvas，而是把 canvas 塞进 #root，
+   退出时把 Phaser 实例整个销毁，避免和 DOM 玩法打架。 */
+(function () {
+  if (typeof Phaser === 'undefined') {
+    LG.register({
+      id: 'runner', name: '🏃 单词跑酷',
+      goal: '答对跳过坑，答错掉下去',
+      desc: '这个版本没有加载到 Phaser',
+      subjects: ['en'],
+      mount: function (root, ctx) {
+        root.innerHTML = '<div style="padding:4vmin;color:#ff8fa0">跑酷需要 Phaser，当前没加载到。</div>';
+        return { destroy: function () {} };
+      }
+    });
+    return;
+  }
 
-   玩法：
-     角色自动向右跑
-     前方出现坑，坑上方飘着 4 个字母块
-     答对：角色跳起，跨过坑
-     答错 / 超时：角色掉进坑，扣一条命
-     命掉光 → 结束
+  var GAME_INST = null;
+  var STOPPED = false;   /* 出题时角色完全停住，答完才走 */
 
-   为什么不用方向控制：
-     这是教学游戏，不是动作游戏。
-     跑酷在这里提供的是「紧张感和物理感」，决策点只有一个：跳不跳。
+  /* ══════ 音效：Web Audio API 现场合成 ══════
+     五个短音，零文件、零依赖。
+     第一次调用时才创建 AudioContext（浏览器要求用户交互后才能发声）。 */
+  var _ac = null;
+  function sfx(kind) {
+    try {
+      var c = _ac || (_ac = new (window.AudioContext || window.webkitAudioContext)());
+      if (c.state === 'suspended') c.resume();
+      var o = c.createOscillator(), g = c.createGain();
+      var t = c.currentTime;
+      o.connect(g); g.connect(c.destination);
 
-   物理（自己写的，参考了它的大致数值量纲）：
-     重力      2200 px/s²
-     起跳速度  -760 px/s
-     → 跳高约 131 px，滞空约 0.69 秒
-     跑速      330 px/s
-     → 一次跳跃能跨 227 px，坑宽给 150，留余量
+      if (kind === 'jump') {
+        o.type = 'square';
+        o.frequency.setValueAtTime(300, t);
+        o.frequency.exponentialRampToValueAtTime(780, t + 0.11);
+        g.gain.setValueAtTime(0.085, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        o.start(t); o.stop(t + 0.17);
+      } else if (kind === 'right') {
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(660, t);
+        o.frequency.setValueAtTime(880, t + 0.055);
+        o.frequency.setValueAtTime(1120, t + 0.11);
+        g.gain.setValueAtTime(0.1, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        o.start(t); o.stop(t + 0.28);
+      } else if (kind === 'wrong') {
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(310, t);
+        o.frequency.exponentialRampToValueAtTime(105, t + 0.24);
+        g.gain.setValueAtTime(0.1, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        o.start(t); o.stop(t + 0.3);
+      } else if (kind === 'fall') {
+        o.type = 'sine';
+        o.frequency.setValueAtTime(230, t);
+        o.frequency.exponentialRampToValueAtTime(55, t + 0.48);
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+        o.start(t); o.stop(t + 0.55);
+      } else if (kind === 'slow') {
+        o.type = 'sine';
+        o.frequency.setValueAtTime(540, t);
+        o.frequency.exponentialRampToValueAtTime(380, t + 0.2);
+        g.gain.setValueAtTime(0.045, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        o.start(t); o.stop(t + 0.26);
+      }
+    } catch (e) {}
+  }
 
-   科目：只英语
-*/
-LG.register({
-  id: 'runner',
-  name: '🏃 单词跑酷',
-  goal: '在掉进坑里之前，把单词一个字母一个字母接过去',
-  desc: '自动向前跑，答对跳过坑，答错掉下去；三条命',
-  subjects: ['en'],
+  LG.register({
+    id: 'runner',
+    name: '🏃 单词跑酷',
+    goal: '答对跳过坑，答错掉下去；三条命',
+    desc: '自动向前跑，答对跳过坑，答错掉下去',
+    subjects: ['en'],
 
-  mount: function (root, ctx) {
-    var GRAV = 2200;
-    var JUMP = -760;
-    var SPEED = 330;
-    var PIT_W = 150;
-    var LIVES = 3;
-
-    root.innerHTML =
-      '<div style="position:relative;width:100%;height:100%;overflow:hidden">' +
-        '<canvas id="rnCv" style="position:absolute;inset:0;width:100%;height:100%"></canvas>' +
+    mount: function (root, ctx) {
+      root.innerHTML = '<div id="rnHost" style="position:relative;width:100%;height:100%;overflow:hidden">' +
         '<div id="rnHud" style="position:absolute;left:0;top:0;right:0;display:flex;' +
-          'justify-content:space-between;align-items:flex-start;padding:1.4vmin 2.2vmin;' +
-          'font-size:2.8vmin;font-weight:900;pointer-events:none">' +
-          '<div id="rnHearts" style="color:#ff5c6c;letter-spacing:.4vmin">♥♥♥</div>' +
-          '<div id="rnWord" style="color:#ffc857;text-align:right;line-height:1.3"></div>' +
-        '</div>' +
-        '<div id="rnPick" style="position:absolute;left:0;right:0;bottom:0;' +
-          'display:flex;gap:1.2vmin;justify-content:center;padding:2vmin 2vmin 3.4vmin;' +
-          'flex-wrap:wrap"></div>' +
-        '<div id="rnMsg" style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);' +
-          'text-align:center;font-size:5vmin;font-weight:900;color:#eef3f9;' +
-          'pointer-events:none;opacity:0;transition:.3s"></div>' +
-      '</div>';
+        'justify-content:space-between;padding:1.2vmin 2vmin;font-size:2.8vmin;' +
+        'font-weight:900;pointer-events:none;z-index:2">' +
+        '<div id="rnHearts" style="color:#ff5c6c">♥♥♥</div>' +
+        '<div id="rnWord" style="color:#ffc857;text-align:right;line-height:1.3"></div></div>' +
+        '<div id="rnPick" style="position:absolute;left:0;right:0;bottom:0;display:flex;' +
+        'gap:1.2vmin;justify-content:center;padding:2vmin 2vmin 3vmin;flex-wrap:wrap;z-index:3"></div>' +
+        '<div id="rnMsg" style="position:absolute;left:0;right:0;top:46%;text-align:center;' +
+        'font-size:5vmin;font-weight:900;pointer-events:none;opacity:0;transition:.25s;z-index:3"></div>' +
+        '</div>';
 
-    var cv = document.getElementById('rnCv');
-    var g = cv.getContext('2d');
-    var W = 0, H = 0, groundY = 0, dpr = 1;
+      var host = document.getElementById('rnHost');
+      var hostW = host.clientWidth || 960;
+      var hostH = host.clientHeight || 540;
 
-    function size() {
-      var r = cv.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = r.width; H = r.height;
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      groundY = H * 0.76;
-    }
-    size();
+      var GRAV_UP = 1500, GRAV_DOWN = 2700;
+      var JUMP_H = 170, JUMP_V = -Math.sqrt(2 * GRAV_UP * JUMP_H);
+      var SPEED = 165, PIT_W = 100, TAKE_OFF = 62;
+      var LIVES = 3, lives = LIVES;
+      var GROUND_Y = Math.round(hostH * 0.78);
 
-    /* ══ 世界 ══ */
-    var world = {
-      camX: 0,
-      pits: [],           /* {x, w} 世界坐标 */
-      pts: [],            /* 金币 */
-      len: 0
-    };
+      var PITS = [];
+      var curWord = null, answered = true;
+      var G = null;
 
-    var player = {
-      x: 0, y: 0, vy: 0, onGround: true,
-      run: 0,             /* 跑步动画相位 */
-      dead: false, falling: false
-    };
+      var MainScene = new Phaser.Class({
+        Extends: Phaser.Scene,
+        initialize: function () { Phaser.Scene.call(this, { key: 'rn' }); },
 
-    var lives = LIVES;
-    var cur = null, answered = false, questionAt = 0;
-    var running = true, raf = 0, last = 0;
+        create: function () {
+          var self = this;
+          PITS = []; lives = LIVES; this.falling = false; this.pass = 0; this.answered = true;
+          document.getElementById('rnHearts').textContent = '♥♥♥';
 
-    /* ══ 生成世界 ══ */
-    function genWorld() {
-      world.pits = [];
-      world.pts = [];
-      var x = 900;
-      for (var i = 0; i < 40; i++) {
-        world.pits.push({ x: x, w: PIT_W });
-        world.pts.push({ x: x + PIT_W / 2, y: groundY - 150, taken: false });
-        x += 620 + Math.random() * 180;
-      }
-      world.len = x + 400;
-      world.camX = 0;
-    }
+          var sky = this.add.graphics();
+          sky.fillGradientStyle(0x0d1420, 0x0d1420, 0x1a2733, 0x1a2733, 1);
+          sky.fillRect(0, 0, hostW, hostH);
+          sky.setScrollFactor(0);
 
-    /* ══ 出题 ══ */
-    function nextWord() {
-      var pool = (ctx.dict || []).filter(function (w) {
-        return /^[A-Za-z]{3,10}$/.test(w.name);
-      });
-      if (!pool.length) return null;
-      return pool[Math.random() * pool.length | 0];
-    }
+          var hills = this.add.graphics();
+          hills.fillStyle(0x1c2b3a, 1);
+          for (var i = -2; i < 16; i++) {
+            var hx = i * 300, hh = 110 + ((i * 37) % 50);
+            hills.beginPath();
+            hills.moveTo(hx, GROUND_Y);
+            hills.lineTo(hx + 110, GROUND_Y - hh);
+            hills.lineTo(hx + 230, GROUND_Y);
+            hills.closePath();
+            hills.fillPath();
+          }
+          hills.setScrollFactor(0.2);
 
-    function askNext() {
-      answered = false;
-      cur = nextWord();
-      if (!cur) return;
-      /* 只挖一个字母，其余显示，保证能在 1.5 秒内选完 */
-      var name = cur.name;
-      var hi = 1 + (Math.random() * (name.length - 1) | 0);
-      var blank = name[hi];
+          this.groundGroup = this.physics.add.staticGroup();
+          var segs = [], x = -200;
+          for (var k = 0; k < 14; k++) {
+            var segW = 620 + Math.random() * 200;
+            segs.push([x, segW]);
+            PITS.push({ x: x + segW, w: PIT_W });
+            x += segW + PIT_W;
+          }
+          segs.forEach(function (s) { self.makeGround(s[0], s[1]); });
+          this.makeGround(x, 1200);
 
-      var shown = name.split('').map(function (c, i) {
-        return i === hi ? '_' : c;
-      }).join('');
+          var pg = this.add.graphics();
+          pg.fillStyle(0x3ddc97, 1);
+          pg.fillRoundedRect(3, 0, 40, 54, 12);
+          pg.fillStyle(0x6ff0bb, 0.55);
+          pg.fillRoundedRect(10, 6, 16, 20, 8);
+          pg.fillStyle(0x0b0e14, 1);
+          pg.fillCircle(34, 20, 4.6);
+          pg.fillStyle(0x2a9d6e, 1);
+          pg.fillRoundedRect(6, 54, 14, 12, 4);
+          pg.fillRoundedRect(26, 54, 14, 12, 4);
+          pg.generateTexture('rhero', 46, 70);
+          pg.destroy();
 
-      document.getElementById('rnWord').innerHTML =
-        '<div style="font-size:2.4vmin;color:#8794a7;font-weight:700">' +
-        ((cur.trans && cur.trans[0]) || '') + '</div>' +
-        '<div style="font-size:4.2vmin;letter-spacing:.3vmin">' + shown + '</div>';
+          this.hero = this.physics.add.sprite(140, GROUND_Y - 38, 'rhero');
+          this.hero.body.setGravityY(GRAV_UP);
+          this.hero.setSize(40, 66);
+          this.hero.body.setOffset(3, 2);
+          this.physics.add.collider(this.hero, this.groundGroup);
 
-      /* 四个候选：正确的 + 三个干扰 */
-      var opts = [blank.toLowerCase()];
-      var alpha = 'abcdefghijklmnopqrstuvwxyz';
-      var guard = 0;
-      while (opts.length < 4 && guard++ < 50) {
-        var c2 = alpha[Math.random() * 26 | 0];
-        if (opts.indexOf(c2) < 0) opts.push(c2);
-      }
-      for (var i = opts.length - 1; i > 0; i--) {
-        var j = Math.random() * (i + 1) | 0;
-        var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
-      }
+          this.physics.world.setBounds(0, -400, x + 1600, 1400);
+          this.cameras.main.setBounds(0, 0, x + 1600, hostH);
+          this.cameras.main.startFollow(this.hero, true, 0.12, 0.12, -hostW * 0.24, 0);
 
-      var box = document.getElementById('rnPick');
-      box.innerHTML = '';
-      opts.forEach(function (o) {
-        var b = document.createElement('div');
-        b.textContent = o;
-        b.style.cssText = 'min-width:13vmin;height:13vmin;display:flex;align-items:center;' +
-          'justify-content:center;border-radius:2.2vmin;background:rgba(29,36,46,.92);' +
-          'border:2.5px solid #5bb8ff;font-size:6vmin;font-weight:900;color:#eef3f9;' +
-          'backdrop-filter:blur(4px)';
-        b.onclick = function () { answer(o === blank.toLowerCase(), blank, b); };
-        box.appendChild(b);
-      });
-      questionAt = performance.now();
-    }
+          this.time.addEvent({
+            delay: 90, loop: true, callback: function () {
+              if (self.hero.y > GROUND_Y + 160) { self.fallInPit(); return; }
+              if (self.answered && !self.falling) {
+                var cur = null;
+                for (var i2 = 0; i2 < PITS.length; i2++) {
+                  if (PITS[i2].x + PITS[i2].w > self.hero.x) { cur = PITS[i2]; break; }
+                }
+                if (cur) {
+                  var dist = cur.x - self.hero.x;
+                  if (dist < 380 && dist > 20 && !document.getElementById('rnPick').children.length) {
+                    self.askNext();
+                  }
+                }
+              }
+            }
+          });
 
-    function answer(ok, blank, el) {
-      if (answered) return;
-      answered = true;
-      if (ok) {
-        el.style.borderColor = '#3ddc97';
-        el.style.background = 'rgba(61,220,151,.3)';
-        /* 起跳 */
-        if (player.onGround && !player.dead) {
-          player.vy = JUMP;
-          player.onGround = false;
-        }
-        ctx.onResult(cur.name, true, 2);
-        flash('✓', '#3ddc97');
-      } else {
-        el.style.borderColor = '#ff5c6c';
-        el.style.background = 'rgba(255,92,108,.3)';
-        /* 不跳 —— 下一步会掉进坑 */
-        player.vy = 0;
-        player.onGround = true;
-        ctx.onResult(cur.name, false, 0);
-        flash('✗ 答案是 ' + blank.toUpperCase(), '#ff5c6c');
-      }
-      document.getElementById('rnPick').innerHTML = '';
-      setTimeout(function () {
-        if (!player.dead) askNext();
-      }, 900);
-    }
+          this.hero.setVelocityX(SPEED);
+        },
 
-    function flash(text, color) {
-      var m = document.getElementById('rnMsg');
-      m.textContent = text;
-      m.style.color = color;
-      m.style.opacity = '1';
-      setTimeout(function () { m.style.opacity = '0'; }, 700);
-    }
+        makeGround: function (x, w) {
+          var g = this.add.graphics();
+          g.fillStyle(0x2b2418, 1);
+          g.fillRect(x, GROUND_Y + 12, w, hostH - GROUND_Y + 200);
+          g.fillStyle(0x3f6b3a, 1);
+          g.fillRect(x, GROUND_Y, w, 12);
+          g.fillStyle(0x57964d, 1);
+          g.fillRect(x, GROUND_Y, w, 3);
+          g.lineStyle(2, 0x6cb85e, 0.8);
+          for (var gx = x + 6; gx < x + w - 4; gx += 18) {
+            g.beginPath(); g.moveTo(gx, GROUND_Y); g.lineTo(gx + 2, GROUND_Y - 5); g.strokePath();
+          }
+          g.fillStyle(0x141d26, 1);
+          g.fillRect(x, GROUND_Y, 2, hostH - GROUND_Y + 200);
+          g.fillRect(x + w - 2, GROUND_Y, 2, hostH - GROUND_Y + 200);
 
-    /* ══ 主循环 ══ */
-    function tick(now) {
-      if (!running) return;
-      var dt = Math.min(0.033, (now - last) / 1000 || 0);
-      last = now;
+          var body = this.add.rectangle(x + w / 2, GROUND_Y + (hostH - GROUND_Y + 200) / 2,
+            w, hostH - GROUND_Y + 200, 0x000000, 0);
+          this.physics.add.existing(body, true);
+          this.groundGroup.add(body);
+        },
 
-      if (!player.dead && !player.falling) {
-        player.x += SPEED * dt;
-        player.run += dt * 10;
-        world.camX = Math.max(0, player.x - W * 0.28);
-        if (player.x > world.len) player.x = 100;
+        fallInPit: function () {
+          if (this.falling) return;
+          if (this.pass > 0) {
+            var pitNow = null;
+            for (var i = 0; i < PITS.length; i++) {
+              if (PITS[i].x + PITS[i].w > this.hero.x - 60) { pitNow = PITS[i]; break; }
+            }
+            if (pitNow) {
+              this.hero.setPosition(pitNow.x + pitNow.w + 30, GROUND_Y - 40);
+              this.hero.setVelocity(SPEED, 0);
+              this.pass = 0;
+              this.flash('跳过去了', '#3ddc97');
+              return;
+            }
+          }
+          this.falling = true;
+          lives--;
+          var hh = '';
+          for (var h2 = 0; h2 < LIVES; h2++) hh += (h2 < lives ? '♥' : '♡');
+          document.getElementById('rnHearts').textContent = hh;
+          /* 掉坑的震动比答对重一倍、长一倍 —— 失败该有失败的份量 */
+          this.cameras.main.shake(260, 0.009);
+          this.flash('掉下去了', '#ff5c6c');
+          sfx('fall');
+          this.hero.setVelocityX(0);
+          this.hero.body.enable = false;
+          var self = this;
+          setTimeout(function () { self.respawn(); }, 800);
+        },
 
-        /* 重力 */
-        player.vy += GRAV * dt;
-        player.y += player.vy * dt;
+        respawn: function () {
+          var self = this;
+          this.falling = false;
+          if (lives <= 0) {
+            this.flash('三条命用完了', '#ff5c6c');
+            setTimeout(function () {
+              if (ctx && ctx.finish) ctx.finish('跑酷：掉坑 3 次');
+            }, 1200);
+            return;
+          }
+          var hx = this.hero.x, target = 140;
+          PITS.forEach(function (p) {
+            if (p.x + p.w < hx && p.x + p.w + 60 > target) target = p.x + p.w + 60;
+          });
+          this.hero.body.enable = true;
+          this.hero.setPosition(target, GROUND_Y - 40);
+          this.hero.setVelocity(SPEED, 0);
+          this.answered = true;
+          this.pass = 0;
+          STOPPED = false;
+        },
 
-        /* 判断脚下有没有地 */
-        var feetX = player.x + 14;
-        var overPit = false;
-        for (var i = 0; i < world.pits.length; i++) {
-          var p = world.pits[i];
-          if (feetX > p.x && feetX < p.x + p.w) { overPit = true; break; }
-        }
+        flash: function (text, color) {
+          var m = document.getElementById('rnMsg');
+          if (!m) return;
+          m.textContent = text;
+          m.style.color = color;
+          m.style.opacity = '1';
+          setTimeout(function () { m.style.opacity = '0'; }, 700);
+        },
 
-        if (!overPit) {
-          if (player.y >= 0) { player.y = 0; player.vy = 0; player.onGround = true; }
-        } else {
-          player.onGround = false;
-          if (player.y > H * 0.5) {
-            /* 掉出画面 */
-            player.falling = true;
-            lives--;
-            updateHearts();
-            if (lives <= 0) {
-              gameOver();
-            } else {
-              setTimeout(respawn, 700);
+        askNext: function () {
+          var self = this;
+          this.answered = false;
+          var pool = (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{3,10}$/.test(w.name); });
+          if (!pool.length) return;
+          curWord = pool[Math.random() * pool.length | 0];
+          var name = curWord.name;
+          var hi = 1 + (Math.random() * (name.length - 1) | 0);
+          var blank = name[hi];
+
+          var shown = name.split('').map(function (c, i) { return i === hi ? '_' : c; }).join('');
+          document.getElementById('rnWord').innerHTML =
+            '<div style="font-size:2.4vmin;color:#8794a7;font-weight:700">' +
+            ((curWord.trans && curWord.trans[0]) || '') + '</div>' +
+            '<div style="font-size:4.2vmin;letter-spacing:.3vmin">' + shown + '</div>';
+
+          var opts = [blank.toLowerCase()];
+          var alpha = 'abcdefghijklmnopqrstuvwxyz';
+          var guard = 0;
+          while (opts.length < 4 && guard++ < 60) {
+            var c2 = alpha[Math.random() * 26 | 0];
+            if (opts.indexOf(c2) < 0) opts.push(c2);
+          }
+          for (var i = opts.length - 1; i > 0; i--) {
+            var j = Math.random() * (i + 1) | 0;
+            var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+          }
+
+          var box = document.getElementById('rnPick');
+          box.innerHTML = '';
+          opts.forEach(function (o) {
+            var b = document.createElement('div');
+            b.textContent = o;
+            b.style.cssText = 'min-width:13vmin;height:13vmin;display:flex;align-items:center;' +
+              'justify-content:center;border-radius:2.2vmin;background:rgba(29,36,46,.92);' +
+              'border:2.5px solid #5bb8ff;font-size:6vmin;font-weight:900;color:#eef3f9';
+            b.onclick = function () { self.answer(o === blank.toLowerCase(), blank, b); };
+            box.appendChild(b);
+          });
+          this.pass = 0;
+          STOPPED = true;      /* 出题 → 整个人停住，想多久都行 */
+          sfx('slow');
+        },
+
+        answer: function (ok, blank, el) {
+          if (this.answered) return;
+          this.answered = true;
+          STOPPED = false;     /* 答完 → 恢复移动 */
+
+          if (ok) {
+            el.style.borderColor = '#3ddc97';
+            el.style.background = 'rgba(61,220,151,.3)';
+            var nextIdx = -1;
+            for (var i = 0; i < PITS.length; i++) {
+              if (PITS[i].x + PITS[i].w > this.hero.x) { nextIdx = i; break; }
+            }
+            if (nextIdx >= 0) this.pass = 1;
+            sfx('right');
+
+            /* ── hit stop：答对那一下，画面停 70 毫秒 ──
+               物理和动画都暂停，让"过坑"这个动作有分量。
+               震动幅度给得轻（0.004），多了会晕。 */
+            this.cameras.main.shake(140, 0.004);
+            if (this.physics && this.physics.world) {
+              this.physics.world.pause();
+              var _self = this;
+              setTimeout(function () {
+                try { _self.physics.world.resume(); } catch (e) {}
+              }, 70);
+            }
+            if (curWord) ctx.onResult(curWord.name, true, 2);
+            this.flash('✓', '#3ddc97');
+          } else {
+            el.style.borderColor = '#ff5c6c';
+            el.style.background = 'rgba(255,92,108,.3)';
+            this.pass = 0;
+            sfx('wrong');
+            if (curWord) ctx.onResult(curWord.name, false, 0);
+            this.flash('✗ ' + blank.toUpperCase(), '#ff5c6c');
+          }
+          document.getElementById('rnPick').innerHTML = '';
+        },
+
+        update: function (time, delta) {
+          var dt = Math.min(0.05, delta / 1000);
+          if (this.falling || !this.hero.body || !this.hero.body.enable) return;
+
+          var wantSpeed = STOPPED ? 0 : (this.pass > 0 ? SPEED * 1.75 : SPEED);
+          if (this.hero.body.velocity.x < wantSpeed - 10) this.hero.setVelocityX(wantSpeed);
+          else if (this.hero.body.velocity.x > wantSpeed + 10) this.hero.setVelocityX(wantSpeed);
+
+          /* 固定起跳点 */
+          if (this.pass > 0) {
+            var nextIdx = -1;
+            for (var i = 0; i < PITS.length; i++) {
+              if (PITS[i].x + PITS[i].w > this.hero.x) { nextIdx = i; break; }
+            }
+            if (nextIdx >= 0) {
+              var pit = PITS[nextIdx];
+              var jumpX = pit.x - TAKE_OFF;
+              if (this.hero.x >= jumpX && this.hero.x < jumpX + 26 &&
+                  (this.hero.body.blocked.down || this.hero.body.touching.down)) {
+                this.hero.setVelocityY(JUMP_V);
+                sfx('jump');
+              }
             }
           }
         }
-        /* 快掉进坑时提前出题 */
-        var ahead = 0;
-        for (var k = 0; k < world.pits.length; k++) {
-          var pp = world.pits[k];
-          if (pp.x + pp.w > player.x && pp.x < player.x + 320) { ahead = 1; break; }
-        }
-        if (ahead && !answered && !document.getElementById('rnPick').children.length) {
-          askNext();
-        }
-      }
-
-      draw();
-      raf = requestAnimationFrame(tick);
-    }
-
-    function respawn() {
-      player.falling = false;
-      player.dead = false;
-      player.y = 0;
-      player.vy = 0;
-      player.onGround = true;
-      /* 退回到坑前面 */
-      var px = player.x;
-      for (var i = 0; i < world.pits.length; i++) {
-        var p = world.pits[i];
-        if (px >= p.x - 20 && px <= p.x + p.w + 20) {
-          player.x = p.x - 120;
-          break;
-        }
-      }
-      askNext();
-    }
-
-    function updateHearts() {
-      var s = '';
-      for (var i = 0; i < LIVES; i++) s += (i < lives ? '♥' : '♡');
-      document.getElementById('rnHearts').textContent = s;
-    }
-
-    function gameOver() {
-      player.dead = true;
-      document.getElementById('rnPick').innerHTML = '';
-      flash('掉了三次，这局结束', '#ff5c6c');
-      setTimeout(function () {
-        running = false;
-        cancelAnimationFrame(raf);
-        ctx.finish('跑酷：掉坑 3 次');
-      }, 1200);
-    }
-
-    /* ══ 绘制 ══ */
-    function draw() {
-      /* 天空 */
-      var sky = g.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#0d1420');
-      sky.addColorStop(0.7, '#16202e');
-      sky.addColorStop(1, '#1a2733');
-      g.fillStyle = sky;
-      g.fillRect(0, 0, W, H);
-
-      /* 远景山 */
-      g.fillStyle = 'rgba(40,60,80,.5)';
-      for (var m = 0; m < 6; m++) {
-        var mx = ((m * 340 - world.camX * 0.25) % (W + 400)) - 200;
-        g.beginPath();
-        g.moveTo(mx, groundY);
-        g.lineTo(mx + 150, groundY - 190);
-        g.lineTo(mx + 300, groundY);
-        g.closePath();
-        g.fill();
-      }
-
-      /* 地面 + 坑 */
-      g.fillStyle = '#2a3a28';
-      g.fillRect(0, groundY, W, H - groundY);
-      g.fillStyle = '#3d5a38';
-      g.fillRect(0, groundY, W, 8);
-
-      /* 坑（挖掉地面，露出深渊） */
-      for (var i = 0; i < world.pits.length; i++) {
-        var p = world.pits[i];
-        var sx = p.x - world.camX;
-        if (sx > W || sx + p.w < 0) continue;
-        g.fillStyle = '#080c12';
-        g.fillRect(sx, groundY, p.w, H - groundY);
-        /* 坑边高光 */
-        g.fillStyle = '#1a2733';
-        g.fillRect(sx, groundY, 3, H - groundY);
-        g.fillRect(sx + p.w - 3, groundY, 3, H - groundY);
-      }
-
-      /* 金币 */
-      world.pts.forEach(function (pt) {
-        if (pt.taken) return;
-        var sx = pt.x - world.camX;
-        if (sx < -30 || sx > W + 30) return;
-        g.fillStyle = '#ffc857';
-        g.beginPath();
-        g.arc(sx, pt.y + Math.sin(performance.now() / 400) * 4, 9, 0, 6.284);
-        g.fill();
       });
 
-      /* 角色 */
-      var px = player.x - world.camX;
-      var py = groundY + player.y - 44;
-      if (!player.falling) {
-        /* 影子 */
-        g.fillStyle = 'rgba(0,0,0,.35)';
-        g.beginPath();
-        g.ellipse(px + 14, groundY + 3, 15, 5, 0, 0, 6.284);
-        g.fill();
-        /* 身体 */
-        var bob = player.onGround ? Math.sin(player.run) * 2 : 0;
-        g.fillStyle = '#3ddc97';
-        g.beginPath();
-        if (g.roundRect) g.roundRect(px, py + bob, 28, 44, 6);
-        else g.rect(px, py + bob, 28, 44);
-        g.fill();
-        /* 眼睛 */
-        g.fillStyle = '#0b0e14';
-        g.beginPath();
-        g.arc(px + 19, py + bob + 15, 3.2, 0, 6.284);
-        g.fill();
-        /* 腿 */
-        if (player.onGround) {
-          g.fillStyle = '#2a9d6e';
-          var leg = Math.sin(player.run) * 6;
-          g.fillRect(px + 4, py + bob + 44, 7, leg > 0 ? 8 : 4);
-          g.fillRect(px + 17, py + bob + 44, 7, leg > 0 ? 4 : 8);
+      GAME_INST = new Phaser.Game({
+        type: Phaser.CANVAS,
+        parent: 'rnHost',
+        width: hostW,
+        height: hostH,
+        backgroundColor: '#0b0e14',
+        physics: { default: 'arcade', arcade: { gravity: { y: 0 }, debug: false } },
+        /* 关掉 Phaser 自己的输入系统。
+           它会全局监听 pointer 事件并可能阻止冒泡，
+           导致外层的 DOM 答题按钮点不动 —— 这是整合版按键失效的原因。 */
+        input: { keyboard: false, mouse: false, touch: false, gamepad: false },
+        scene: [MainScene]
+      });
+
+      return {
+        destroy: function () {
+          try { if (GAME_INST) { GAME_INST.destroy(true); GAME_INST = null; } } catch (e) {}
         }
-      }
-
-      /* 坑里的“深”感 */
-      if (player.falling) {
-        g.fillStyle = 'rgba(0,0,0,' + Math.min(0.7, player.y / H) + ')';
-        g.fillRect(0, 0, W, H);
-      }
+      };
     }
-
-    genWorld();
-    updateHearts();
-    last = performance.now();
-    raf = requestAnimationFrame(tick);
-    setTimeout(askNext, 600);
-
-    return {
-      destroy: function () {
-        running = false;
-        cancelAnimationFrame(raf);
-      }
-    };
-  }
-});
+  });
+})();

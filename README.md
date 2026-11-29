@@ -136,8 +136,12 @@ shell.js          壳：词库加载、间隔重复、宠物、错题本、排�
 shell.css         样式
 games/            十个玩法，每个一个文件
 dict/             词库
+phaser.min.js     只有单词跑酷需要（Phaser 3，MIT）
 templates/        新玩法模板
-```
+`
+
+**关于 phaser.min.js：** 1.15 MB，只有 games/runner.js 用到。
+其余九个玩法是纯 DOM / Canvas，不依赖任何库。``
 
 ---
 
