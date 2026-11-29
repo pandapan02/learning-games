@@ -166,6 +166,7 @@
       var curRef = null, curKind = null, curWord = null, curBlank = null, curCorrect = null;
       var got = 0, score = 0, streak = 0, wrong = 0, hearts = MAX_HEARTS;
       var invulnUntil = 0;
+      var knockUntil = 0;   /* 击退期间不覆盖速度，否则一帧就抹掉了 */
       var wrongThisRun = [];      /* 第一关答错的词对象，第二关的怪全靠它 */
       var l1WrongCount = 0, l2Cleared = 0, l2Total = 0;
 
@@ -339,18 +340,35 @@
             invulnUntil = Date.now() + 1200;
             sfx('hurt');
             flash('被弹开！' + (w ? meaningOf(w) : ''), '#ff5c6c');
+            knockUntil = Date.now() + 380;   /* 这 0.38 秒别覆盖速度，让击退生效 */
             if (scene) {
               scene.cameras.main.shake(220, 0.008);
               if (scene.hero) {
-                scene.hero.setVelocityX(-SPEED * 1.4);
+                scene.hero.setVelocityX(-SPEED * 1.6);
                 scene.hero.setVelocityY(-260);
               }
             }
-            if (ref) ref.cooldown = true;
+            if (ref) { ref.cooldown = true; ref.coolAt = Date.now() + 1500; }
           } else {
             sfx('wrong');
-            flash('再想想', '#ff5c6c');
-            if (ref) ref.cooldown = true;
+            if (kind === 'coin' && ref) {
+              /* 金币答错 = 这枚金币没了（闪一下红叉再消失）*/
+              ref.eaten = true;
+              if (ref.img) {
+                try {
+                  ref.img.setTint(0xff5c6c);
+                  var dead = ref.img;
+                  ref.img.scene.tweens.add({
+                    targets: dead, alpha: 0, scaleX: 1.2, scaleY: 1.2,
+                    duration: 260, onComplete: function () { try { dead.destroy(); } catch (e) {} }
+                  });
+                } catch (e) { try { ref.img.destroy(); } catch (e2) {} }
+              }
+              flash('这枚金币没了 · ' + (w ? meaningOf(w) : ''), '#ff5c6c');
+            } else {
+              flash('再想想 · ' + (w ? meaningOf(w) : ''), '#ff5c6c');
+              if (ref) { ref.cooldown = true; ref.coolAt = Date.now() + 1500; }
+            }
           }
         }
 
@@ -457,7 +475,7 @@
           scene = this;
           state = 'walk'; level = 1;
           got = 0; score = 0; streak = 0; wrong = 0; hearts = MAX_HEARTS;
-          invulnUntil = 0; wrongThisRun = []; l1WrongCount = 0; l2Cleared = 0; l2Total = 0;
+          invulnUntil = 0; knockUntil = 0; wrongThisRun = []; l1WrongCount = 0; l2Cleared = 0; l2Total = 0;
           coins = []; monsters = [];
           paintHUD();
 
@@ -581,7 +599,8 @@
           var hero = this.hero;
           var onGround = hero.body.blocked.down || hero.body.touching.down;
 
-          if (state === 'walk') {
+          var knocked = Date.now() < knockUntil;
+          if (state === 'walk' && !knocked) {
             var vx = 0;
             if (keys.left) vx = -SPEED;
             if (keys.right) vx = SPEED;
@@ -600,8 +619,11 @@
               var c = coins[i];
               if (c.eaten) continue;
               if (c.cooldown) {
-                if (Math.abs(hero.x - c.x) > 90) c.cooldown = false;
-                else continue;
+                if (Math.abs(hero.x - c.x) > 90 || Date.now() > (c.coolAt || 0)) {
+                  c.cooldown = false;
+                } else {
+                  continue;
+                }
               }
               if (Math.abs(hero.x - c.x) < 28 && Math.abs(hero.y - c.y) < 70) {
                 askQuestion('coin', c);
@@ -614,8 +636,11 @@
                 var mo = monsters[j];
                 if (!mo.alive) continue;
                 if (mo.cooldown) {
-                  if (Math.abs(hero.x - mo.x) > 110) mo.cooldown = false;
-                  else continue;
+                  if (Math.abs(hero.x - mo.x) > 110 || Date.now() > (mo.coolAt || 0)) {
+                    mo.cooldown = false;
+                  } else {
+                    continue;
+                  }
                 }
                 if (Math.abs(hero.x - mo.x) < 36 && hero.y > GROUND_Y - 130) {
                   askQuestion('monster', mo, mo.word);
@@ -667,6 +692,7 @@
           x: Math.round(scene.hero.x), y: Math.round(scene.hero.y),
           hearts: hearts, got: got, score: score, streak: streak, wrong: wrong,
           wrongThisRun: wrongThisRun.map(function (w) { return w.name; }),
+          coinsLeft: coins.filter(function (c) { return !c.eaten; }).length,
           monstersLeft: monsters.filter(function (m) { return m.alive; }).length,
           monsterWords: monsters.map(function (m) { return m.word.name + (m.alive ? '' : '✗'); }),
           kind: curKind, word: curWord ? curWord.name : null,
