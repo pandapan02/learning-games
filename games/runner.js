@@ -138,29 +138,57 @@
         Extends: Phaser.Scene,
         initialize: function () { Phaser.Scene.call(this, { key: 'rn' }); },
 
+        preload: function () {
+          var B = './runner-assets/';
+          this.load.image('b_stand', B + 'players/bunny1_stand.png');
+          this.load.image('b_walk1', B + 'players/bunny1_walk1.png');
+          this.load.image('b_walk2', B + 'players/bunny1_walk2.png');
+          this.load.image('b_jump',  B + 'players/bunny1_jump.png');
+          this.load.image('coin',    B + 'icons/coin_gold.png');
+          this.load.image('ground',  B + 'environment/ground_grass.png');
+          /* bg_layer1..4 不加载：它们是俯视雪地图，横版用不了 */
+
+        },
+
         create: function () {
           var self = this;
           PITS = []; lives = LIVES; this.falling = false; this.pass = 0; this.answered = true;
           SCORE = 0; STREAK = 0; ASKED = {};
           document.getElementById('rnHearts').textContent = '♥♥♥';
 
+          /* 天空：手画的渐变。bg_layer1..4 是俯视雪地图，横版拉伸会糊成一片灰，
+             所以那四张贴图不用（素材留着，将来做俯视玩法再用）。 */
           var sky = this.add.graphics();
           sky.fillGradientStyle(0x0d1420, 0x0d1420, 0x1a2733, 0x1a2733, 1);
           sky.fillRect(0, 0, hostW, hostH);
           sky.setScrollFactor(0);
 
-          var hills = this.add.graphics();
-          hills.fillStyle(0x1c2b3a, 1);
-          for (var i = -2; i < 16; i++) {
-            var hx = i * 300, hh = 110 + ((i * 37) % 50);
-            hills.beginPath();
-            hills.moveTo(hx, GROUND_Y);
-            hills.lineTo(hx + 110, GROUND_Y - hh);
-            hills.lineTo(hx + 230, GROUND_Y);
-            hills.closePath();
-            hills.fillPath();
+          /* 远山（两层，独立三角，带高度差）*/
+          var far = this.add.graphics();
+          far.fillStyle(0x16232f, 1);
+          for (var fi = -2; fi < 16; fi++) {
+            var fx = fi * 340, fh = 130 + ((fi * 37) % 60);
+            far.beginPath();
+            far.moveTo(fx, GROUND_Y);
+            far.lineTo(fx + 120, GROUND_Y - fh);
+            far.lineTo(fx + 250, GROUND_Y);
+            far.closePath();
+            far.fillPath();
           }
-          hills.setScrollFactor(0.2);
+          far.setScrollFactor(0.12);
+
+          var near = this.add.graphics();
+          near.fillStyle(0x1f3040, 1);
+          for (var ni = -2; ni < 14; ni++) {
+            var nx = ni * 290 + 150, nh = 90 + ((ni * 53) % 45);
+            near.beginPath();
+            near.moveTo(nx, GROUND_Y);
+            near.lineTo(nx + 95, GROUND_Y - nh);
+            near.lineTo(nx + 200, GROUND_Y);
+            near.closePath();
+            near.fillPath();
+          }
+          near.setScrollFactor(0.3);
 
           this.groundGroup = this.physics.add.staticGroup();
           var segs = [], x = -200;
@@ -173,23 +201,25 @@
           segs.forEach(function (s) { self.makeGround(s[0], s[1]); });
           this.makeGround(x, 1200);
 
-          var pg = this.add.graphics();
-          pg.fillStyle(0x3ddc97, 1);
-          pg.fillRoundedRect(3, 0, 40, 54, 12);
-          pg.fillStyle(0x6ff0bb, 0.55);
-          pg.fillRoundedRect(10, 6, 16, 20, 8);
-          pg.fillStyle(0x0b0e14, 1);
-          pg.fillCircle(34, 20, 4.6);
-          pg.fillStyle(0x2a9d6e, 1);
-          pg.fillRoundedRect(6, 54, 14, 12, 4);
-          pg.fillRoundedRect(26, 54, 14, 12, 4);
-          pg.generateTexture('rhero', 46, 70);
-          pg.destroy();
-
-          this.hero = this.physics.add.sprite(140, GROUND_Y - 38, 'rhero');
+          /* 角色：bunny1（120×201，缩到约 48×80）*/
+          var texKey = this.textures.exists('b_stand') ? 'b_stand' : null;
+          if (texKey) {
+            this.hero = this.physics.add.sprite(140, GROUND_Y - 44, texKey);
+            this.hero.setScale(0.40);          /* 120×201 → 48×80 */
+            this.hero.setSize(88, 190);        /* 用原图坐标设碰撞盒（比贴图小一圈）*/
+            this.hero.body.setOffset(16, 8);
+          } else {
+            /* 贴图没加载到时退回到手画方块，保证能玩 */
+            var pg = this.add.graphics();
+            pg.fillStyle(0x3ddc97, 1);
+            pg.fillRoundedRect(3, 0, 40, 54, 12);
+            pg.fillStyle(0x0b0e14, 1);
+            pg.fillCircle(34, 20, 4.6);
+            pg.generateTexture('rhero', 46, 70);
+            pg.destroy();
+            this.hero = this.physics.add.sprite(140, GROUND_Y - 38, 'rhero');
+          }
           this.hero.body.setGravityY(GRAV_UP);
-          this.hero.setSize(40, 66);
-          this.hero.body.setOffset(3, 2);
           this.physics.add.collider(this.hero, this.groundGroup);
 
           this.physics.world.setBounds(0, -400, x + 1600, 1400);
@@ -209,9 +239,18 @@
                   var pitKey = PITS.indexOf(cur);
                   /* 每个坑只问一次：问过的不再问，否则答完会立刻重复出题，
                      角色就永远停在原地（这是之前"卡住"的真正原因）。 */
-                  if (dist < 380 && dist > 20 && !ASKED[pitKey] &&
+                  /* 收紧到「快到起跳点」才出题。
+                     以前是 380px，角色一出发就在范围内，看起来像起跑就卡住。 */
+                  if (dist <= TAKE_OFF + 18 && dist > 6 && !ASKED[pitKey] &&
                       !document.getElementById('rnPick').children.length) {
                     ASKED[pitKey] = true;
+                    /* 先跳起来，再在空中停住出题 —— 比站在原地更有张力 */
+                    if (self.hero.body && self.hero.body.enable) {
+                      self.hero.setVelocityY(JUMP_V);
+                      self.airHover = true;
+                      self.hero.body.setAllowGravity(false);
+                      self.hero.setVelocityY(0);
+                    }
                     self.askNext();
                   }
                 }
@@ -238,6 +277,15 @@
           g.fillRect(x, GROUND_Y, 2, hostH - GROUND_Y + 200);
           g.fillRect(x + w - 2, GROUND_Y, 2, hostH - GROUND_Y + 200);
 
+          /* 用真实地面贴图平铺（ground_grass 380×94，横向重复）*/
+          if (this.textures.exists('ground')) {
+            var gh = 94, scale = 0.9;
+            var tile = this.add.tileSprite(x, GROUND_Y, w, gh * scale, 'ground')
+              .setOrigin(0, 0).setDepth(-5);
+            tile.tileScaleX = scale;
+            tile.tileScaleY = scale;
+          }
+
           var body = this.add.rectangle(x + w / 2, GROUND_Y + (hostH - GROUND_Y + 200) / 2,
             w, hostH - GROUND_Y + 200, 0x000000, 0);
           this.physics.add.existing(body, true);
@@ -246,6 +294,8 @@
 
         fallInPit: function () {
           if (this.falling) return;
+          this.airHover = false;
+          if (this.hero && this.hero.body) this.hero.body.setAllowGravity(true);
           if (this.pass > 0) {
             var pitNow = null;
             for (var i = 0; i < PITS.length; i++) {
@@ -295,6 +345,8 @@
           this.pass = 0;
           STOPPED = false;
           HITSTOP = 0;
+          this.airHover = false;
+          if (this.hero.body) this.hero.body.setAllowGravity(true);
         },
 
         slowTint: function () {
@@ -374,6 +426,12 @@
           if (this.answered) return;
           this.answered = true;
           STOPPED = false;     /* 答完 → 恢复移动 */
+
+          /* 恢复重力：悬停结束，该飞过去就飞，该掉就掉 */
+          if (this.airHover) {
+            this.airHover = false;
+            if (this.hero.body) this.hero.body.setAllowGravity(true);
+          }
           if (window.__dbg) console.log('[D] 答完，恢复移动');
 
           if (ok) {
@@ -421,6 +479,22 @@
           if (HITSTOP > 0) HITSTOP = Math.max(0, HITSTOP - dt);
           var wantSpeed = (STOPPED || HITSTOP > 0) ? 0
                         : (this.pass > 0 ? SPEED * 1.75 : SPEED);
+
+          /* 跑动换帧：站着 → walk1/walk2 交替；跳起来 → jump */
+          if (this.textures.exists('b_walk1')) {
+            var onG = this.hero.body.blocked.down || this.hero.body.touching.down;
+            if (!onG) {
+              if (this.hero.texture.key !== 'b_jump') this.hero.setTexture('b_jump');
+            } else if (wantSpeed === 0) {
+              if (this.hero.texture.key !== 'b_stand') this.hero.setTexture('b_stand');
+            } else {
+              this.walkT = (this.walkT || 0) + dt;
+              if (this.walkT > 0.14) {
+                this.walkT = 0;
+                this.hero.setTexture(this.hero.texture.key === 'b_walk1' ? 'b_walk2' : 'b_walk1');
+              }
+            }
+          }
           if (this.hero.body.velocity.x < wantSpeed - 10) this.hero.setVelocityX(wantSpeed);
           else if (this.hero.body.velocity.x > wantSpeed + 10) this.hero.setVelocityX(wantSpeed);
 
