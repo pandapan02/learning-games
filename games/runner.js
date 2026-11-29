@@ -26,6 +26,9 @@
   var ASKED = {};        /* 已经出过题的坑序号，每个坑只问一次 */
   var HEARTBEAT = null;  /* 悬停时的心跳定时器 */
   var NEXT_WORD = null;  /* 预读：下一个要考的词，落地就显示 */
+  var CHARGE = 0;        /* 蓄力 0~1，悬停时 0.8 秒走满 */
+  var CHARGE_OK = false; /* 答对那一刻闪一下 */
+  var CHARGE_BAD = false;/* 答错那一刻断掉变红 */
   var PULSE = 0;         /* 红边脉动的相位 */
 
   /* ── 连对倍率（借鉴天天酷跑的多层得分）──
@@ -165,6 +168,7 @@
           var self = this;
           PITS = []; lives = LIVES; this.falling = false; this.pass = 0; this.answered = true;
           SCORE = 0; STREAK = 0; ASKED = {}; NEXT_WORD = null;
+          CHARGE = 0; CHARGE_OK = false; CHARGE_BAD = false;
           var _peek = this;
           setTimeout(function () { _peek.peekNext(); }, 300);
           document.getElementById('rnHearts').textContent = '♥♥♥';
@@ -407,6 +411,46 @@
           g.strokeRect(10, 10, hostW - 20, hostH - 20);
         },
 
+        /* 头顶的蓄力条：走满就跳 */
+        chargeFxClear: function () {
+          CHARGE = 0; CHARGE_OK = false; CHARGE_BAD = false;
+          if (this.chargeFx) this.chargeFx.clear();
+        },
+
+        drawCharge: function () {
+          if (!this.chargeFx) {
+            this.chargeFx = this.add.graphics();
+            this.chargeFx.setDepth(80);
+          }
+          var g = this.chargeFx;
+          g.clear();
+          if (!this.airHover && !CHARGE_OK && !CHARGE_BAD) return;
+          if (!this.hero) return;
+
+          var cw = 54, ch = 8;
+          var cx = this.hero.x - cw / 2;
+          var cy = this.hero.y - 58;
+
+          /* 外框 */
+          g.lineStyle(2, 0xffffff, 0.55);
+          g.strokeRect(cx - 2, cy - 2, cw + 4, ch + 4);
+
+          /* 底色 */
+          g.fillStyle(0x0b0e14, 0.75);
+          g.fillRect(cx, cy, cw, ch);
+
+          /* 填充 */
+          var col = CHARGE_BAD ? 0xff5c6c : (CHARGE >= 1 ? 0xffc857 : 0x3ddc97);
+          g.fillStyle(col, 1);
+          g.fillRect(cx, cy, cw * Math.max(0, Math.min(1, CHARGE)), ch);
+
+          /* 满了再加一道白光 */
+          if (CHARGE >= 1 && !CHARGE_BAD) {
+            g.lineStyle(2, 0xffffff, 0.9);
+            g.strokeRect(cx - 4, cy - 4, cw + 8, ch + 8);
+          }
+        },
+
         slowTint: function () {
           if (!this.tintFx) {
             this.tintFx = this.add.graphics();
@@ -513,6 +557,10 @@
 
           /* 答完立刻预读下一个词：落地就能看到，不用等到坑前 */
           this.peekNext();
+
+          /* 蓄力闪一下再清掉（答对金色、答错红色）*/
+          var _cs = this;
+          setTimeout(function () { _cs.chargeFxClear && _cs.chargeFxClear(); }, 220);
           if (window.__dbg) console.log('[D] 答完，恢复移动');
 
           if (ok) {
@@ -524,6 +572,7 @@
             }
             if (nextIdx >= 0) this.pass = 1;
             sfx('right');
+            CHARGE = 1; CHARGE_OK = true;
 
             /* 连对倍率：答对就涨连对，分数按当前倍率加 */
             STREAK++;
@@ -545,6 +594,7 @@
             el.style.background = 'rgba(255,92,108,.3)';
             this.pass = 0;
             sfx('wrong');
+            CHARGE_BAD = true;
             STREAK = 0;          /* 答错清零，倍率归 1 */
             paintScore();
             if (curWord) ctx.onResult(curWord.name, false, 0);
@@ -558,6 +608,11 @@
           if (this.falling || !this.hero.body || !this.hero.body.enable) return;
 
           if (HITSTOP > 0) HITSTOP = Math.max(0, HITSTOP - dt);
+
+          /* 悬停时蓄力：0.8 秒走满，满了就停 */
+          if (this.airHover && !CHARGE_OK && !CHARGE_BAD) {
+            CHARGE = Math.min(1, CHARGE + dt / 0.8);
+          }
           var wantSpeed = (STOPPED || HITSTOP > 0) ? 0
                         : (this.pass > 0 ? SPEED * 1.75 : SPEED);
 
@@ -617,6 +672,7 @@
             }
           }
           this.drawHoverPulse();
+    this.drawCharge();
         }
       });
 
