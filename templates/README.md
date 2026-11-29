@@ -22,17 +22,16 @@
 cp templates/__blank__/game.js games/snake.js
 ```
 
-### ② 改元数据（`games/snake/game.json`）
+### ② 改 `LG.register` 里的元数据
 
-```json
-{
-  "id": "snake",
-  "name": "🐍 单词蛇",
-  "goal": "能按正确顺序拼出 6 个词，拼错不超过 2 次",
-  "desc": "蛇按 c→a→r→e→f→u→l 的顺序吃字母，吃错缩短两格",
-  "stage": true,
-  "needs": ["dict"]
-}
+```js
+LG.register({
+  id: 'snake',
+  name: '🐍 单词蛇',
+  goal: '能按正确顺序拼出 6 个词，拼错不超过 2 次',
+  desc: '蛇按 c→a→r→e→f→u→l 的顺序吃字母，吃错缩短两格',
+  // ...
+});
 ```
 
 **`goal` 是目标锚点，写法「能 + 动词 + 判断标准」。** **不要写「掌握单词」这种没法判断的话。**
