@@ -329,9 +329,16 @@
         },
 
         makeGround: function (x, w) {
+          /* 贴图自带透明边距，先铺一层实色泥土打底，缝隙就不会露出黑 */
+          var base = this.add.graphics().setDepth(-6);
+          base.fillStyle(0x4a3520, 1);
+          base.fillRect(x, GROUND_Y, w, H - GROUND_Y + 300);
+
           if (this.textures.exists('ground')) {
-            var tile = this.add.tileSprite(x, GROUND_Y, w, 85, 'ground').setOrigin(0, 0).setDepth(-5);
-            tile.tileScaleX = 0.9; tile.tileScaleY = 0.9;
+            /* 重叠摆放：贴图 380 宽，每 350 放一张，重叠 30 盖住左右留白 */
+            for (var gx = x; gx < x + w; gx += 350) {
+              this.add.image(gx, GROUND_Y, 'ground').setOrigin(0, 0).setDepth(-5);
+            }
           } else {
             var g = this.add.graphics();
             g.fillStyle(0x3f6b3a, 1); g.fillRect(x, GROUND_Y, w, 12);

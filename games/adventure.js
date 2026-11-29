@@ -77,7 +77,7 @@
           '<div id="raHud" style="position:absolute;left:0;top:0;right:0;display:flex;' +
             'justify-content:space-between;align-items:flex-start;padding:1.2vmin 2vmin;' +
             'font-size:2.8vmin;font-weight:900;pointer-events:none;z-index:2">' +
-            '<div><div id="raCoins" style="color:#ffc857">🪙 0 / 12</div>' +
+            '<div><div id="raCoins" style="color:#ffc857">金币 0 / 12</div>' +
             '<div id="raScore" style="font-size:3.2vmin;margin-top:.6vmin;color:#eef3f9"></div></div>' +
             '<div id="raTip" style="font-size:2vmin;color:#8794a7;text-align:right;line-height:1.4">' +
             '← → 走 · 空格跳</div>' +
@@ -136,7 +136,7 @@
       function paintHUD() {
         var c = document.getElementById('raCoins');
         var s = document.getElementById('raScore');
-        if (c) c.textContent = '🪙 ' + got + ' / ' + COIN_COUNT;
+        if (c) c.textContent = '金币 ' + got + ' / ' + COIN_COUNT;
         if (s) {
           s.innerHTML = streak >= 3
             ? '<span style="color:#ffc857">' + score + '</span> <span style="font-size:2.2vmin;color:#ff9f43">×' + mult(streak).toFixed(1) + '</span>'
@@ -300,9 +300,15 @@
           hills.setScrollFactor(0.2);
 
           var total = FLAG_X + 500;
+          /* 贴图自带透明边距，先铺实色泥土打底 */
+          var base = this.add.graphics().setDepth(-6);
+          base.fillStyle(0x4a3520, 1);
+          base.fillRect(0, GROUND_Y, total, H - GROUND_Y + 300);
+
           if (this.textures.exists('ground')) {
-            var tile = this.add.tileSprite(0, GROUND_Y, total, 85, 'ground').setOrigin(0, 0).setDepth(-5);
-            tile.tileScaleX = 0.9; tile.tileScaleY = 0.9;
+            for (var gx = 0; gx < total; gx += 350) {
+              this.add.image(gx, GROUND_Y, 'ground').setOrigin(0, 0).setDepth(-5);
+            }
           } else {
             var gg = this.add.graphics();
             gg.fillStyle(0x3f6b3a, 1); gg.fillRect(0, GROUND_Y, total, 12);
