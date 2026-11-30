@@ -366,12 +366,19 @@
           askedWords = [];
           cands = plist.filter(function (x) { return meaningOf(x); });
         }
-        /* 错过的词优先（约 65%），剩下的随机 */
-        var wrongLeft = cands.filter(function (x) { return wrongThisRun.indexOf(x) >= 0; });
-        if (wrongLeft.length && Math.random() < 0.65) {
-          battleWord = wrongLeft[Math.random() * wrongLeft.length | 0];
-        } else {
-          battleWord = cands[Math.random() * cands.length | 0];
+        /* 按权重抽：错过的词最重，生词次之，熟词也有机会 */
+        var totalW = 0, wi;
+        var wts = [];
+        for (wi = 0; wi < cands.length; wi++) {
+          var wt = bossWeight(cands[wi]);
+          wts.push(wt);
+          totalW += wt;
+        }
+        var roll = Math.random() * totalW, accW = 0;
+        battleWord = cands[cands.length - 1];
+        for (wi = 0; wi < cands.length; wi++) {
+          accW += wts[wi];
+          if (roll <= accW) { battleWord = cands[wi]; break; }
         }
         if (askedWords.indexOf(battleWord) < 0) askedWords.push(battleWord);
         var w = battleWord;
@@ -505,6 +512,21 @@
               ' · BOSS 还剩 ' + bossHp + ' 血 · 得分 ' + score);
           }
         }, 1300);
+      }
+
+      /* 一个词在 BOSS 战里被抽到的相对权重 */
+      function bossWeight(w) {
+        if (!w) return 1;
+        if (wrongThisRun.indexOf(w) >= 0) return 2.5;      /* 本局刚错过 */
+        var lv = 0;
+        try {
+          var all = ctx.srs.all();
+          var c = all[w.name];
+          lv = c ? (c.lv || 0) : 0;
+        } catch (e) {}
+        if (lv <= 1) return 1.8;                            /* 生词 */
+        if (lv <= 3) return 1.3;                            /* 半熟 */
+        return 1.0;                                        /* 熟的 */
       }
 
       function enterBattle() {
@@ -1221,6 +1243,7 @@
           hearts: hearts, got: got, score: score, streak: streak, wrong: wrong, stars: stars,
           bossHp: bossHp, bossMax: bossMax, bossDead: bossDead, bossActive: bossActive,
           l2Cleared: l2Cleared, l2Total: l2Total, previewing: previewing,
+          bossWeightOf: bossWeight,
           inBattle: inBattle,
           wrongThisRun: wrongThisRun.map(function (w) { return w.name; }),
           coinsLeft: coins.filter(function (c) { return !c.eaten; }).length,
