@@ -232,11 +232,12 @@
       var SPEED = 200;
       var COIN_GAP = 300, COIN_COUNT = 12;
       var FLAG1_X = 200 + COIN_COUNT * COIN_GAP + 200;
-      var LEVEL2_LEN = 2400;
-      var FLAG2_X = FLAG1_X + LEVEL2_LEN;
-      var BOSS_X = FLAG2_X + 700;         /* BOSS 站在第二关终点之后 */
-      var BOSS_TRIGGER = 170;             /* 离它这么近就开打 */
-      var MONSTER_X = [650, 1450, 2250, 3050];
+      var MON_GAP = 380;                       /* 第二关怪之间的间距 */
+      var MON_START = 420;                     /* 第二关第一只怪离蓝旗多远 */
+      var MON_MAX = 8;
+      /* BOSS 位置固定，按最多 8 只怪算，怪少的时候靠传送跳过空地 */
+      var BOSS_X = FLAG1_X + MON_START + MON_MAX * MON_GAP + 700;
+      var BOSS_TRIGGER = 170;
       var MAX_HEARTS = 3;
 
       var state = 'walk';
@@ -466,6 +467,18 @@
         sfx('level');
         score += 100;
         paintHUD();
+
+        /* 打完就地结算，不用再走一段路 */
+        state = 'done';
+        var starTxt2 = '';
+        for (var si2 = 0; si2 < 3; si2++) starTxt2 += (si2 < stars ? '★' : '☆');
+        setTimeout(function () {
+          if (ctx && ctx.finish) {
+            ctx.finish(starTxt2 + ' 单词冒险：金币 ' + got + '/' + COIN_COUNT +
+              ' · 第二关打怪 ' + l2Cleared + '/' + l2Total +
+              ' · 大 BOSS 打倒 · 得分 ' + score);
+          }
+        }, 1300);
         if (bossObj) {
           try {
             scene.tweens.add({
@@ -544,13 +557,16 @@
         var lv = document.getElementById('raLevel');
         if (c) c.textContent = level === 1
           ? '金币 ' + got + ' / ' + COIN_COUNT
-          : (l2Total ? '复习 ' + l2Cleared + ' / ' + l2Total : '全对，没有要复习的');
+          : (level === 2
+             ? (l2Total ? '打怪 ' + l2Cleared + ' / ' + l2Total : '全对，没有要复习的')
+             : '大 BOSS ' + Math.max(0, bossHp) + ' / ' + bossMax);
         if (h) {
           var t = '';
           for (var i = 0; i < MAX_HEARTS; i++) t += (i < hearts ? '♥' : '♡');
           h.textContent = t;
         }
-        if (lv) lv.textContent = level === 1 ? '第 1 关' : '第 2 关 · 复习';
+        if (lv) lv.textContent = level === 1 ? '第 1 关 · 金币'
+          : (level === 2 ? '第 2 关 · 打怪' : '第 3 关 · BOSS');
         if (s) {
           s.innerHTML = streak >= 3
             ? '<span style="color:#ffc857">' + score + '</span> <span style="font-size:2.4vmin;color:#ff9f43">×' + mult(streak).toFixed(1) + '</span>'
@@ -913,7 +929,7 @@
           }
           hills.setScrollFactor(0.2);
 
-          var total = BOSS_X + 900;
+          var total = BOSS_X + 800;
           var base = this.add.graphics().setDepth(-6);
           base.fillStyle(0x4a3520, 1);
           base.fillRect(0, GROUND_Y, total, H - GROUND_Y + 300);
@@ -958,39 +974,14 @@
             coins.push({ x: cx, y: COIN_Y, img: img, eaten: false, cooldown: false });
           }
 
-          /* 第一关的怪：错题本里的词 */
+          /* 第一关只放金币，怪留到第二关 */
           this.makeMobTexture();
-          var hard = [];
-          try {
-            var wb = (LG.wrongBook && LG.wrongBook()) || [];
-            var byName = {};
-            (ctx.dict || []).forEach(function (w) { byName[w.name] = w; });
-            for (var b = 0; b < wb.length && hard.length < MONSTER_X.length; b++) {
-              var full = byName[wb[b].word];
-              if (full && meaningOf(full)) hard.push(full);
-            }
-          } catch (e) {}
-          var listAll = pool();
-          var guard = 0;
-          while (hard.length < MONSTER_X.length && guard++ < 200 && listAll.length) {
-            var cand = listAll[Math.random() * listAll.length | 0];
-            if (meaningOf(cand) && hard.indexOf(cand) < 0) hard.push(cand);
-          }
-          for (var m2 = 0; m2 < MONSTER_X.length && m2 < hard.length; m2++) {
-            this.spawnMonster(hard[m2], MONSTER_X[m2]);
-          }
 
-          /* 第一关终点旗 */
+          /* 第一关终点旗（蓝） */
           this.add.rectangle(FLAG1_X, GROUND_Y - 90, 6, 180, 0x5bb8ff, 0.9);
           var f1 = this.add.graphics();
           f1.fillStyle(0x5bb8ff, 1);
           f1.fillTriangle(FLAG1_X + 3, GROUND_Y - 180, FLAG1_X + 90, GROUND_Y - 150, FLAG1_X + 3, GROUND_Y - 120);
-
-          /* 第二关终点旗 */
-          this.add.rectangle(FLAG2_X, GROUND_Y - 90, 6, 180, 0xffc857, 0.9);
-          var f2 = this.add.graphics();
-          f2.fillStyle(0xffc857, 1);
-          f2.fillTriangle(FLAG2_X + 3, GROUND_Y - 180, FLAG2_X + 90, GROUND_Y - 150, FLAG2_X + 3, GROUND_Y - 120);
 
           /* ══ 生成最终 BOSS ══ */
           var pool0 = pool();
@@ -1071,9 +1062,9 @@
             /* 先把这几个词逐个看一眼，读完再放怪 */
             this.showPreview(words, function () {
               for (var i = 0; i < words.length; i++) {
-                self.spawnMonster(words[i], FLAG1_X + 500 + i * 420);
+                self.spawnMonster(words[i], FLAG1_X + MON_START + i * MON_GAP);
               }
-              flash('轮到它们了', '#ff8fa0');
+              flash('第二关 · 打怪 ' + words.length + ' 只', '#ff8fa0');
             });
           }
         },
@@ -1147,8 +1138,26 @@
             this.startLevel2();
           }
 
-          /* 第二关终点 → 不停，继续走到 BOSS */
-          if (state === 'walk' && level === 2 && !bossActive && !bossDead && hero.x > BOSS_X - BOSS_TRIGGER) {
+          /* 第二关的怪全打完了 → 提示并传送到 BOSS 前 */
+          if (state === 'walk' && level === 2 && !bossActive && !bossDead && !previewing) {
+            var aliveLeft = 0;
+            for (var mi = 0; mi < monsters.length; mi++) if (monsters[mi].alive) aliveLeft++;
+            if (aliveLeft === 0) {
+              var self5 = this;
+              level = 3;
+              paintHUD();
+              flash('第三关 · 大 BOSS', '#ff5c6c');
+              sfx('level');
+              hero.setVelocityX(0);
+              setTimeout(function () {
+                self5.hero.setPosition(BOSS_X - BOSS_TRIGGER - 30, GROUND_Y - 44);
+                self5.hero.setVelocity(0, 0);
+              }, 900);
+            }
+          }
+
+          /* 第三关：靠近 BOSS 就开打 */
+          if (state === 'walk' && level === 3 && !bossActive && !bossDead && hero.x > BOSS_X - BOSS_TRIGGER) {
             hero.setVelocityX(0);
             enterBattle();
             return;
@@ -1200,7 +1209,8 @@
           scene.hero.x = BOSS_X - BOSS_TRIGGER + 40;
           scene.hero.y = GROUND_Y - 44;
           scene.hero.setVelocity(0, 0);
-          level = 2;
+          level = 3;
+          paintHUD();
         }
       };
       window.__advState = function () {
@@ -1210,13 +1220,14 @@
           x: Math.round(scene.hero.x), y: Math.round(scene.hero.y),
           hearts: hearts, got: got, score: score, streak: streak, wrong: wrong, stars: stars,
           bossHp: bossHp, bossMax: bossMax, bossDead: bossDead, bossActive: bossActive,
+          l2Cleared: l2Cleared, l2Total: l2Total, previewing: previewing,
           inBattle: inBattle,
           wrongThisRun: wrongThisRun.map(function (w) { return w.name; }),
           coinsLeft: coins.filter(function (c) { return !c.eaten; }).length,
           monstersLeft: monsters.filter(function (m) { return m.alive; }).length,
           monsterWords: monsters.map(function (m) { return m.word.name + (m.alive ? '' : '✗'); }),
           kind: curKind, word: curWord ? curWord.name : null,
-          flag1: FLAG1_X, flag2: FLAG2_X
+          flag1: FLAG1_X, bossX: BOSS_X
         };
       };
 
