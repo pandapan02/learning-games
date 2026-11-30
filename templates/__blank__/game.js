@@ -13,7 +13,7 @@
      ctx.stage(label)              在顶栏播报关卡进度
      ctx.openDict()                打开词库面板
 
-   风格：用 _ui.js 里的类名（lgBox / lgWord / lgActs / lgAct / lgCard / lgSlots …）
+   风格：用 ui.js 里的类名（lgBox / lgWord / lgActs / lgAct / lgCard / lgSlots …）
    手机的坑：不要用拖拽（会被浏览器手势抢），一律点击或滑动
 */
 LG.register({
