@@ -147,6 +147,61 @@
               'border:1.5px solid #3a4658;border-radius:1.4vmin;padding:.8vmin 2.4vmin;cursor:pointer">' +
               '跳过预读 ›</div>' +
           '</div>' +
+          '<style>' +
+            '#raBattle{position:absolute;left:0;right:0;bottom:0;top:0;display:none;' +
+              'flex-direction:column;z-index:9;background:rgba(6,9,14,.92);' +
+              'padding:.8vmin 2.5vmin 1.2vmin;overflow:hidden}' +
+            '#raBattle.on{display:flex}' +
+            '.btRow{display:flex;align-items:flex-end;justify-content:space-around;flex:0 0 auto;' +
+              'padding-top:.6vmin}' +
+            '.btSide{display:flex;flex-direction:column;align-items:center;gap:.8vmin;' +
+              'transition:transform .12s}' +
+            '.btSide canvas{width:min(15vmin,74px);height:min(15vmin,74px)}' +
+            '.btSide.hit{transform:translateX(18px) rotate(-6deg)}' +
+            '.btSide.hurt{transform:translateX(-14px) rotate(6deg);filter:brightness(1.8)}' +
+            '.btName{font-size:2.4vmin;font-weight:900;color:#ffc857}' +
+            '.btHpWrap{width:min(30vmin,150px);height:2vmin;border-radius:1vmin;' +
+              'background:#1d242e;overflow:hidden;border:1px solid #2c3646}' +
+            '.btHpWrap i{display:block;height:100%;background:linear-gradient(90deg,#ff2d55,#ff7b39);' +
+              'transition:width .35s}' +
+            '.btHearts{font-size:2.8vmin;color:#ff5c6c;letter-spacing:.3vmin}' +
+            '.btVs{font-size:3vmin;font-weight:900;color:#5c6675;padding-bottom:6vmin}' +
+            '#btQ{flex:0 0 auto;text-align:center;padding:.8vmin 0 .4vmin}' +
+            '#btQ .w{font-size:5.6vmin;font-weight:900;color:#ffc857;letter-spacing:.4vmin}' +
+            '#btQ .t{font-size:2.6vmin;color:#8794a7;margin-top:.6vmin}' +
+            '#btOpts{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:1.2vmin;' +
+              'align-content:center;padding:0 1vmin;min-height:0;overflow:auto}' +
+            '#btOpts > div{display:flex;align-items:center;justify-content:center;' +
+              'min-height:6.6vmin;padding:.6vmin;border-radius:1.4vmin;background:#1c2635;' +
+              'border:2.2px solid #ff8fa0;font-size:3.2vmin;font-weight:800;color:#eef3f9;' +
+              'text-align:center;cursor:pointer;transition:.12s}' +
+            '#btOpts > div:active{transform:scale(.96)}' +
+            '#btPop{position:absolute;left:50%;top:34%;transform:translateX(-50%);' +
+              'font-size:6vmin;font-weight:900;opacity:0;transition:.3s;pointer-events:none;z-index:10}' +
+          '</style>' +
+          '<div id="raBattle">' +
+            '<div class="btRow">' +
+              '<div class="btSide" id="btHeroSide">' +
+                '<canvas id="btHeroCv" width="160" height="160"></canvas>' +
+                '<div class="btHearts" id="btHeroHearts">♥♥♥</div>' +
+                '<div class="btName">你</div>' +
+              '</div>' +
+              '<div class="btVs">VS</div>' +
+              '<div class="btSide" id="btBossSide">' +
+                '<canvas id="btBossCv" width="160" height="160"></canvas>' +
+                '<div class="btHpWrap"><i id="btBossFill" style="width:100%"></i></div>' +
+                '<div class="btName" id="btBossHp">大 BOSS</div>' +
+              '</div>' +
+            '</div>' +
+            '<div id="btTop" style="display:flex;justify-content:space-between;' +
+              'font-size:2.2vmin;color:#8794a7;padding:0 1vmin .6vmin">' +
+              '<span>第 2 关 · 最终 BOSS</span>' +
+              '<span>答对 <b id="btRight" style="color:#3ddc97">0</b></span>' +
+            '</div>' +
+            '<div id="btQ"><div class="w" id="btWord"></div><div class="t">这个词是什么意思？</div></div>' +
+            '<div id="btOpts"></div>' +
+            '<div id="btPop"></div>' +
+          '</div>' +
           '<div id="raMsg" style="position:absolute;left:0;right:0;top:30%;text-align:center;' +
             'font-size:4.5vmin;font-weight:900;pointer-events:none;opacity:0;transition:.25s;z-index:5"></div>' +
         '</div>';
@@ -201,6 +256,8 @@
       var bossMax = 0, bossHp = 0, bossActive = false, bossDead = false;
       var bossQueue = [], bossIdx = 0;
       var bossObj = null, bossBar = null, bossLabel = null;
+      var inBattle = false, battleWord = null, battleLock = false, battleRight = 0;
+      var askedWords = [];     /* BOSS 已经问过的词，避免一轮内重复 */
 
       function mult(n) {
         if (n >= 8) return 2.0;
@@ -208,10 +265,265 @@
         if (n >= 3) return 1.2;
         return 1.0;
       }
+      /* ══════ BOSS 战：界面式战斗 ══════ */
+      function btHearts() {
+        var el = document.getElementById('btHeroHearts');
+        if (!el) return;
+        var t = '';
+        for (var i = 0; i < MAX_HEARTS; i++) t += (i < hearts ? '♥' : '♡');
+        el.textContent = t;
+      }
+
+      function btHp() {
+        var fill = document.getElementById('btBossFill');
+        var lab = document.getElementById('btBossHp');
+        if (fill) fill.style.width = Math.max(0, bossHp / bossMax * 100) + '%';
+        if (lab) lab.textContent = '大 BOSS  ' + bossHp + ' / ' + bossMax;
+      }
+
+      function btPop(text, color) {
+        var el = document.getElementById('btPop');
+        if (!el) return;
+        el.textContent = text;
+        el.style.color = color;
+        el.style.opacity = '1';
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.style.opacity = '0'; }, 900);
+      }
+
+      /* 画战斗界面里的两个角色 */
+      function drawBattle(cv, who, t) {
+        if (!cv) return;
+        var g = cv.getContext('2d');
+        var W = cv.width, H = cv.height;
+        g.clearRect(0, 0, W, H);
+        var cx = W / 2, cy = H / 2 + H * 0.06;
+        var unit = Math.min(W, H) / 100;
+        var bob = Math.sin(t / 620) * unit * 2;
+
+        if (who === 'hero') {
+          /* 兔子 */
+          var r = unit * 26;
+          g.fillStyle = 'rgba(0,0,0,.3)';
+          g.beginPath(); g.ellipse(cx, cy + r * 1.35, r * 0.9, r * 0.22, 0, 0, 6.284); g.fill();
+          g.fillStyle = '#c98a52';
+          g.beginPath(); g.ellipse(cx, cy + bob, r * 0.86, r, 0, 0, 6.284); g.fill();
+          /* 耳朵 */
+          g.fillStyle = '#d99a60';
+          [-1, 1].forEach(function (k) {
+            g.beginPath();
+            g.ellipse(cx + k * r * 0.42, cy + bob - r * 1.25, r * 0.2, r * 0.62, k * 0.18, 0, 6.284);
+            g.fill();
+          });
+          /* 脸 */
+          g.fillStyle = '#3a2418';
+          g.beginPath(); g.arc(cx - r * 0.3, cy + bob - r * 0.12, r * 0.11, 0, 6.284); g.fill();
+          g.beginPath(); g.arc(cx + r * 0.3, cy + bob - r * 0.12, r * 0.11, 0, 6.284); g.fill();
+          g.fillStyle = '#ff9aa8';
+          g.beginPath(); g.arc(cx, cy + bob + r * 0.2, r * 0.09, 0, 6.284); g.fill();
+        } else {
+          /* BOSS：紫色带角 */
+          var br = unit * 32;
+          g.fillStyle = 'rgba(0,0,0,.35)';
+          g.beginPath(); g.ellipse(cx, cy + br * 1.2, br, br * 0.24, 0, 0, 6.284); g.fill();
+          var grad = g.createRadialGradient(cx - br * 0.3, cy + bob - br * 0.3, br * 0.2, cx, cy + bob, br * 1.3);
+          grad.addColorStop(0, '#b06bff');
+          grad.addColorStop(1, '#4a1a7a');
+          g.fillStyle = grad;
+          g.beginPath(); g.arc(cx, cy + bob, br * 0.95, 0, 6.284); g.fill();
+          /* 角 */
+          g.fillStyle = '#7b2fd0';
+          [-1, 1].forEach(function (k) {
+            g.beginPath();
+            g.moveTo(cx + k * br * 0.5, cy + bob - br * 0.75);
+            g.lineTo(cx + k * br * 0.85, cy + bob - br * 1.5);
+            g.lineTo(cx + k * br * 0.15, cy + bob - br * 0.9);
+            g.closePath(); g.fill();
+          });
+          /* 眼睛 */
+          g.fillStyle = '#ff2d55';
+          g.beginPath(); g.arc(cx - br * 0.32, cy + bob - br * 0.1, br * 0.13, 0, 6.284); g.fill();
+          g.beginPath(); g.arc(cx + br * 0.32, cy + bob - br * 0.1, br * 0.13, 0, 6.284); g.fill();
+          g.fillStyle = '#fff';
+          g.beginPath(); g.arc(cx - br * 0.28, cy + bob - br * 0.14, br * 0.05, 0, 6.284); g.fill();
+          g.beginPath(); g.arc(cx + br * 0.36, cy + bob - br * 0.14, br * 0.05, 0, 6.284); g.fill();
+        }
+      }
+
+      function btNextQuestion() {
+        if (bossHp <= 0 || hearts <= 0) return;
+        var plist = pool();
+        if (!plist.length) return;
+
+        /* 候选：整个词库里还没问过的词 */
+        var cands = [];
+        for (var ci = 0; ci < plist.length; ci++) {
+          if (meaningOf(plist[ci]) && askedWords.indexOf(plist[ci]) < 0) cands.push(plist[ci]);
+        }
+        if (!cands.length) {
+          /* 一轮都问遍了，重新开一轮 */
+          askedWords = [];
+          cands = plist.filter(function (x) { return meaningOf(x); });
+        }
+        /* 错过的词优先（约 65%），剩下的随机 */
+        var wrongLeft = cands.filter(function (x) { return wrongThisRun.indexOf(x) >= 0; });
+        if (wrongLeft.length && Math.random() < 0.65) {
+          battleWord = wrongLeft[Math.random() * wrongLeft.length | 0];
+        } else {
+          battleWord = cands[Math.random() * cands.length | 0];
+        }
+        if (askedWords.indexOf(battleWord) < 0) askedWords.push(battleWord);
+        var w = battleWord;
+        var correct = meaningOf(w);
+        var os = [correct || '—'];
+        var guard = 0;
+        while (os.length < 4 && guard++ < 80) {
+          var other = meaningOf(plist[Math.random() * plist.length | 0]);
+          if (other && other !== correct && os.indexOf(other) < 0) os.push(other);
+        }
+        while (os.length < 4) os.push('——');
+        for (var i = os.length - 1; i > 0; i--) {
+          var j = Math.random() * (i + 1) | 0;
+          var tt = os[i]; os[i] = os[j]; os[j] = tt;
+        }
+
+        var wEl = document.getElementById('btWord');
+        if (wEl) wEl.textContent = w.name;
+        var box = document.getElementById('btOpts');
+        if (!box) return;
+        box.innerHTML = '';
+        os.forEach(function (o) {
+          var d = document.createElement('div');
+          d.textContent = o;
+          d.onclick = function () { btJudge(o === correct, d); };
+          box.appendChild(d);
+        });
+        battleLock = false;
+      }
+
+      function btJudge(ok, el) {
+        if (battleLock || !inBattle) return;
+        battleLock = true;
+        var heroSide = document.getElementById('btHeroSide');
+        var bossSide = document.getElementById('btBossSide');
+
+        if (ok) {
+          streak++;
+          var gain = Math.round(25 * mult(streak));
+          score += gain;
+          bossHp--;
+          battleRight++;
+          var rtEl = document.getElementById('btRight');
+          if (rtEl) rtEl.textContent = battleRight;
+          sfx('stomp', streak);
+          el.style.borderColor = '#3ddc97';
+          if (heroSide) { heroSide.classList.add('hit'); setTimeout(function () { heroSide.classList.remove('hit'); }, 150); }
+          setTimeout(function () {
+            if (bossSide) { bossSide.classList.add('hurt'); setTimeout(function () { bossSide.classList.remove('hurt'); }, 200); }
+          }, 130);
+          btPop('-' + gain + '  ' + (battleWord ? meaningOf(battleWord) : ''), '#3ddc97');
+          if (battleWord) ctx.onResult(battleWord.name, true, 2);
+          btHp();
+          if (bossHp <= 0) {
+            setTimeout(function () { btWin(); }, 700);
+            return;
+          }
+        } else {
+          streak = 0;
+          hearts--;
+          sfx('hurt');
+          el.style.borderColor = '#ff5c6c';
+          /* 这题没答上来，加进错词表，后面出题优先它 */
+          if (battleWord && wrongThisRun.indexOf(battleWord) < 0) wrongThisRun.push(battleWord);
+          if (bossSide) { bossSide.classList.add('hit'); setTimeout(function () { bossSide.classList.remove('hit'); }, 150); }
+          setTimeout(function () {
+            if (heroSide) { heroSide.classList.add('hurt'); setTimeout(function () { heroSide.classList.remove('hurt'); }, 200); }
+          }, 130);
+          btPop('被反击！', '#ff5c6c');
+          if (battleWord) ctx.onResult(battleWord.name, false, 0);
+          btHearts();
+          if (hearts <= 0) {
+            setTimeout(function () { btLose(); }, 700);
+            return;
+          }
+        }
+        paintHUD();
+        setTimeout(function () {
+          if (!inBattle) return;
+          bossIdx++;
+          btNextQuestion();
+        }, 750);
+      }
+
+      function btWin() {
+        inBattle = false;
+        bossDead = true;
+        bossActive = false;
+        var bd = document.getElementById('raBattle');
+        if (bd) bd.classList.remove('on');
+        paintBossBar();
+        flash('打倒大 BOSS！', '#ffc857');
+        sfx('level');
+        score += 100;
+        paintHUD();
+        if (bossObj) {
+          try {
+            scene.tweens.add({
+              targets: [bossObj, bossLabel], alpha: 0, scaleX: 3.2, scaleY: 3.2, y: GROUND_Y - 170,
+              duration: 800, onComplete: function () {
+                try { bossObj.destroy(); } catch (e) {}
+                try { bossLabel.destroy(); } catch (e) {}
+              }
+            });
+          } catch (e) {}
+        }
+        state = 'walk';
+      }
+
+      function btLose() {
+        inBattle = false;
+        var bd = document.getElementById('raBattle');
+        if (bd) bd.classList.remove('on');
+        state = 'done';
+        flash('被大 BOSS 打倒了', '#ff5c6c');
+        setTimeout(function () {
+          if (ctx && ctx.finish) {
+            ctx.finish('单词冒险：走到大 BOSS · 金币 ' + got + '/' + COIN_COUNT +
+              ' · BOSS 还剩 ' + bossHp + ' 血 · 得分 ' + score);
+          }
+        }, 1300);
+      }
+
+      function enterBattle() {
+        inBattle = true;
+        state = 'battle';
+        bossActive = true;
+        bossIdx = 0;
+        battleRight = 0;
+        var rt0 = document.getElementById('btRight');
+        if (rt0) rt0.textContent = '0';
+        var bd = document.getElementById('raBattle');
+        if (bd) bd.classList.add('on');
+        btHearts();
+        btHp();
+        var t0 = Date.now();
+        var hv = document.getElementById('btHeroCv');
+        var bv = document.getElementById('btBossCv');
+        if (!window.__battleAnim) {
+          window.__battleAnim = setInterval(function () {
+            if (!inBattle) return;
+            drawBattle(hv, 'hero', Date.now() - t0);
+            drawBattle(bv, 'boss', Date.now() - t0);
+          }, 80);
+        }
+        sfx('level');
+        btNextQuestion();
+      }
+
       function paintBossBar() {
         if (!bossBar) return;
         bossBar.clear();
-        if (bossDead || bossMax <= 0) return;
+        if (bossDead || bossMax <= 0 || level < 2) return;
         /* 固定在屏幕上，别跟着相机跑，也别被题目面板挡 */
         var w = Math.min(300, W * 0.46), h = 15;
         var x = (W - w) / 2, y = OFFSET_Y + 74;
@@ -682,15 +994,11 @@
 
           /* ══ 生成最终 BOSS ══ */
           var pool0 = pool();
-          bossQueue = [];
-          for (var wq = 0; wq < wrongThisRun.length && wq < 8; wq++) bossQueue.push(wrongThisRun[wq]);
-          while (bossQueue.length < 3 && pool0.length) {
-            var cand = pool0[Math.random() * pool0.length | 0];
-            if (meaningOf(cand) && bossQueue.indexOf(cand) < 0) bossQueue.push(cand);
-          }
-          bossMax = bossQueue.length;
+          /* 血量：底 4 格，每错过一个词多一格，最多 8 */
+          bossMax = Math.min(8, 4 + wrongThisRun.length);
           bossHp = bossMax;
           bossIdx = 0;
+          askedWords = [];
 
           if (this.textures.exists('mob')) {
             /* 用普通怪纹理放大做成 BOSS，省一张图 */
@@ -776,6 +1084,10 @@
             this.hero.setVelocityX(0);
             return;
           }
+          if (inBattle) {                  /* 战斗界面接管，跑道停住 */
+            this.hero.setVelocityX(0);
+            return;
+          }
           var hero = this.hero;
           var onGround = hero.body.blocked.down || hero.body.touching.down;
 
@@ -837,15 +1149,8 @@
 
           /* 第二关终点 → 不停，继续走到 BOSS */
           if (state === 'walk' && level === 2 && !bossActive && !bossDead && hero.x > BOSS_X - BOSS_TRIGGER) {
-            bossActive = true;
             hero.setVelocityX(0);
-            sfx('level');
-            flash('大 BOSS 来了！答对它 ' + bossMax + ' 次', '#ff5c6c');
-            var self2 = this;
-            setTimeout(function () {
-              var w2 = bossQueue[bossIdx] || null;
-              askQuestion('boss', null, w2);
-            }, 700);
+            enterBattle();
             return;
           }
 
@@ -883,6 +1188,21 @@
         }
       });
 
+      window.__advTeleport = function (x) {
+        if (scene && scene.hero) {
+          scene.hero.x = x;
+          scene.hero.y = GROUND_Y - 44;
+          scene.hero.setVelocity(0, 0);
+        }
+      };
+      window.__advBoss = function () {
+        if (scene && scene.hero) {
+          scene.hero.x = BOSS_X - BOSS_TRIGGER + 40;
+          scene.hero.y = GROUND_Y - 44;
+          scene.hero.setVelocity(0, 0);
+          level = 2;
+        }
+      };
       window.__advState = function () {
         if (!scene || !scene.hero) return null;
         return {
@@ -890,6 +1210,7 @@
           x: Math.round(scene.hero.x), y: Math.round(scene.hero.y),
           hearts: hearts, got: got, score: score, streak: streak, wrong: wrong, stars: stars,
           bossHp: bossHp, bossMax: bossMax, bossDead: bossDead, bossActive: bossActive,
+          inBattle: inBattle,
           wrongThisRun: wrongThisRun.map(function (w) { return w.name; }),
           coinsLeft: coins.filter(function (c) { return !c.eaten; }).length,
           monstersLeft: monsters.filter(function (m) { return m.alive; }).length,
