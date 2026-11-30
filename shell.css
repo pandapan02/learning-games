@@ -62,7 +62,7 @@ textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px
   #petLv{font-size:11px}
   #goal{font-size:13px;min-height:18px;padding:0 10px 4px}
   #menu{padding:0 10px 6px;gap:6px;row-gap:6px;flex-wrap:wrap;overflow-x:visible}
-  .gtab{font-size:13px;padding:6px 11px;min-height:40px;border-radius:8px;border-width:1.5px}
+  .gtab{font-size:13px;padding:7px 11px;min-height:44px;border-radius:8px;border-width:1.5px}
   #bar{font-size:11px;padding:6px 10px}
   #root{padding:0 8px}
 }
