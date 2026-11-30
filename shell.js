@@ -375,233 +375,568 @@
   };
 
 
-  /* ══════ 宠物形象（纯 canvas 画，五级形态）══════ */
-  var PET_STAGES = [
-    { lv: 1, name: '一颗蛋', desc: '还不知道里面是什么' },
-    { lv: 2, name: '破壳', desc: '有眼睛了' },
-    { lv: 3, name: '小东西', desc: '会跳了' },
-    { lv: 4, name: '半大的', desc: '眼睛会跟着你' },
-    { lv: 5, name: '大只的', desc: '头顶有一小簇光' }
-  ];
+/* ══════ 宠物系统 v2（6 种 / 3 形态 / 9 级 / 图鉴）══════ */
+/* ══════════════════════════════════════════════════════════
+   宠物系统 v2：6 种 × 3 形态 × 9 级 + 图鉴收集
 
-  function petStageOf(lv) {
-    if (lv >= 5) return PET_STAGES[4];
-    return PET_STAGES[Math.max(0, lv - 1)];
+   曲线（每 3 级一个形态）：
+     Lv1-3  幼体     15 / 30
+     Lv4-6  少年     60 / 60 / 60
+     Lv7-9  成体     60 / 60 / 60
+     累计 405 成长值（普通宠），一局约 13 点 → 约 31 局
+
+   稀有度：普通 ×1.0 / 稀有 ×1.4 / 传说 ×2.0
+   满级后送它走 → 图鉴 +1 → 抽一颗新蛋（带保底）
+   ══════════════════════════════════════════════════════════ */
+
+var PET_SPECIES = [
+  { id:1, attr:'火', name:'火苗', rarity:'common', shape:'drop',    eye:'wide',   c1:'#ffd9a8', c2:'#e8590c', accent:'#ff7b39' },
+  { id:2, attr:'水', name:'水泡', rarity:'common', shape:'round',   eye:'sleepy', c1:'#c8ecff', c2:'#1c7ed6', accent:'#66d9e8' },
+  { id:3, attr:'草', name:'草团', rarity:'common', shape:'oval',    eye:'smile',  c1:'#d8fbe0', c2:'#2f9e44', accent:'#51cf66' },
+  { id:4, attr:'雷', name:'雷球', rarity:'rare',   shape:'diamond', eye:'sharp',  c1:'#e8ddff', c2:'#7048e8', accent:'#ffd43b' },
+  { id:5, attr:'光', name:'光点', rarity:'rare',   shape:'halo',    eye:'closed', c1:'#fff6d6', c2:'#f59f00', accent:'#ffe066' },
+  { id:6, attr:'暗', name:'暗影', rarity:'legend', shape:'blob',    eye:'glow',   c1:'#b8a0ff', c2:'#3b1a63', accent:'#ff5c6c' }
+];
+var PET_RARITY = { common: 1.0, rare: 1.4, legend: 2.0 };
+var PET_RARITY_CN = { common: '普通', rare: '稀有', legend: '传说' };
+var PET_FORM_CN = ['幼体', '少年', '成体'];
+var PET_CURVE = [15, 30, 60, 60, 60, 60, 60, 60];   /* Lv1→2 … Lv8→9 */
+var PET_MAX_LV = 9;
+var PET_PITY = 10;                                   /* 连抽 10 次没传说，第 11 次必出 */
+
+function petSpeciesOf(id){
+  for (var i = 0; i < PET_SPECIES.length; i++) if (PET_SPECIES[i].id === id) return PET_SPECIES[i];
+  return PET_SPECIES[0];
+}
+/* 等级 → 形态（0/1/2） */
+function petFormOf(lv){
+  if (lv <= 3) return 0;
+  if (lv <= 6) return 1;
+  return 2;
+}
+/* 某一级需要的成长值（含稀有度倍率） */
+function petNeedOf(lv, speciesId){
+  if (lv >= PET_MAX_LV) return Infinity;
+  return Math.round(PET_CURVE[lv - 1] * PET_RARITY[petSpeciesOf(speciesId).rarity]);
+}
+/* 累计到某一级需要的总量 */
+function petTotalTo(lv, speciesId){
+  var acc = 0;
+  for (var i = 1; i < lv; i++) acc += petNeedOf(i, speciesId);
+  return acc;
+}
+
+/* ── 按 物种 + 等级 画 ── */
+function drawPet(cv, speciesId, lv, t){
+  if (!cv) return;
+  var sp = petSpeciesOf(speciesId);
+  var g = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  var cx = W / 2, cy = H / 2 + H * 0.03;
+  var unit = Math.min(W, H) / 100;
+  var bob = Math.sin(t / 700) * unit * 1.6;
+
+  var form = petFormOf(lv);
+  /* 同一形态里，等级越高体型略大一点 */
+  var inner = (lv - 1) % 3;                      /* 0,1,2 */
+  var grow = [0.66, 0.72, 0.78][inner] + form * 0.14;
+  var r = unit * 22 * grow;
+
+  /* 地面阴影 */
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  g.beginPath();
+  g.ellipse(cx, cy + unit * 30 * Math.max(grow, 0.9), unit * 19 * grow, unit * 4.2, 0, 0, 6.284);
+  g.fill();
+
+  /* 成体：外圈光晕 */
+  if (form === 2){
+    var halo = g.createRadialGradient(cx, cy + bob, r * 0.7, cx, cy + bob, r * 2.3);
+    halo.addColorStop(0, sp.accent + '66');
+    halo.addColorStop(0.55, sp.accent + '22');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = halo;
+    g.beginPath(); g.arc(cx, cy + bob, r * 2.3, 0, 6.284); g.fill();
   }
 
-  /* 按等级画：1 蛋 2 破壳 3 幼体 4 少年 5 成体 */
-  function drawPet(cv, lv, t) {
-    if (!cv) return;
-    var g = cv.getContext('2d');
-    var W = cv.width, H = cv.height;
-    g.clearRect(0, 0, W, H);
-    var cx = W / 2, cy = H / 2;
-    var bob = Math.sin(t / 500) * (H * 0.012);
-    var unit = Math.min(W, H) / 100;
-
-    /* 地面阴影 */
-    g.fillStyle = 'rgba(0,0,0,.35)';
-    g.beginPath();
-    g.ellipse(cx, cy + unit * 30, unit * (lv >= 4 ? 26 : 20), unit * 5, 0, 0, 6.284);
-    g.fill();
-
-    /* ↓↓↓ Lv1 蛋 ↓↓↓ */
-    if (lv <= 1) {
-      g.fillStyle = '#e8dcc0';
+  /* 成体：两片尖头羽翼 */
+  if (form === 2){
+    g.globalAlpha = 0.42;
+    g.fillStyle = sp.accent;
+    [-1, 1].forEach(function(k){
       g.beginPath();
-      g.ellipse(cx, cy + bob, unit * 24, unit * 30, 0, 0, 6.284);
-      g.fill();
-      g.fillStyle = 'rgba(180,160,120,.45)';
-      for (var i = 0; i < 6; i++) {
-        g.beginPath();
-        g.arc(cx + Math.cos(i * 2.1) * unit * 13, cy + bob + Math.sin(i * 1.7) * unit * 17,
-          unit * 2.6, 0, 6.284);
-        g.fill();
-      }
-      return;
-    }
-
-    /* ↓↓↓ Lv2+ 身体（蛋壳裂开，露出小东西）↓↓↓ */
-    var bodyR = unit * (lv >= 4 ? 26 : 21);
-    var bodyGrad = g.createRadialGradient(cx - unit * 6, cy + bob - unit * 8, unit * 4, cx, cy + bob, bodyR * 1.3);
-    if (lv >= 5) {
-      bodyGrad.addColorStop(0, '#bfe9ff');
-      bodyGrad.addColorStop(1, '#4a9fd8');
-    } else if (lv >= 4) {
-      bodyGrad.addColorStop(0, '#ffe9b8');
-      bodyGrad.addColorStop(1, '#e8a63c');
-    } else {
-      bodyGrad.addColorStop(0, '#d8f5e5');
-      bodyGrad.addColorStop(1, '#5bc99a');
-    }
-    g.fillStyle = bodyGrad;
-    g.beginPath();
-    g.arc(cx, cy + bob, bodyR, 0, 6.284);
-    g.fill();
-
-    /* Lv2：头顶还挂着半片蛋壳 */
-    if (lv === 2) {
-      g.fillStyle = '#e8dcc0';
-      g.beginPath();
-      g.moveTo(cx - unit * 18, cy + bob - bodyR + unit * 4);
-      g.lineTo(cx - unit * 8, cy + bob - bodyR - unit * 10);
-      g.lineTo(cx + unit * 4, cy + bob - bodyR - unit * 6);
-      g.lineTo(cx + unit * 10, cy + bob - bodyR + unit * 5);
-      g.closePath();
-      g.fill();
-    }
-
-    /* 眼睛 */
-    var eyeY = cy + bob - unit * 2;
-    var eyeR = unit * (lv >= 4 ? 5 : 4.2);
-    var look = Math.sin(t / 900) * unit * 2.4;
-    [-1, 1].forEach(function (k) {
-      g.fillStyle = '#1a2a20';
-      g.beginPath();
-      g.arc(cx + k * unit * 8 + look, eyeY, eyeR, 0, 6.284);
-      g.fill();
-      g.fillStyle = '#fff';
-      g.beginPath();
-      g.arc(cx + k * unit * 8 + look - eyeR * 0.3, eyeY - eyeR * 0.35, eyeR * 0.36, 0, 6.284);
+      g.moveTo(cx + k * r * 0.62, cy + bob - r * 0.32);
+      g.quadraticCurveTo(cx + k * r * 1.55, cy + bob - r * 2.05, cx + k * r * 2.1, cy + bob - r * 0.85);
+      g.quadraticCurveTo(cx + k * r * 1.5, cy + bob - r * 0.62, cx + k * r * 1.62, cy + bob + r * 0.25);
+      g.quadraticCurveTo(cx + k * r * 1.02, cy + bob + r * 0.08, cx + k * r * 0.62, cy + bob - r * 0.32);
       g.fill();
     });
+    g.globalAlpha = 1;
+  }
 
-    /* 嘴 */
-    g.strokeStyle = '#1a2a20';
-    g.lineWidth = Math.max(1.4, unit * 1.6);
+  var grad = g.createRadialGradient(cx - r * 0.35, cy + bob - r * 0.4, r * 0.15, cx, cy + bob, r * 1.25);
+  grad.addColorStop(0, sp.c1);
+  grad.addColorStop(1, sp.c2);
+  g.fillStyle = grad;
+
+  /* 身体 */
+  if (sp.shape === 'drop'){
     g.beginPath();
-    g.arc(cx + look * 0.4, cy + bob + unit * 7, unit * 4.2, 0.15 * Math.PI, 0.85 * Math.PI);
-    g.stroke();
+    g.moveTo(cx, cy + bob - r * 1.45);
+    g.bezierCurveTo(cx + r * 1.1, cy + bob - r * 0.4, cx + r, cy + bob + r * 0.95, cx, cy + bob + r);
+    g.bezierCurveTo(cx - r, cy + bob + r * 0.95, cx - r * 1.1, cy + bob - r * 0.4, cx, cy + bob - r * 1.45);
+    g.fill();
+  } else if (sp.shape === 'diamond'){
+    g.beginPath();
+    g.moveTo(cx, cy + bob - r * 1.25);
+    g.lineTo(cx + r * 0.92, cy + bob);
+    g.lineTo(cx, cy + bob + r * 1.1);
+    g.lineTo(cx - r * 0.92, cy + bob);
+    g.closePath(); g.fill();
+  } else if (sp.shape === 'blob'){
+    g.beginPath(); g.arc(cx, cy + bob, r * 1.02, 0, 6.284); g.fill();
+    if (form >= 1){
+      g.beginPath();
+      g.moveTo(cx - r * 0.5, cy + bob - r * 0.88);
+      g.lineTo(cx - r * 0.28, cy + bob - r * 1.42);
+      g.lineTo(cx + r * 0.02, cy + bob - r * 0.92);
+      g.closePath(); g.fill();
+      g.beginPath();
+      g.moveTo(cx + r * 0.38, cy + bob - r * 0.92);
+      g.lineTo(cx + r * 0.62, cy + bob - r * 1.4);
+      g.lineTo(cx + r * 0.8, cy + bob - r * 0.72);
+      g.closePath(); g.fill();
+    }
+  } else if (sp.shape === 'oval'){
+    g.beginPath(); g.ellipse(cx, cy + bob, r * 0.9, r * 1.1, 0, 0, 6.284); g.fill();
+  } else {
+    g.beginPath(); g.arc(cx, cy + bob, r, 0, 6.284); g.fill();
+  }
 
-    /* Lv4+：小手 */
-    if (lv >= 4) {
-      g.fillStyle = 'rgba(255,255,255,.28)';
+  /* 属性配件（少年起出现，成体加大） */
+  if (form >= 1){
+    g.fillStyle = sp.accent;
+    if (sp.shape === 'drop'){
       g.beginPath();
-      g.ellipse(cx - bodyR - unit * 3, cy + bob + unit * 8, unit * 5, unit * 7, -0.3, 0, 6.284);
-      g.fill();
-      g.beginPath();
-      g.ellipse(cx + bodyR + unit * 3, cy + bob + unit * 8, unit * 5, unit * 7, 0.3, 0, 6.284);
+      g.moveTo(cx, cy + bob - r * (form === 2 ? 2.35 : 1.85));
+      g.quadraticCurveTo(cx + r * 0.45, cy + bob - r * 1.45, cx, cy + bob - r * 1.0);
+      g.quadraticCurveTo(cx - r * 0.45, cy + bob - r * 1.45, cx, cy + bob - r * (form === 2 ? 2.35 : 1.85));
       g.fill();
     }
-
-    /* Lv5：头顶一簇光（像鲸鱼喷水） */
-    if (lv >= 5) {
-      g.strokeStyle = 'rgba(191,233,255,.8)';
-      g.lineWidth = Math.max(1.6, unit * 2);
-      for (var k2 = -1; k2 <= 1; k2++) {
+    if (sp.shape === 'oval'){
+      [-1, 1].forEach(function(k){
         g.beginPath();
-        g.moveTo(cx + k2 * unit * 6, cy + bob - bodyR - unit * 2);
-        g.quadraticCurveTo(cx + k2 * unit * 10, cy + bob - bodyR - unit * 12,
-          cx + k2 * unit * 4, cy + bob - bodyR - unit * 16);
-        g.stroke();
+        g.ellipse(cx + k * r * (form === 2 ? 0.72 : 0.55), cy + bob - r * (form === 2 ? 1.2 : 1.05),
+                  r * (form === 2 ? 0.42 : 0.32), r * 0.15, k * (form === 2 ? 0.85 : 0.6), 0, 6.284);
+        g.fill();
+      });
+    }
+    if (sp.shape === 'halo'){
+      g.strokeStyle = sp.accent;
+      g.lineWidth = unit * (form === 2 ? 3 : 2.2);
+      g.beginPath();
+      g.ellipse(cx, cy + bob - r * (form === 2 ? 1.55 : 1.2), r * (form === 2 ? 0.75 : 0.6), r * 0.19, 0, 0, 6.284);
+      g.stroke();
+    }
+    if (sp.shape === 'diamond'){
+      g.fillStyle = sp.accent;
+      g.beginPath();
+      g.moveTo(cx + r * 0.1, cy + bob - r * 0.7);
+      g.lineTo(cx - r * 0.28, cy + bob + r * 0.05);
+      g.lineTo(cx + r * 0.02, cy + bob + r * 0.05);
+      g.lineTo(cx - r * 0.12, cy + bob + r * 0.62);
+      g.lineTo(cx + r * 0.34, cy + bob - r * 0.18);
+      g.lineTo(cx + r * 0.02, cy + bob - r * 0.18);
+      g.closePath(); g.fill();
+    }
+    if (sp.shape === 'round'){
+      g.fillStyle = 'rgba(255,255,255,.55)';
+      g.beginPath(); g.arc(cx + r * 0.95, cy + bob - r * 0.85, r * 0.16, 0, 6.284); g.fill();
+      g.beginPath(); g.arc(cx + r * 1.2, cy + bob - r * 1.2, r * 0.1, 0, 6.284); g.fill();
+    }
+  }
+
+  /* 幼体：裹在蛋壳里 */
+  if (form === 0){
+    g.save();
+    g.beginPath();
+    g.moveTo(cx - r * 1.15, cy + bob + r * 0.6);
+    g.lineTo(cx - r * 1.1, cy + bob + r * 0.05);
+    for (var i = 0; i < 5; i++){
+      var x1 = cx - r * 1.1 + (i + 0.5) * (r * 2.2 / 5);
+      g.lineTo(x1, cy + bob + r * 0.5);
+      g.lineTo(x1 + r * 0.22, cy + bob + r * 0.02);
+    }
+    g.lineTo(cx + r * 1.1, cy + bob + r * 0.05);
+    g.lineTo(cx + r * 1.15, cy + bob + r * 0.6);
+    g.quadraticCurveTo(cx, cy + bob + r * 1.5, cx - r * 1.15, cy + bob + r * 0.6);
+    g.closePath();
+    var shell = g.createLinearGradient(cx - r, cy + r * 0.6, cx + r, cy + r * 1.4);
+    shell.addColorStop(0, '#f3ead4');
+    shell.addColorStop(1, '#cbb994');
+    g.fillStyle = shell; g.fill();
+    g.fillStyle = 'rgba(150,130,95,.35)';
+    for (var k = 0; k < 5; k++){
+      g.beginPath();
+      g.arc(cx + Math.cos(k * 2.2) * r * 0.55, cy + bob + r * 0.85 + Math.sin(k * 1.6) * r * 0.18, r * 0.055, 0, 6.284);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  /* 眼睛：每只不同 */
+  var eyeY = cy + bob - r * 0.1;
+  var eyeGap = r * 0.42;
+  var look = Math.sin(t / 1100) * r * 0.06;
+
+  if (sp.eye === 'wide'){
+    [-1, 1].forEach(function(k){
+      g.fillStyle = '#1a1a24';
+      g.beginPath(); g.ellipse(cx + k * eyeGap + look, eyeY, r * 0.19, r * 0.22, 0, 0, 6.284); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.9)';
+      g.beginPath(); g.arc(cx + k * eyeGap + look - r * 0.06, eyeY - r * 0.08, r * 0.075, 0, 6.284); g.fill();
+    });
+  } else if (sp.eye === 'sleepy'){
+    [-1, 1].forEach(function(k){
+      g.fillStyle = '#1a1a24';
+      g.beginPath(); g.ellipse(cx + k * eyeGap + look, eyeY + r * 0.03, r * 0.17, r * 0.13, 0, 0, 6.284); g.fill();
+      g.fillStyle = sp.c2;
+      g.beginPath(); g.ellipse(cx + k * eyeGap + look, eyeY - r * 0.08, r * 0.19, r * 0.13, 0, 0, 6.284); g.fill();
+    });
+  } else if (sp.eye === 'smile'){
+    g.strokeStyle = '#1a1a24';
+    g.lineWidth = r * 0.075; g.lineCap = 'round';
+    [-1, 1].forEach(function(k){
+      g.beginPath();
+      g.arc(cx + k * eyeGap + look, eyeY + r * 0.05, r * 0.16, Math.PI * 1.15, Math.PI * 1.85);
+      g.stroke();
+    });
+  } else if (sp.eye === 'sharp'){
+    [-1, 1].forEach(function(k){
+      g.fillStyle = '#1a1a24';
+      g.beginPath();
+      g.moveTo(cx + k * eyeGap + k * r * 0.14, eyeY - r * 0.1);
+      g.lineTo(cx + k * eyeGap - k * r * 0.12, eyeY + r * 0.02);
+      g.lineTo(cx + k * eyeGap + k * r * 0.1, eyeY + r * 0.12);
+      g.closePath(); g.fill();
+      g.fillStyle = sp.accent;
+      g.beginPath(); g.arc(cx + k * eyeGap + k * r * 0.04 + look, eyeY, r * 0.035, 0, 6.284); g.fill();
+    });
+  } else if (sp.eye === 'closed'){
+    g.strokeStyle = '#1a1a24';
+    g.lineWidth = r * 0.08; g.lineCap = 'round';
+    [-1, 1].forEach(function(k){
+      g.beginPath();
+      g.arc(cx + k * eyeGap + look, eyeY - r * 0.04, r * 0.14, Math.PI * 0.15, Math.PI * 0.85);
+      g.stroke();
+    });
+  } else if (sp.eye === 'glow'){
+    [-1, 1].forEach(function(k){
+      var eg = g.createRadialGradient(cx + k * eyeGap + look, eyeY, 0, cx + k * eyeGap + look, eyeY, r * 0.16);
+      eg.addColorStop(0, '#fff');
+      eg.addColorStop(0.45, sp.accent);
+      eg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = eg;
+      g.beginPath(); g.arc(cx + k * eyeGap + look, eyeY, r * 0.16, 0, 6.284); g.fill();
+    });
+  }
+
+  /* 成体：环绕粒子 */
+  if (form === 2){
+    for (var p = 0; p < 6; p++){
+      var a = (t / 1400) + p * (Math.PI * 2 / 6);
+      var pr = r * 1.75;
+      g.globalAlpha = 0.35 + 0.3 * Math.sin(a * 2);
+      g.fillStyle = sp.accent;
+      g.beginPath();
+      g.arc(cx + Math.cos(a) * pr, cy + bob + Math.sin(a) * pr * 0.55, unit * 1.5, 0, 6.284);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+}
+
+/* ══════ 存档 ══════ */
+/* { species, growth, dex:[], pity } */
+LG.pet = function () {
+  var p = LG.load('pet', null);
+  if (!p || typeof p !== 'object') p = { species: 1, growth: 0, dex: [], pity: 0 };
+  if (!p.species) p.species = 1;
+  /* 兼容旧存档：只有一个 growth 数字 */
+  if (typeof p.growth !== 'number') p.growth = 0;
+  if (!Array.isArray(p.dex)) {
+    /* 旧存档：曲线是 20/级 共 5 级（满 80），新曲线满 405 —— 按比例换算，别让人倒退 */
+    p.growth = Math.round((p.growth || 0) * 405 / 80);
+    p.dex = [p.species];
+  }
+  if (typeof p.pity !== 'number') p.pity = 0;
+  if (p.dex.indexOf(p.species) < 0) p.dex.unshift(p.species);
+  return p;
+};
+LG.petSave = function (p) { LG.save('pet', p); };
+
+LG.petLevel = function () {
+  var p = LG.pet();
+  var lv = 1;
+  for (var i = 1; i < PET_MAX_LV; i++){
+    if (p.growth >= petTotalTo(i + 1, p.species)) lv = i + 1;
+    else break;
+  }
+  return lv;
+};
+
+/* 当前等级内的进度 0~1 */
+function petProgress(p, lv){
+  var base = petTotalTo(lv, p.species);
+  var need = petNeedOf(lv, p.species);
+  if (!isFinite(need)) return 1;
+  return Math.max(0, Math.min(1, (p.growth - base) / need));
+}
+
+/* ══════ 这一局的成长值 ══════ */
+LG.petRound = 0;
+
+function petGain(word){
+  /* v2：答对就给分，不再看这个词背到第几级 ——
+     否则一个单元刷几局就拿不到成长值了 */
+  LG.petRound++;
+  return 1;
+}
+
+function petCommit(){
+  var p = LG.pet();
+  var before = LG.petLevel();
+  var gain = Math.min(LG.petRound, 10);          /* 单局最多 10 点 */
+  if (LG.round.total >= 3 && LG.round.right / LG.round.total >= 0.8) gain += 3;
+  p.growth += gain;
+  p.lastSeen = Date.now();
+  LG.petSave(p);
+  var after = LG.petLevel();
+  LG.petRound = 0;
+  return { gain: gain, total: p.growth, level: after, up: after > before, maxed: after >= PET_MAX_LV };
+}
+
+/* ══════ 满级后：送走 + 抽新蛋 ══════ */
+function petRollSpecies(p){
+  var pool = PET_SPECIES;
+  var r = Math.random();
+  var pick;
+  if (p.pity >= PET_PITY){
+    /* 保底：必出传说 */
+    var legends = pool.filter(function (x) { return x.rarity === 'legend'; });
+    pick = legends[Math.floor(Math.random() * legends.length)];
+    p.pity = 0;
+  } else {
+    if (r < 0.60){
+      var cs = pool.filter(function (x) { return x.rarity === 'common'; });
+      pick = cs[Math.floor(Math.random() * cs.length)];
+    } else if (r < 0.90){
+      var rs = pool.filter(function (x) { return x.rarity === 'rare'; });
+      pick = rs[Math.floor(Math.random() * rs.length)];
+    } else {
+      var ls = pool.filter(function (x) { return x.rarity === 'legend'; });
+      pick = ls[Math.floor(Math.random() * ls.length)];
+      p.pity = 0;
+    }
+    if (pick.rarity !== 'legend') p.pity++;
+  }
+  return pick;
+}
+
+function petFarewell(){
+  var p = LG.pet();
+  if (LG.petLevel() < PET_MAX_LV) return null;
+  var oldSp = petSpeciesOf(p.species);
+  if (p.dex.indexOf(p.species) < 0) p.dex.push(p.species);
+  var next = petRollSpecies(p);
+  p.species = next.id;
+  p.growth = 0;
+  LG.petSave(p);
+  return { old: oldSp, next: next, dex: p.dex.length };
+}
+
+/* ══════ 顶栏徽章 ══════ */
+function paintPetBadge() {
+  var cv = document.getElementById('petIcon');
+  var lvEl = document.getElementById('petLv');
+  if (!cv) return;
+  var p = LG.pet();
+  var lv = LG.petLevel();
+  drawPet(cv, p.species, lv, Date.now());
+  if (lvEl) lvEl.textContent = 'Lv' + lv;
+}
+
+var petAnimTimer = null;
+function spinPetBadge() {
+  var cv = document.getElementById('petIcon');
+  if (!cv) return;
+  if (petAnimTimer) return;
+  var t0 = Date.now();
+  petAnimTimer = setInterval(function () {
+    var p = LG.pet();
+    drawPet(cv, p.species, LG.petLevel(), Date.now() - t0);
+    if (Date.now() - t0 > 2400) { clearInterval(petAnimTimer); petAnimTimer = null; }
+  }, 120);
+}
+
+/* ══════ 宠物面板 ══════ */
+var petPanelTimer = null;
+
+function petDexHTML(p) {
+  var h = '<div style="margin-top:2vmin;text-align:left">' +
+    '<div style="font-size:2.7vmin;color:#8794a7;margin-bottom:1.2vmin">' +
+    '图鉴 <b style="color:#ffc857">' + p.dex.length + '</b> / ' + PET_SPECIES.length + '</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:1.2vmin">';
+  PET_SPECIES.forEach(function (sp) {
+    var got = p.dex.indexOf(sp.id) >= 0;
+    var cur = p.species === sp.id;
+    h += '<div style="background:' + (cur ? 'rgba(255,200,87,.12)' : '#141a22') +
+      ';border:1.5px solid ' + (cur ? '#ffc857' : '#252e3b') + ';border-radius:1.2vmin;' +
+      'padding:1vmin;text-align:center">' +
+      '<canvas class="petDexCv" data-sp="' + sp.id + '" width="90" height="90" ' +
+      'style="width:100%;height:7.6vmin;opacity:' + (got ? '1' : '0.14') +
+      ';filter:' + (got ? 'none' : 'grayscale(1)') + '"></canvas>' +
+      '<div style="font-size:2.1vmin;font-weight:800;color:' + (got ? '#eef3f9' : '#5c6675') + '">' +
+      (got ? sp.name : '???') + '</div>' +
+      '<div style="font-size:1.9vmin;color:#5c6675">' + sp.attr + ' · ' + PET_RARITY_CN[sp.rarity] + '</div>' +
+      '</div>';
+  });
+  h += '</div></div>';
+  return h;
+}
+
+function openPet() {
+  var p = LG.pet();
+  var lv = LG.petLevel();
+  var sp = petSpeciesOf(p.species);
+  var form = petFormOf(lv);
+  var maxed = lv >= PET_MAX_LV;
+
+  var cv = document.getElementById('petBig');
+  var nameEl = document.getElementById('petStage');
+  var info = document.getElementById('petInfo');
+  var bar = document.getElementById('petBar');
+  var panel = document.getElementById('petPanel');
+  var h2 = panel ? panel.querySelector('h2') : null;
+  if (h2) h2.textContent = 'No.00' + sp.id + ' ' + sp.name;
+
+  /* 大图动画 */
+  if (petPanelTimer) clearInterval(petPanelTimer);
+  var t0 = Date.now();
+  petPanelTimer = setInterval(function () {
+    var pp = LG.pet();
+    drawPet(cv, pp.species, LG.petLevel(), Date.now() - t0);
+    /* 图鉴里的小图也动起来 */
+    var cvs = document.querySelectorAll('.petDexCv');
+    for (var i = 0; i < cvs.length; i++) {
+      var sid = parseInt(cvs[i].getAttribute('data-sp'), 10);
+      if (pp.dex.indexOf(sid) >= 0) drawPet(cvs[i], sid, 9, Date.now() - t0);
+    }
+  }, 90);
+
+  if (nameEl) {
+    nameEl.textContent = sp.attr + ' · ' + PET_RARITY_CN[sp.rarity] + ' · ' +
+      PET_FORM_CN[form] + ' · Lv' + lv;
+  }
+
+  var prog = petProgress(p, lv);
+  if (info) {
+    if (maxed) {
+      info.innerHTML = '<span style="color:#3ddc97">它已经长到最大了</span><br>' +
+        '送它去图鉴，就能养下一只';
+    } else {
+      var base = petTotalTo(lv, sp.id);
+      var need = petNeedOf(lv, sp.id);
+      info.innerHTML = '成长值 <b style="color:#ffc857">' + p.growth + '</b>' +
+        '　再 <b style="color:#5bb8ff">' + Math.max(0, base + need - p.growth) + '</b> 升到 Lv' + (lv + 1);
+    }
+  }
+  if (bar) bar.style.width = Math.round(prog * 100) + '%';
+
+  /* 图鉴区：复用一块容器，每次重建 */
+  var dexBox = document.getElementById('petDexBox');
+  if (!dexBox) {
+    dexBox = document.createElement('div');
+    dexBox.id = 'petDexBox';
+    if (bar && bar.parentElement && bar.parentElement.parentElement) {
+      bar.parentElement.parentElement.appendChild(dexBox);
+    } else if (panel) {
+      panel.querySelector('.panel') && panel.querySelector('.panel').appendChild(dexBox);
+    }
+  }
+  if (dexBox) dexBox.innerHTML = petDexHTML(p);
+
+  /* 满级按钮 */
+  var btn = document.getElementById('petFarewell');
+  if (maxed) {
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'petFarewell';
+      btn.className = 'btn';
+      btn.style.marginTop = '2vmin';
+      btn.textContent = '送它去图鉴，换一只新的';
+      btn.onclick = function () {
+        var r = petFarewell();
+        if (!r) return;
+        paintPetBadge();
+        openPet();
+        if (typeof LG.toast === 'function') {
+          LG.toast('它走了 · 新的是「' + r.next.name + '」');
+        }
+      };
+      /* 放在「关闭」旁边，别被图鉴顶出屏幕 */
+      var closeBtn = document.getElementById('petClose');
+      if (closeBtn && closeBtn.parentElement) {
+        closeBtn.parentElement.insertBefore(btn, closeBtn);
+      } else if (dexBox) {
+        dexBox.parentElement.appendChild(btn);
       }
     }
+    btn.style.display = 'block';
+  } else if (btn) {
+    btn.style.display = 'none';
   }
 
-  /* 顶栏徽标：小号 + 等级 */
-  function paintPetBadge() {
-    var cv = document.getElementById('petIcon');
-    var lvEl = document.getElementById('petLv');
-    if (lvEl) lvEl.textContent = 'Lv' + LG.petLevel();
-    if (!cv) return;
-    var lv = LG.petLevel();
-    if (cv.dataset.lv != lv) {
-      cv.dataset.lv = lv;
-      drawPet(cv, lv, Date.now());
-    }
-  }
+  if (panel) panel.classList.add('on');
+}
 
-  /* 徽标轻微跳动一下（答对时） */
-  function spinPetBadge() {
-    var b = document.getElementById('petBadge');
-    if (!b || !b.animate) return;
-    b.animate([
-      { transform: 'scale(1)' },
-      { transform: 'scale(1.18)' },
-      { transform: 'scale(1)' }
-    ], { duration: 260, easing: 'ease-out' });
-  }
+function closePet() {
+  if (petPanelTimer) { clearInterval(petPanelTimer); petPanelTimer = null; }
+  var panel = document.getElementById('petPanel');
+  if (panel) panel.classList.remove('on');
+}
 
-  /* 宠物面板 */
-  function openPet() {
-    var p = LG.pet();
-    var lv = LG.petLevel();
-    var st = petStageOf(lv);
-    var cv = document.getElementById('petBig');
-    if (cv) drawPet(cv, lv, Date.now());
-    var nameEl = document.getElementById('petStage');
-    if (nameEl) nameEl.textContent = st.name;
-    var info = document.getElementById('petInfo');
-    var next = LG.PET_LEVEL_STEP - (p.growth % LG.PET_LEVEL_STEP);
-    if (info) info.innerHTML = st.desc + '<br>成长值 <b style="color:#ffc857">' + p.growth +
-      '</b>　还差 ' + next + ' 升到 Lv' + (lv + 1);
-    var bar = document.getElementById('petBar');
-    if (bar) bar.style.width = Math.round((p.growth % LG.PET_LEVEL_STEP) / LG.PET_LEVEL_STEP * 100) + '%';
-    var panel = document.getElementById('petPanel');
-    if (panel) panel.classList.add('on');
-  }
+/* 暴露给调试和其它面板用 */
+LG.petNeedOf = petNeedOf;
+LG.petTotalTo = petTotalTo;
+LG.petFormOf = petFormOf;
+LG.petFarewell = petFarewell;
+LG.petSpecies = PET_SPECIES;
+LG.petDraw = drawPet;
+LG.petMaxLv = PET_MAX_LV;
+LG.paintPetBadge = paintPetBadge;
+LG.openPet = openPet;
+LG.petCommit = petCommit;
 
-  (function bindPet() {
+/* ══════ 绑定（DOM 就绪后）══════ */
+(function bindPetUI(){
+  function bind(){
     var b = document.getElementById('petBadge');
     if (b) b.onclick = openPet;
     var c = document.getElementById('petClose');
-    if (c) c.onclick = function () {
-      document.getElementById('petPanel').classList.remove('on');
-    };
-    /* 徽标每 800ms 呼吸一下（只重画，不改数据） */
-    setInterval(function () {
-      var cv = document.getElementById('petIcon');
-      if (!cv) return;
-      var panel = document.getElementById('petPanel');
-      if (panel && panel.classList.contains('on')) {
-        drawPet(document.getElementById('petBig'), LG.petLevel(), Date.now());
-      }
-    }, 800);
-    setTimeout(paintPetBadge, 600);
-  })();
-
-  /* ══════ 宠物成长值 ══════
-     规则：只有「还没掌握的词」（srs lv < 3）答对才 +1
-           已掌握的词答对 +0（避免刷熟悉的词）
-           一局答对率 ≥80% 额外 +3
-     每 20 成长值升一级。宠物不会掉级、不会饿死。 */
-  LG.PET_LEVEL_STEP = 20;
-
-  LG.pet = function () {
-    return LG.load('pet', { growth: 0, born: Date.now(), lastSeen: Date.now() });
-  };
-
-  LG.petLevel = function () {
-    return Math.floor(LG.pet().growth / LG.PET_LEVEL_STEP) + 1;
-  };
-
-  /* 这一局攒下的成长值（局内累计） */
-  LG.petRound = 0;
-
-  /* 答对时调用：返回 +1 或 0 */
-  function petGain(word) {
-    var srs = LG.srs.all();
-    var c = srs[word];
-    var lv = c ? (c.lv || 0) : 0;
-    if (lv >= 3) return 0;          /* 已经掌握了，不再奖励 */
-    LG.petRound++;
-    return 1;
+    if (c) c.onclick = closePet;
+    paintPetBadge();
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  setTimeout(bind, 0);
+  setTimeout(bind, 400);
+})();
 
-  /* 一局结束：把局内的成长值存下来，返回 { gain, level, up } */
-  function petCommit() {
-    var p = LG.pet();
-    var before = Math.floor(p.growth / LG.PET_LEVEL_STEP) + 1;
-    var gain = LG.petRound;
-    /* 达标加成 */
-    if (LG.round.total >= 3 && LG.round.right / LG.round.total >= 0.8) gain += 3;
-    p.growth += gain;
-    p.lastSeen = Date.now();
-    LG.save('pet', p);
-    var after = Math.floor(p.growth / LG.PET_LEVEL_STEP) + 1;
-    LG.petRound = 0;
-    return { gain: gain, total: p.growth, level: after, up: after > before };
-  }
+/* 兼容旧调用名 */
+function petStageOf(lv) {
+  return { lv: lv, name: PET_FORM_CN[petFormOf(lv)] };
+}
+
 
   /* ══════ 本机排行榜 ══════ */
   LG.rankName = function () { return LG.load('rankName', ''); };
@@ -850,7 +1185,7 @@
     root.innerHTML = '';
     LG.cur = def;
     resetRound();
-    LG.petRound = 0;
+    /* 换玩法/换关时不要清 petRound，否则会丢掉还没结算的成长值 */
     LG.save('_roundStart', Date.now());
     /* 换玩法时关掉上次的结算层（否则会盖在新玩法上面） */
     var rsBox = document.getElementById('result');
