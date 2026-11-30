@@ -170,6 +170,7 @@
       var pvEl = document.getElementById('raPreview');
       pvEl.style.top = Math.round(OFF + H * 0.5) + 'px';
 
+      var OFFSET_Y = OFF;   /* 画布在页面里的上边距，屏幕坐标要用 */
       var GROUND_Y = Math.round(H * 0.82);
       var GRAV = 1500;
       var JUMP_V = -Math.sqrt(2 * GRAV * 150);
@@ -178,6 +179,8 @@
       var FLAG1_X = 200 + COIN_COUNT * COIN_GAP + 200;
       var LEVEL2_LEN = 2400;
       var FLAG2_X = FLAG1_X + LEVEL2_LEN;
+      var BOSS_X = FLAG2_X + 700;         /* BOSS 站在第二关终点之后 */
+      var BOSS_TRIGGER = 170;             /* 离它这么近就开打 */
       var MONSTER_X = [650, 1450, 2250, 3050];
       var MAX_HEARTS = 3;
 
@@ -194,6 +197,10 @@
       var previewing = false;     /* 预读中：英雄停住，读完才放怪 */
       var l1WrongCount = 0, l2Cleared = 0, l2Total = 0;
       var stars = 0;   /* 通关星级：第一关错 0 次 3 星，1~2 次 2 星，3 次以上 1 星 */
+      /* ── 最终 BOSS ── */
+      var bossMax = 0, bossHp = 0, bossActive = false, bossDead = false;
+      var bossQueue = [], bossIdx = 0;
+      var bossObj = null, bossBar = null, bossLabel = null;
 
       function mult(n) {
         if (n >= 8) return 2.0;
@@ -201,6 +208,23 @@
         if (n >= 3) return 1.2;
         return 1.0;
       }
+      function paintBossBar() {
+        if (!bossBar) return;
+        bossBar.clear();
+        if (bossDead || bossMax <= 0) return;
+        /* 固定在屏幕上，别跟着相机跑，也别被题目面板挡 */
+        var w = Math.min(300, W * 0.46), h = 15;
+        var x = (W - w) / 2, y = OFFSET_Y + 74;
+        bossBar.fillStyle(0x000000, 0.7);
+        bossBar.fillRoundedRect(x - 4, y - 4, w + 8, h + 8, 5);
+        var ratio = Math.max(0, bossHp / bossMax);
+        var col = ratio > 0.6 ? 0xff5c6c : (ratio > 0.3 ? 0xffb74d : 0xff2d55);
+        bossBar.fillStyle(col, 1);
+        bossBar.fillRoundedRect(x, y, Math.max(2, w * ratio), h, 3);
+        bossBar.lineStyle(1.5, 0xffffff, 0.55);
+        bossBar.strokeRoundedRect(x, y, w, h, 3);
+      }
+
       function paintHUD() {
         var c = document.getElementById('raCoins');
         var s = document.getElementById('raScore');
@@ -247,11 +271,12 @@
         var box = document.getElementById('raOpts');
         box.innerHTML = '';
 
-        if (kind === 'monster') {
+        if (kind === 'monster' || kind === 'boss') {
           curCorrect = meaningOf(curWord);
           document.getElementById('raWord').innerHTML =
             '<div style="font-size:2.8vmin;color:#ff8fa0;font-weight:800">' +
-            (level === 2 ? '刚才错的就是它' : '打倒它') + '</div>' +
+            (kind === 'boss' ? ('大 BOSS · 还剩 ' + bossHp + ' 血') :
+             (level === 2 ? '刚才错的就是它' : '打倒它')) + '</div>' +
             '<div style="font-size:7.5vmin;font-weight:900;letter-spacing:.4vmin;margin-top:1vmin">' + name + '</div>' +
             '<div style="font-size:2.6vmin;color:#a8b6c8;margin-top:.8vmin">这个词是什么意思？</div>';
 
@@ -309,6 +334,12 @@
           });
         }
 
+        /* BOSS 战时把面板往下挪，露出上面的怪和血条 */
+        if (kind === 'boss') {
+          pick.style.top = Math.round(OFF + H * 0.66) + 'px';
+        } else {
+          pick.style.top = Math.round(OFF + H * 0.5) + 'px';
+        }
         pick.style.display = 'flex';
         state = 'question';
         if (scene && scene.hero) scene.hero.setVelocityX(0);
@@ -327,6 +358,48 @@
           score += gain;
           if (kind === 'coin') got++;
           if (w) ctx.onResult(w.name, true, 2);
+
+          if (kind === 'boss') {
+            bossHp--;
+            paintBossBar();
+            sfx('stomp', streak);
+            if (scene && scene.cameras) scene.cameras.main.shake(150, 0.004);
+            if (bossObj) {
+              try {
+                scene.tweens.add({ targets: bossObj, scaleX: 2.9, scaleY: 2.3, duration: 90, yoyo: true });
+              } catch (e) {}
+            }
+            if (bossHp <= 0) {
+              bossDead = true;
+              bossActive = false;
+              paintBossBar();
+              flash('打倒大 BOSS！', '#ffc857');
+              sfx('level');
+              try {
+                scene.tweens.add({
+                  targets: [bossObj, bossLabel], alpha: 0, scaleX: 3.4, scaleY: 3.4, y: GROUND_Y - 160,
+                  duration: 800, onComplete: function () {
+                    try { bossObj.destroy(); } catch (e) {}
+                    try { bossLabel.destroy(); } catch (e) {}
+                  }
+                });
+              } catch (e) {}
+              score += 100;
+              paintHUD();
+            } else {
+              flash('打到了！还剩 ' + bossHp, '#3ddc97');
+              /* 下一题，稍等一拍 */
+              var self3 = scene;
+              setTimeout(function () {
+                bossIdx++;
+                var w3 = bossQueue[bossIdx] || null;
+                askQuestion('boss', null, w3);
+              }, 800);
+            }
+            pick.style.display = 'none';
+            curRef = null; curKind = null;
+            return;
+          }
 
           if (kind === 'monster' && ref) {
             ref.alive = false;
@@ -360,7 +433,7 @@
             if (wrongThisRun.indexOf(w) < 0) wrongThisRun.push(w);
           }
 
-          if (kind === 'monster') {
+          if (kind === 'monster' || kind === 'boss') {
             hearts--;
             invulnUntil = Date.now() + 1200;
             sfx('hurt');
@@ -374,6 +447,15 @@
               }
             }
             if (ref) { ref.cooldown = true; ref.coolAt = Date.now() + 1500; }
+            if (kind === 'boss') {
+              bossActive = false;
+              var self4 = scene;
+              setTimeout(function () {
+                var w4 = bossQueue[bossIdx] || null;
+                askQuestion('boss', null, w4);
+                bossActive = true;
+              }, 1400);
+            }
           } else {
             sfx('wrong');
             if (kind === 'coin' && ref) {
@@ -519,7 +601,7 @@
           }
           hills.setScrollFactor(0.2);
 
-          var total = FLAG2_X + 600;
+          var total = BOSS_X + 900;
           var base = this.add.graphics().setDepth(-6);
           base.fillStyle(0x4a3520, 1);
           base.fillRect(0, GROUND_Y, total, H - GROUND_Y + 300);
@@ -597,6 +679,38 @@
           var f2 = this.add.graphics();
           f2.fillStyle(0xffc857, 1);
           f2.fillTriangle(FLAG2_X + 3, GROUND_Y - 180, FLAG2_X + 90, GROUND_Y - 150, FLAG2_X + 3, GROUND_Y - 120);
+
+          /* ══ 生成最终 BOSS ══ */
+          var pool0 = pool();
+          bossQueue = [];
+          for (var wq = 0; wq < wrongThisRun.length && wq < 8; wq++) bossQueue.push(wrongThisRun[wq]);
+          while (bossQueue.length < 3 && pool0.length) {
+            var cand = pool0[Math.random() * pool0.length | 0];
+            if (meaningOf(cand) && bossQueue.indexOf(cand) < 0) bossQueue.push(cand);
+          }
+          bossMax = bossQueue.length;
+          bossHp = bossMax;
+          bossIdx = 0;
+
+          if (this.textures.exists('mob')) {
+            /* 用普通怪纹理放大做成 BOSS，省一张图 */
+            bossObj = this.add.image(BOSS_X, GROUND_Y - 54, 'mob').setScale(2.6);
+            bossObj.setTint(0x9b4dff);
+            this.tweens.add({
+              targets: bossObj, y: GROUND_Y - 70, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+            });
+          }
+          bossLabel = this.add.text(BOSS_X, GROUND_Y - 140, '大 BOSS', {
+            fontFamily: 'system-ui, sans-serif',
+            fontSize: Math.max(15, Math.round(H * 0.05)) + 'px',
+            color: '#ff8fa0', fontStyle: 'bold'
+          }).setOrigin(0.5, 1);
+          bossLabel.setStroke('#141a22', 4);
+
+          bossBar = this.add.graphics();
+          bossBar.setScrollFactor(0);      /* 固定在屏幕上 */
+          bossBar.setDepth(40);
+          paintBossBar();
 
           this.time.addEvent({ delay: 50, loop: true, callback: function () { self.tick(); } });
         },
@@ -721,8 +835,22 @@
             this.startLevel2();
           }
 
-          /* 第二关终点 → 结算 */
-          if (state === 'walk' && level === 2 && hero.x >= FLAG2_X - 10) {
+          /* 第二关终点 → 不停，继续走到 BOSS */
+          if (state === 'walk' && level === 2 && !bossActive && !bossDead && hero.x > BOSS_X - BOSS_TRIGGER) {
+            bossActive = true;
+            hero.setVelocityX(0);
+            sfx('level');
+            flash('大 BOSS 来了！答对它 ' + bossMax + ' 次', '#ff5c6c');
+            var self2 = this;
+            setTimeout(function () {
+              var w2 = bossQueue[bossIdx] || null;
+              askQuestion('boss', null, w2);
+            }, 700);
+            return;
+          }
+
+          /* BOSS 死后的终点 → 结算 */
+          if (state === 'walk' && level === 2 && bossDead && hero.x >= BOSS_X + 400) {
             state = 'done';
             hero.setVelocityX(0);
             var rate = COIN_COUNT ? Math.round(got / COIN_COUNT * 100) : 0;
@@ -733,7 +861,8 @@
             setTimeout(function () {
               if (ctx && ctx.finish) {
                 ctx.finish(starTxt + ' 单词冒险：金币 ' + got + '/' + COIN_COUNT +
-                  ' · 第一关错 ' + l1WrongCount + ' 次 · 第二关打回 ' + l2Cleared + ' 个 · 得分 ' + score);
+                  ' · 第一关错 ' + l1WrongCount + ' 次 · 第二关打回 ' + l2Cleared +
+                  ' 个 · 大 BOSS ' + (bossDead ? '打倒' : '没打倒') + ' · 得分 ' + score);
               }
             }, 1400);
           }
@@ -760,6 +889,7 @@
           state: state, level: level,
           x: Math.round(scene.hero.x), y: Math.round(scene.hero.y),
           hearts: hearts, got: got, score: score, streak: streak, wrong: wrong, stars: stars,
+          bossHp: bossHp, bossMax: bossMax, bossDead: bossDead, bossActive: bossActive,
           wrongThisRun: wrongThisRun.map(function (w) { return w.name; }),
           coinsLeft: coins.filter(function (c) { return !c.eaten; }).length,
           monstersLeft: monsters.filter(function (m) { return m.alive; }).length,
