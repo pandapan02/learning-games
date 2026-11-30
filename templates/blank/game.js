@@ -1,7 +1,7 @@
 /* ══════════ 空白玩法模板 ══════════
    复制这个文件 → 改 id/name/goal → 写 mount() 里三块 TODO
 
-   契约（改之前先读 templates/__blank__/README.md）：
+   契约（改之前先读 templates/blank/README.md）：
      LG.register({ id, name, icon, goal, desc, mount(root, ctx) → { destroy } })
 
    ctx 提供：

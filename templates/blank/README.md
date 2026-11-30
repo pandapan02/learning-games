@@ -2,7 +2,7 @@
 >
 > 用法：
 > ```
-> 复制 templates/__blank__/game.js → games/你的id.js
+> 复制 templates/blank/game.js → games/你的id.js
 > 改 LG.register 里的 id / name / goal / desc
 > 写 mount() 里的三块 TODO
 > 在 index.html 加一行 <script src="./games/你的id.js">
