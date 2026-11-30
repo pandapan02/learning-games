@@ -1152,6 +1152,8 @@ function petStageOf(lv) {
   })();
 
   /* ── 菜单元 ── */
+  LG.buildMenu = buildMenu;
+
   function buildMenu() {
     var box = document.getElementById('menu');
     box.innerHTML = '';
@@ -1167,6 +1169,7 @@ function petStageOf(lv) {
     avail.forEach(function (g, i) {
       var b = document.createElement('div');
       b.className = 'gtab' + (i === 0 ? ' on' : '');
+      b.dataset.id = g.id;
       b.textContent = g.icon ? g.icon + ' ' + g.name : g.name;
       b.onclick = function () {
         Array.from(box.children).forEach(function (x) { x.classList.toggle('on', x === b); });

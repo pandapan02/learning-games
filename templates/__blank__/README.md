@@ -72,5 +72,5 @@
 ## 手机上要注意
 
 - **不要用拖拽** —— 会被浏览器手势抢走，一律用点击或滑动。
-- **用 `_ui.js` 里的类名**（`lgBox` / `lgWord` / `lgActs` / `lgCard` / `lgSlots` …），跟着现有玩法走，样式自动一致。
+- **用 `ui.js` 里的类名**（`lgBox` / `lgWord` / `lgActs` / `lgCard` / `lgSlots` …），跟着现有玩法走，样式自动一致。
 - **Phaser 游戏**：创建 `Phaser.Game` 时要把 `input` 全关掉（`{keyboard:false, mouse:false, touch:false, gamepad:false}`），否则它会抢走 DOM 按钮的点击。
