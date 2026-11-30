@@ -8,13 +8,13 @@
 
 | 模板 | 文件 | 状态 | 说明 |
 |---|---|---|---|
-| 空白骨架 | `__blank__/` | ✅ 可跑 | 最小骨架，三块 TODO，75 行 |
+| 空白骨架 | `blank/` | ✅ 可跑 | 最小骨架，三块 TODO，75 行 |
 | 四选一完整例 | `quiz-like/` | ✅ 可跑 | 两段式提示 + 三关递进，逐段讲「为什么」 |
 
 两个都能直接跑。复制到 `games/` 挂上，先看它长什么样，再开始改。
 
 ```bash
-cp templates/__blank__/game.js games/mygame.js
+cp templates/blank/game.js games/mygame.js
 # 然后在 index.html 里加一行：
 #   <script src="./games/mygame.js"></script>
 ```
@@ -24,7 +24,7 @@ cp templates/__blank__/game.js games/mygame.js
 ## 先看哪个
 
 ```
-想快点看到东西跑起来         → __blank__   75 行，改三处就能跑
+想快点看到东西跑起来         → blank   75 行，改三处就能跑
 想做能直接给学生用的玩法     → quiz-like   200 行，含判定的完整逻辑
 想做动作类 / 计时类          → 看 games/adventure.js 和 games/snake.js
                                 那两个是 Phaser 写的，模板帮不上忙
