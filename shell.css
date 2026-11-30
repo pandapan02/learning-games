@@ -37,3 +37,14 @@ textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px
   background:var(--gold);color:#141008;border:none}
 .btn.ghost{background:#1b2230;color:#c9d3e2;border:2px solid var(--line)}
 #msg{font-size:2.7vmin;min-height:3.6vmin;color:var(--ok);margin-top:1vmin}
+
+/* 屏幕够宽时换行，别把最后几个玩法挤到看不见（大屏 / 一体机 / 电脑） */
+@media (min-width:900px){
+  #menu{flex-wrap:wrap;overflow-x:visible;row-gap:.8vmin}
+  .gtab{min-height:38px;font-size:2.2vmin;padding:.9vmin 1.9vmin;border-radius:1.2vmin}
+}
+/* 大屏固定字号，vmin 在 1080 高度下会把按钮撑得太高 */
+@media (min-width:1500px){
+  .gtab{min-height:34px;font-size:15px;padding:6px 13px;border-radius:8px}
+}
+
