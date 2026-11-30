@@ -1,4 +1,4 @@
-:root{--bg:#0b0e13;--card:#161b23;--line:#252e3b;--ink:#eef3f9;--dim:#8a97a8;
+﻿:root{--bg:#0b0e13;--card:#161b23;--line:#252e3b;--ink:#eef3f9;--dim:#8a97a8;
   --ok:#3ddc97;--hard:#ffb74d;--bad:#ff5c6c;--gold:#ffc857;--blue:#4aa8ff;
   --pre:#a78bfa;--suf:#5bb8ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;
@@ -48,3 +48,32 @@ textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px
   .gtab{min-height:34px;font-size:15px;padding:6px 13px;border-radius:8px}
 }
 
+
+/* ══════ 手机（<900px）：vmin 只认 390 宽，所有字都缩到 10px ══════ */
+@media (max-width:899px){
+  #top{padding:10px 10px 6px;gap:8px}
+  #logo{font-size:18px;letter-spacing:0;white-space:nowrap;flex:0 0 auto}
+  #dictName{font-size:12px;max-width:32vw;min-width:0;overflow:hidden}
+  #btnDict,#btnBook{font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap;flex:0 0 auto}
+  #petBadge{flex:0 0 auto}
+  #petLv{font-size:11px}
+  #goal{font-size:13px;min-height:18px;padding:0 10px 4px}
+  #menu{padding:0 10px 6px;gap:6px;row-gap:6px;flex-wrap:wrap;overflow-x:visible}
+  .gtab{font-size:13px;padding:6px 11px;min-height:40px;border-radius:8px;border-width:1.5px}
+  #bar{font-size:11px;padding:6px 10px}
+  #root{padding:0 8px}
+}
+
+/* ══════ 手机横屏（矮屏）：把非游戏区压到最小，空间全给玩法 ══════ */
+@media (max-height:520px){
+  #top{padding:4px 8px;gap:6px}
+  #logo{font-size:15px}
+  #dictName{display:none}
+  #btnDict{font-size:11px;padding:3px 8px}
+  #petBadge{display:none}
+  #goal{display:none}
+  #menu{padding:0 8px 3px;gap:5px;row-gap:4px}
+  .gtab{font-size:12px;padding:4px 9px;min-height:32px;border-radius:6px}
+  #bar{display:none}
+  #root{padding:0 6px}
+}
