@@ -12,6 +12,7 @@ LG.register = function (def) {
 
 require('./js/dict.js');
 require('./js/ui.js');
+require('./js/assets.js');     // 图片层：Kenney 小兔/金币/地面砖，加载不出就退回手绘
 require('./js/store.js');
 require('./js/theme.js');
 require('./js/dicts.js');
@@ -325,6 +326,18 @@ try {
 
 layout();
 switchGame(0);
+
+/* 图片是异步加载的：加载完重画一帧，回合制玩法才不会一直停在兜底形状上 */
+try {
+  LG.assets.ready(function (st) {
+    if (st.failed && typeof console !== 'undefined' && console.warn) {
+      console.warn('[学习游戏盒] ' + st.failed + '/' + st.total + ' 张素材没加载出来，已退回手绘形状');
+    }
+    refreshHead();
+    draw();
+  });
+  LG.assets.load();
+} catch (e) {}
 
 /* 导入成功：刷新列表 → 切到新词库 → 重开玩法（SRS 不动） */
 LG.imp.onDone = function (dict, extra) {

@@ -1,0 +1,15 @@
+素材来源与授权
+==============
+目录里的全部 PNG 来自 Kenney「Pixel Platformer」素材包（https://kenney.nl）。
+授权：Creative Commons Zero (CC0) —— 可商用、可修改、无需署名。
+网页版《学习游戏盒》用的也是这同一套，这里只是挑了其中 13 张。
+
+选用清单（其余 39 张没带：2048×2048 的四层背景在小游戏里解码后占 67MB 内存，
+低配安卓吃不消；各材质地砖只留草地一种；spike/cactus 暂未用上）：
+  players/bunny1_stand|walk1|walk2|jump.png   主角小兔（跑 / 跳）
+  players/bunny2_stand|hurt.png                紫兔子 → 当「错题怪」
+  environment/ground_grass.png                 地面砖（380×94，可左右无缝拼）
+  environment/grass1|grass2.png                草丛装饰
+  environment/mushroom_red|brown.png          蘑菇装饰
+  environment/cactus.png                       （预留）
+  icons/coin_gold.png                          金币

@@ -18,7 +18,7 @@ const CJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
 function boot(opts) {
   opts = opts || {};
   const errors = [];
-  const stats = { ops: 0, touches: 0, draws: 0, texts: [], paints: [], rects: [], arcs: [] };
+  const stats = { ops: 0, touches: 0, draws: 0, texts: [], paints: [], rects: [], arcs: [], images: [] };
 
   /* ---------- 源码 ---------- */
   const sources = {};
@@ -84,6 +84,10 @@ function boot(opts) {
         if (w > 0 && h > 0 && inside(clip, x + w / 2, y + h / 2)) stats.rects.push({ x, y, w, h });
       },
       strokeText() { stats.ops++; },
+      drawImage(img, x, y, w, h) {
+        stats.ops++;
+        stats.images.push({ key: img && img.__lgKey, x, y, w, h });
+      },
       fillText(t, x, y) {
         stats.ops++;
         // 被 clip 裁掉的文字不算「画出来了」——下拉列表被裁没就靠这条抓
@@ -164,6 +168,25 @@ function boot(opts) {
     setStorageSync(k, v) { storage['wx_' + k] = JSON.stringify(v); },
     getStorageSync(k) { const s = storage['wx_' + k]; return s ? JSON.parse(s) : ''; },
     getFileSystemManager() { return FSM; },
+    /* 图片：真机是异步解码的，这里 set src 就当加载完；
+       opts.noImages=true 模拟「环境没有 createImage」，opts.failImages=[key] 让指定的图挂掉 */
+    createImage() {
+      if (opts.noImages) throw new Error('createImage:fail not supported');
+      const img = { width: 0, height: 0, onload: null, onerror: null };
+      let src = '';
+      Object.defineProperty(img, 'src', {
+        get() { return src; },
+        set(v) {
+          src = v;
+          const man = (sandbox.LG && sandbox.LG.assets && sandbox.LG.assets.manifest) || {};
+          const key = Object.keys(man).find(k => man[k] === v) || v.replace(/^.*\//, '').replace(/\.png$/, '');
+          if ((opts.failImages || []).indexOf(key) >= 0) { if (img.onerror) img.onerror(); return; }
+          img.width = 100; img.height = 100;
+          if (img.onload) img.onload();
+        }
+      });
+      return img;
+    },
     chooseMessageFile(o) {
       const item = pickQueue.shift();
       if (!item) { o.fail && o.fail({ errMsg: 'chooseMessageFile:fail cancel' }); return; }
@@ -239,8 +262,14 @@ function boot(opts) {
   function frames(n) { return pump(Math.round((n || 1) * (1000 / 60))); }
 
   /* ---------- 沙箱 ---------- */
+  const warnings = [];
   const sandbox = {
-    console: { log() {}, warn() {}, error(m) { errors.push('console.error: ' + m); } },
+    /* 注意：只有作为 factory 参数传进去的才真的替换掉全局，console 和 Date 都要传 */
+    console: {
+      log() {}, info() {},
+      warn(m) { warnings.push(String(m)); },
+      error(m) { errors.push('console.error: ' + m); }
+    },
     setTimeout: fakeSetTimeout, clearTimeout: delTimer,
     setInterval: fakeSetInterval, clearInterval: delTimer,
     Date: FakeDate, Math, JSON, parseInt, parseFloat, isNaN, isFinite,
@@ -276,10 +305,10 @@ function boot(opts) {
     modules[p] = mod;
     const factory = new Function('module', 'exports', 'require', 'globalThis', 'window', 'wx',
       'document', 'localStorage', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval',
-      'requestAnimationFrame', 'Date', src + '\n//# sourceURL=' + p);
+      'requestAnimationFrame', 'Date', 'console', src + '\n//# sourceURL=' + p);
     factory(mod, mod.exports, load, sandbox, sandbox, wx, sandbox.document, sandbox.localStorage,
       fakeSetTimeout, fakeSetInterval, delTimer, delTimer,
-      cb => fakeSetTimeout(cb, 16), FakeDate);
+      cb => fakeSetTimeout(cb, 16), FakeDate, sandbox.console);
     return mod.exports;
   }
   sandbox.require = load;
@@ -321,6 +350,7 @@ function boot(opts) {
     stats.rects = [];
     stats.paints = [];
     stats.arcs = [];
+    stats.images = [];         // 这一帧贴了哪些图（key 来自 wx.createImage 的 mock）
     try { sandbox.__LG_DRAW(); }
     catch (e) { errors.push('绘制异常: ' + e.message); }
   }
@@ -333,7 +363,7 @@ function boot(opts) {
   function modal(confirm) { modalAnswer = confirm; }
 
   return {
-    ROOT, sources, sandbox, LG, errors, stats, storage, files, dirs, DATA,
+    ROOT, sources, sandbox, LG, errors, warnings, stats, storage, files, dirs, DATA,
     canvas, ctx2d, listeners, load,
     tap, down, move, up, drag, draw,
     pickFile, keyboard, modal,

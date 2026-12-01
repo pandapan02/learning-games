@@ -21,6 +21,8 @@ wechat-minigame/
   js/
     dict.js            147 词（湘鲁版 2024 四上，由 g4-u1to9.json 自动生成，勿手改）
     ui.js               Canvas UI 库：text / roundRect / button / hit / zone / fit / wrap / clipRect
+    assets.js           图片层：Kenney 小兔/金币/草地砖（CC0）；没加载出来就退回手绘形状
+  assets/              13 张 PNG（players / environment / icons）+ LICENSE-Kenney.txt
     store.js            存档：SRS / 错题本 / 成绩码 / 宠物成长（wx Storage，键前缀 lg_）
     theme.js            双主题：白天绿白 / 黑夜深色，按 text/fill/line 三种语境翻译色值
     dicts.js            词库注册表：全册 + Unit 1..9 切片 + 私有词库
@@ -44,7 +46,7 @@ wechat-minigame/
   tools/
     harness.js         验证沙箱（canvas/wx/Storage/文件系统 mock + 真实的 clip + 可控时钟），五个验证器共用
     verify.js          玩法验证（11 个玩法逐个切、绘制、点击）
-    verify_mechanics.js 玩法机制验证（41 项断言：实时玩法自动跑、固定速率、手动挪位、触摸区不重叠）
+    verify_mechanics.js 玩法机制验证（59 项断言：实时玩法自动跑、固定速率、手动挪位、触摸区不重叠）
     verify_store.js    存档验证（18 项断言）
     verify_dicts.js    下拉 + 导入验证（80 项断言）
     verify_theme.js    双主题 + 安全区验证（43 项断言）
@@ -56,7 +58,7 @@ wechat-minigame/
 ```
 
 **已完成并验证通过（2026-12-02）**：11 个玩法全部 Canvas 化；存档（SRS/错题本/成绩码/宠物）；深色主题；词库下拉（全册 + Unit 1..9）；词库导入（聊天 JSON + 粘贴文本）；双主题 + 安全区；实时玩法帧循环（单词蛇自动前进固定速率、单词冒险手动挪位）。
-Node mock 真跑：11 玩法零报错（4197 次绘制调用 / 209 次点击）、存档 18/18、下拉导入 80/80、双主题与安全区 43/43、玩法机制 41/41。
+Node mock 真跑：11 玩法零报错（4197 次绘制调用 / 209 次点击）、存档 18/18、下拉导入 80/80、双主题与安全区 43/43、玩法机制 59/59。
 
 ---
 
@@ -148,7 +150,7 @@ return {
 亮色（绿白，网页版原来那套）：背景 `#F1F8E9` / 面板 `#E8F5E9` / 卡片 `#FFFFFF` / 边框 `#C8E6C9` / 主文字 `#1B3D24` / 主题绿 `#2E7D32`。完整对应表见 `js/theme.js`。
 
 ### 3.6 不要引入外部依赖
-不联网、不装 npm 包、不引 Phaser。玩法里所有绘制用 Canvas API 自己画。
+不联网、不装 npm 包、不引 Phaser。玩法里所有绘制用 Canvas API 自己画；图片只带 `assets/` 里的本地 PNG（见第 12 节），不要引用外链图片。
 
 ---
 
@@ -167,10 +169,10 @@ return {
 | 7 | 单词蛇 | snake.js | 575 | 贪吃蛇 + 单词，**自动前进、固定速率**（简单 260 / 正常 200 / 挑战 155 ms 一格），方向键只用来改道，速率靠累加器不靠 setInterval |
 | 8 | 单词对战 | duel.js | 339 | 双人对战逻辑 |
 | 9 | 单词大富翁 | board.js | 412 | 棋盘 + 骰子 |
-| 10 | 单词酷跑 | runner.js | 483 | **原用 Phaser 3** → 自绘重力（`GRAV=1800`）+ 相机偏移，自动跑 |
+| 10 | 单词酷跑 | runner.js | 483 | **原用 Phaser 3** → 自绘重力（`GRAV=1800`）+ 相机偏移，自动跑；Kenney 小兔 + 草地砖 |
 | 11 | 单词冒险 | adventure.js | 1283 | **原用 Phaser 3，全场最大** → 自绘重力 + 金币关/错题怪关/BOSS 三关状态机；**手动挪位在这里**（按住 ← 后退 / 按住 → 加速，点「跳」跳过障碍吃金币） |
 
-> 原版 README 曾写"只有 runner 用 Phaser"，实测 **adventure 也用了 Phaser.Class / Phaser.Scene**。两个都已去掉 Phaser，无素材无音频。
+> 原版 README 曾写"只有 runner 用 Phaser"，实测 **adventure 也用了 Phaser.Class / Phaser.Scene**。两个都已去掉 Phaser；素材 2026-12-02 起分批加回（第 12 节），音频还没有。
 >
 > 第 7 / 10 / 11 三个是实时玩法，必须声明 `update`（见 3.7）。改完跑 `node tools/verify_mechanics.js`。
 
@@ -332,3 +334,41 @@ node tools/verify_theme.js     # 双主题 + 安全区：切换/记忆、映射�
 - 分段确认，别一口气全做完才让看（这次用户说"全做完再测"，但做完一个仍建议发一次进度）。
 - 工具书/教程零人称、序号统一；不过本项目是代码，按代码规范来。
 - 绝不虚构事实/数据；不确定的标"待核"。
+
+---
+
+## 12. 素材（2026-12-02 第四轮，逐步加）
+
+### 12.1 「灵感库 / 模板库」到底是什么（实测，别照抄那边的说法）
+
+| 来源 | 实测情况 | 对本项目有什么用 |
+|---|---|---|
+| **Kenney「Pixel Platformer」包**（用户 zip `单词游戏-五个玩法.zip` 里的 `runner-assets/`，52 张 266 KB，CC0） | 网页版的酷跑和冒险用的就是它：小兔 4 帧、紫兔子、金币、草地砖 | **第一批已接入**（见 12.2）。只挑了 13 张：2048² 的四层背景解码后占 67 MB 内存，低配机不吃；各材质地砖只留草地 |
+| **Game-icons.net** | 通（1.8 秒），4000+ 单色 SVG，**CC-BY 3.0 要署名** | 第二批做 20px 按钮图标。小游戏 canvas 画不了 SVG，得转 PNG 或手绘路径；署名放「关于」页 |
+| **OpenGameArt** | 通（1.9 秒），筛 CC0 / CC-BY，**别用 CC-BY-NC** | 找背景、音效；每件都要逐个看授权标签 |
+| **Freesound** | 那边测通（9.9 秒），音效授权逐件不同 | 答对/答错短音效，目标 <50 KB，mp3 |
+| OpenGame（`nexu-io/opengame`） | 通。**但 `templates/games/` 那 278 个只是封面 + 元数据，源码不在仓库里**（在 `game-downloads.json` 登记的外部包，单包 5–24 MB）。`templates/fx/burst.js` **不存在**，那边说错了 | 真正能看的只有 `templates/game-kits/arcade-2d/`（client.js 10 KB + logic.js 7 KB，canvas 2D 骨架）。**动效要自己做** |
+| awesome-fable-5.2 | 通，258 个 AI 作品的索引 | 只能看玩法创意，美术形象别搬（模仿知名 IP 的多） |
+| pixelfx（`patch-gg/pixelfx`） | 通 | 像素特效参考 |
+
+### 12.2 第一批：Kenney 小兔 / 金币 / 草地砖（已接入）
+
+- `js/assets.js`：清单 `MANIFEST`（13 张）→ `LG.assets.load()`；小游戏走 `wx.createImage()`，浏览器走 `new Image()`。
+- `LG.assets.draw(g, key, x, y, w, h, opt)`：**没加载好 / 加载失败 / 环境没 createImage → 返回 false，玩法接着画原来的手绘形状**。所以永远不会因为缺图白屏或缺口。像素风缩放关掉了平滑（`imageSmoothingEnabled=false`）。
+- `LG.assets.ready(cb)`：全部加载完回调一次，`game.js` 用它重画一帧（回合制玩法才不会一直停在兜底形状上）。加载失败只记一条 `console.warn`，不算报错。
+- 接入点：`runner.js`（小兔跑两帧 / 跳 / 站、草地砖按世界坐标对齐、草丛蘑菇装饰避开坑）、`adventure.js`（小兔、金币、地面砖、紫兔子当错题怪、BOSS = 紫兔子放大 2.6 倍）。
+- 授权写在 `assets/LICENSE-Kenney.txt`。包体积：小游戏主体约 233 KB（上限 4 MB）。
+
+### 12.3 后面几批（按性价比，用户已认可的顺序）
+
+1. **按钮图标 20px**：Game-icons.net（CC-BY，要署名）或直接 canvas 手绘路径（零依赖、自动跟主题变色、不用署名）。建议先手绘 8~10 个。
+2. **emoji 词义提示**：147 词要人工挑，可以先挑一个 Unit 试试（24 词）。
+3. **动效**：答对卡片弹一下、答错抖一下、金币吃到冒星。`templates/fx/burst.js` 不存在，得自己写（参考 `snake.js` 里已有的粒子 `fx`）。
+4. 背景 / 音效 / 更多角色：最后再说。
+
+### 12.4 这轮顺手修的验证器盲点
+
+- `harness.js` 里 `console` 替身之前**根本没生效**：`new Function` 里的 `console` 解析到的是真全局，所以「零报错」一直只覆盖抛异常，`console.error` 是漏的。现在 `console` 和 `Date` 一样作为参数注入，并有自检断言（`verify_mechanics.js`）。
+- `wx.createImage` 有了 mock：`boot({ noImages: true })` 模拟环境没图，`boot({ failImages: ['coin'] })` 让指定图挂掉；`stats.images` 记录每帧贴了哪张图、贴在哪。
+
+验证：`node tools/verify_mechanics.js`（59 项，其中素材 18 项）。

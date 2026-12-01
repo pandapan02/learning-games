@@ -1,7 +1,8 @@
 /* 玩法 10：单词酷跑（Canvas 版，去 Phaser）
    逻辑照搬 reference/web-games/runner.js 状态机：
    idle 跑到坑前→stopped 停住出题→答对回 idle 起跳冲刺 / 答错 falling 掉坑扣命。
-   重力/跳跃自己算，坑和地面按 x 坐标生成，相机跟随（画时平移）。 */
+   重力/跳跃自己算，坑和地面按 x 坐标生成，相机跟随（画时平移）。
+   画面：Kenney 小兔 + 草地砖 + 草丛（CC0），图没加载出来就退回手绘形状。 */
 var G = (typeof globalThis !== 'undefined' ? globalThis : this);
 var LG = G.LG || (G.LG = {});
 
@@ -10,6 +11,8 @@ LG.register({
   name: '酷跑',
   mount: function (ctx) {
     var ui = ctx.ui;
+    /* 图片层（小兔 / 地面砖 / 草丛）。没有 assets.js 时也照样能跑 */
+    var A = LG.assets || { draw: function () { return false; }, has: function () { return false; } };
     var GROUND = 640, GRAV = 1800, JUMP_V = -Math.sqrt(2 * GRAV * 110);
     var SPEED = 165, SPRINT = 300, PIT_W = 90;
     var STOP_DIST = 96, TAKE_OFF = 56, LIVES = 3;
@@ -156,7 +159,16 @@ LG.register({
           g.fill();
         }
       }
-      // 地面（跳过坑）
+      // 地面（跳过坑）：先铺深色底，再在上面贴草地砖（没图就只剩深色底）
+      var GH = 48, GW = Math.round(GH * 380 / 94);
+      function paintGround(x0, w0) {
+        if (w0 <= 0) return;
+        ui.roundRect(x0, GROUND, w0, 40, 0, '#1d242e');
+        if (!g || !A.has('ground')) return;
+        var sx0 = x0 - ((x0 - CAM_X) % GW + GW) % GW;     // 砖按世界坐标对齐，走起来不「滑」
+        var startX = sx0 + Math.ceil((-GW - sx0) / GW) * GW;   // 画面左边的砖不用贴
+        for (var tx = startX; tx < x0 + w0 && tx < W; tx += GW) A.draw(g, 'ground', tx, GROUND - 10, GW, GH);
+      }
       var segStart = 0;
       for (var i = 0; i < pits.length; i++) {
         var p = pits[i];
@@ -164,23 +176,42 @@ LG.register({
         if (sx > W + 100) break;
         if (sx + p.w < -100) continue;
         var gx = segStart - worldX + CAM_X;
-        if (sx > gx) ui.roundRect(gx, GROUND, sx - gx, 40, 0, '#1d242e');
+        if (sx > gx) paintGround(gx, sx - gx);
         ui.roundRect(sx, GROUND + 34, p.w, 6, 0, '#1d242e'); // 坑底提示
         segStart = p.x + p.w;
       }
-      ui.roundRect(segStart - worldX + CAM_X, GROUND, W, 40, 0, '#1d242e');
+      paintGround(segStart - worldX + CAM_X, W);
 
-      // 主角（兔子简化：圆身+两耳）
+      // 草丛 / 蘑菇小装饰（按世界坐标固定，不跟随机数走；落在坑里的不画）
+      if (g && A.has('grass1')) {
+        for (var d = 0; d < 60; d++) {
+          var wx = 120 + d * 230;
+          var dx = wx - worldX + CAM_X;
+          if (dx < -40 || dx > W + 40) continue;
+          var inPit = pits.some(function (q) { return wx > q.x - 30 && wx < q.x + q.w + 30; });
+          if (inPit) continue;
+          var key = d % 5 === 2 ? 'mushroomR' : (d % 2 ? 'grass2' : 'grass1');
+          var hh = key === 'mushroomR' ? 30 : 24, ww2 = key === 'mushroomR' ? 25 : (key === 'grass2' ? 28 : 24);
+          A.draw(g, key, dx - ww2 / 2, GROUND - hh - 4, ww2, hh);
+        }
+      }
+
+      // 主角：Kenney 小兔（跑两帧交替 / 跳一帧 / 停一站）；没图就画圆身+两耳
       var hx = CAM_X, hy = GROUND - 30 - (GROUND - heroY);
-      if (g) {
-        g.fillStyle = '#eef3f9';
-        g.beginPath(); g.ellipse(hx, hy, 18, 22, 0, 0, 6.284); g.fill();
-        [-1, 1].forEach(function (s) {
-          g.beginPath(); g.ellipse(hx + s * 8, hy - 26, 5, 14, s * 0.15, 0, 6.284); g.fill();
-        });
-        g.fillStyle = '#1d242e';
-        g.beginPath(); g.arc(hx - 6, hy - 3, 2.5, 0, 6.284); g.fill();
-        g.beginPath(); g.arc(hx + 6, hy - 3, 2.5, 0, 6.284); g.fill();
+      var frameKey = heroY < GROUND ? 'bunnyJump'
+        : state === 'stopped' ? 'bunnyStand'
+        : (Math.floor(frame / 6) % 2 ? 'bunnyWalk2' : 'bunnyWalk1');
+      if (!A.draw(g, frameKey, hx - 26, heroY - 86, 52, 88)) {
+        if (g) {
+          g.fillStyle = '#eef3f9';
+          g.beginPath(); g.ellipse(hx, hy, 18, 22, 0, 0, 6.284); g.fill();
+          [-1, 1].forEach(function (s) {
+            g.beginPath(); g.ellipse(hx + s * 8, hy - 26, 5, 14, s * 0.15, 0, 6.284); g.fill();
+          });
+          g.fillStyle = '#1d242e';
+          g.beginPath(); g.arc(hx - 6, hy - 3, 2.5, 0, 6.284); g.fill();
+          g.beginPath(); g.arc(hx + 6, hy - 3, 2.5, 0, 6.284); g.fill();
+        }
       }
 
       // 题目卡

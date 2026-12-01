@@ -12,6 +12,8 @@ LG.register({
   name: '冒险',
   mount: function (ctx) {
     var ui = ctx.ui;
+    /* 图片层（小兔 / 金币 / 地面砖 / 紫兔子怪）。没有 assets.js 时也照样能跑 */
+    var A = LG.assets || { draw: function () { return false; }, has: function () { return false; } };
     var GROUND = 680, GRAV = 1800, JUMP_V = -Math.sqrt(2 * GRAV * 110);
     var SPEED = 150, DASH = 300, BACK = 110, W = ui.W, CAM_X = 110;
     var COIN_COUNT = 12, COIN_GAP = 300, COIN_Y = GROUND - 130;
@@ -237,20 +239,36 @@ LG.register({
           g.beginPath(); g.moveTo(mx, GROUND); g.lineTo(mx + 90, GROUND - 80); g.lineTo(mx + 190, GROUND); g.fill();
         }
       }
-      ui.roundRect(0, GROUND, W, 40, 0, '#1d242e');
-
       var cam = Math.max(0, heroX - CAM_X);
+      /* 地面：深色底 + 草地砖（按世界坐标对齐，走起来不「滑」）；草丛装饰 */
+      var GH = 48, GW = Math.round(GH * 380 / 94);
+      ui.roundRect(0, GROUND, W, 40, 0, '#1d242e');
+      if (g && A.has('ground')) {
+        for (var k = Math.floor((cam - GW) / GW); k * GW - cam < W; k++) {
+          A.draw(g, 'ground', k * GW - cam, GROUND - 10, GW, GH);
+        }
+      }
+      if (g && A.has('grass1')) {
+        for (var d = 0; d < 40; d++) {
+          var gx2 = 260 + d * 210 - cam;
+          if (gx2 < -30 || gx2 > W + 30) continue;
+          var gk = d % 2 ? 'grass2' : 'grass1', gw = d % 2 ? 28 : 24;
+          A.draw(g, gk, gx2 - gw / 2, GROUND - 28, gw, 24);
+        }
+      }
       // 金币
       if (level === 1) {
         coins.forEach(function (c) {
           if (c.eaten) return;
           var x = c.x - cam;
           if (x < -20 || x > W + 20) return;
-          if (g) {
-            g.fillStyle = '#ffc857';
-            g.beginPath(); g.arc(x, COIN_Y, 12, 0, 6.284); g.fill();
-            g.fillStyle = '#FFE082';
-            g.beginPath(); g.arc(x, COIN_Y, 7, 0, 6.284); g.fill();
+          if (!A.draw(g, 'coin', x - 19, COIN_Y - 19, 38, 38)) {
+            if (g) {
+              g.fillStyle = '#ffc857';
+              g.beginPath(); g.arc(x, COIN_Y, 12, 0, 6.284); g.fill();
+              g.fillStyle = '#FFE082';
+              g.beginPath(); g.arc(x, COIN_Y, 7, 0, 6.284); g.fill();
+            }
           }
         });
         // 终点旗
@@ -260,12 +278,16 @@ LG.register({
           ui.roundRect(fx + 5, GROUND - 130, 60, 34, 4, '#1565C0');
         }
       }
-      // 怪
+      // 怪（Kenney 紫兔子；没图就画紫色圆团）
       if (level >= 2) {
         monsters.forEach(function (mo) {
           if (!mo.alive) return;
           var x = mo.x - cam;
           if (x < -30 || x > W + 30) return;
+          if (A.draw(g, 'mobStand', x - 32, GROUND - 106, 64, 106)) {
+            ui.text(mo.word.n, x, GROUND - 116, 12, '#7B1FA2');
+            return;
+          }
           if (g) {
             g.fillStyle = '#7B1FA2';
             g.beginPath(); g.ellipse(x, GROUND - 24, 24, 20, 0, 0, 6.284); g.fill();
@@ -276,31 +298,40 @@ LG.register({
           ui.text(mo.word.n, x, GROUND - 58, 12, '#7B1FA2');
         });
       }
-      // BOSS
+      // BOSS（同一只紫兔子放大 2.6 倍；没图就画大圆）
       if (level === 3) {
         var bx = BOSS_X - cam;
         if (bx > -60 && bx < W + 60) {
-          if (g) {
-            g.fillStyle = '#6A1B9A';
-            g.beginPath(); g.arc(bx, GROUND - 50, bossDead ? 0 : 42, 0, 6.284); g.fill();
-            g.fillStyle = '#FF1744';
-            g.beginPath(); g.arc(bx - 14, GROUND - 54, 6, 0, 6.284); g.fill();
-            g.beginPath(); g.arc(bx + 14, GROUND - 54, 6, 0, 6.284); g.fill();
+          if (A.draw(g, 'mobStand', bx - 63, GROUND - 210, 126, 210)) {
+            ui.text('大 BOSS ' + bossHp + '/' + bossMax, bx, GROUND - 220, 14, '#6A1B9A');
+          } else {
+            if (g) {
+              g.fillStyle = '#6A1B9A';
+              g.beginPath(); g.arc(bx, GROUND - 50, bossDead ? 0 : 42, 0, 6.284); g.fill();
+              g.fillStyle = '#FF1744';
+              g.beginPath(); g.arc(bx - 14, GROUND - 54, 6, 0, 6.284); g.fill();
+              g.beginPath(); g.arc(bx + 14, GROUND - 54, 6, 0, 6.284); g.fill();
+            }
+            ui.text('大 BOSS ' + bossHp + '/' + bossMax, bx, GROUND - 110, 14, '#6A1B9A');
           }
-          ui.text('大 BOSS ' + bossHp + '/' + bossMax, bx, GROUND - 110, 14, '#6A1B9A');
         }
       }
-      // 主角
+      // 主角：Kenney 小兔（走两帧交替 / 跳一帧）；没图就画圆身+两耳
       var hy = GROUND - 30 - (GROUND - heroY);
-      if (g) {
-        g.fillStyle = '#eef3f9';
-        g.beginPath(); g.ellipse(CAM_X, hy, 18, 22, 0, 0, 6.284); g.fill();
-        [-1, 1].forEach(function (s) {
-          g.beginPath(); g.ellipse(CAM_X + s * 8, hy - 26, 5, 14, s * 0.15, 0, 6.284); g.fill();
-        });
-        g.fillStyle = '#1d242e';
-        g.beginPath(); g.arc(CAM_X - 6, hy - 3, 2.5, 0, 6.284); g.fill();
-        g.beginPath(); g.arc(CAM_X + 6, hy - 3, 2.5, 0, 6.284); g.fill();
+      var heroKey = heroY < GROUND ? 'bunnyJump'
+        : (Math.floor(Date.now() / 120) % 2 ? 'bunnyWalk2' : 'bunnyWalk1');
+      if (hold === 0 && state === 'question') heroKey = 'bunnyStand';
+      if (!A.draw(g, heroKey, CAM_X - 26, heroY - 86, 52, 88)) {
+        if (g) {
+          g.fillStyle = '#eef3f9';
+          g.beginPath(); g.ellipse(CAM_X, hy, 18, 22, 0, 0, 6.284); g.fill();
+          [-1, 1].forEach(function (s) {
+            g.beginPath(); g.ellipse(CAM_X + s * 8, hy - 26, 5, 14, s * 0.15, 0, 6.284); g.fill();
+          });
+          g.fillStyle = '#1d242e';
+          g.beginPath(); g.arc(CAM_X - 6, hy - 3, 2.5, 0, 6.284); g.fill();
+          g.beginPath(); g.arc(CAM_X + 6, hy - 3, 2.5, 0, 6.284); g.fill();
+        }
       }
 
       // 答题卡

@@ -252,6 +252,59 @@ const opsD = stats.ops;
 frames(60);
 check(stats.ops === opsD, '从实时玩法切走后旧循环已停（不再偷偷重绘）');
 
+/* ───────────── 6. Kenney 素材：有图贴图，没图兜底 ───────────── */
+section('6. 素材');
+const st = LG.assets.stats();
+check(st.total === 13 && st.loaded === 13, '13 张素材全部加载完成', JSON.stringify(st));
+
+function imgsThisFrame() { return (stats.images || []).map(i => i.key); }
+goTo('runner'); frames(3); draw();
+let ik = imgsThisFrame();
+check(ik.indexOf('ground') >= 0, '酷跑：地面贴了草地砖');
+check(ik.some(k => /^bunny(Walk|Jump)/.test(k || '')), '酷跑：主角用的是小兔贴图', ik.join(','));
+check(ik.some(k => /^grass|^mushroom/.test(k || '')), '酷跑：路边有草丛 / 蘑菇装饰');
+check(!stats.arcs.some(a => a.r === -1), '酷跑：有图时不再画「圆身两耳」的兜底形状');
+
+goTo('adventure'); frames(2); draw();
+ik = imgsThisFrame();
+check(ik.indexOf('coin') >= 0, '冒险：金币贴图');
+check(ik.indexOf('ground') >= 0 && ik.some(k => /^bunny(Walk|Stand)/.test(k || '')), '冒险：地面砖 + 小兔主角', ik.join(','));
+check(!stats.arcs.some(a => Math.abs(a.r - 12) < 0.01), '冒险：有图时金币不再画圆圈兜底');
+
+/* 点「跳」→ 腾空 → 必须切到跳跃帧 */
+tap(343, 625);          // 「跳」按钮 (W-78,600,62,50) 的中心
+frames(2);
+check(LG.instance().probe().heroY < 680, '点跳之后主角腾空');
+draw();
+check(imgsThisFrame().indexOf('bunnyJump') >= 0, '腾空时贴的是跳跃帧', imgsThisFrame().join(','));
+
+/* 贴图不许出画布（左右两侧允许半块地砖） */
+const outSide = stats.images.filter(i => i.x + i.w < -210 || i.x > LG.ui.W + 60 || i.y < 115 || i.y + i.h > LG.ui.H);
+check(outSide.length === 0, '冒险：贴图没有跑出画面 / 压到标题栏', outSide.map(i => i.key + '@' + Math.round(i.x)).join(','));
+
+/* 环境没有 createImage（或全挂）：必须退回手绘，且零报错 */
+const N = boot({ noImages: true });
+const nlg = N.sandbox.LG;
+check(nlg.assets.stats().failed === 13, '没有 createImage 时 13 张全部标记失败（不反复重试）');
+nlg.goto(idxOf('runner')); N.frames(3); N.draw();
+check(N.stats.ops > 0 && N.errors.length === 0, '没图也照常绘制、零报错', N.errors[0]);
+check(N.stats.arcs.some(a => a.r === -1) && N.stats.images.length === 0, '没图时退回手绘小兔（不再贴图）');
+check(N.warnings.length === 1 && /13\/13/.test(N.warnings[0]), '只记一条 warn 说明退回手绘，不当成报错', N.warnings.join(' | '));
+
+/* 沙箱自检：console.error 必须真能被抓到（以前是漏的） */
+const errProbe = N.sandbox.console;
+const errBefore2 = N.errors.length;
+errProbe.error('probe-123');
+check(N.errors.length === errBefore2 + 1, '沙箱自检：console.error 能被抓到', N.errors[N.errors.length - 1]);
+
+/* 单张挂掉：只有那张退回手绘，其余正常 */
+const P = boot({ failImages: ['coin'] });
+const plg = P.sandbox.LG;
+plg.goto(idxOf('adventure')); P.frames(2); P.draw();
+check(plg.assets.has('coin') === false && plg.assets.has('bunnyWalk1'), '金币挂了、小兔还在');
+check(P.stats.arcs.some(a => Math.abs(a.r - 12) < 0.01) && P.stats.images.some(i => /^bunny/.test(i.key || '')),
+  '只有金币退回圆圈，小兔照贴', P.errors[0]);
+
 console.log('\n绘制调用 ' + stats.ops + '，点击 ' + stats.touches + ' 次，' +
   '断言 ' + (pass + fails.length) + ' 条');
 if (fails.length) {
