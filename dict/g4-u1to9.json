@@ -126,7 +126,7 @@
     {
       "name": "make",
       "trans": [
-        "做；制造；交(朋友)"
+        "做；制造；交(朋友)；使变得；使处于"
       ],
       "usphone": "mek",
       "unit": 1,
@@ -412,15 +412,6 @@
       "emoji": "⬆️"
     },
     {
-      "name": "make",
-      "trans": [
-        "使变得；使处于"
-      ],
-      "usphone": "meɪk",
-      "unit": 3,
-      "emoji": "🔨"
-    },
-    {
       "name": "play games",
       "trans": [
         "玩游戏"
@@ -567,7 +558,7 @@
     {
       "name": "say",
       "trans": [
-        "说，讲"
+        "说，讲；标示，指示"
       ],
       "usphone": "se",
       "unit": 4,
@@ -662,15 +653,6 @@
       "usphone": "lek",
       "unit": 5,
       "emoji": "🏞️"
-    },
-    {
-      "name": "say",
-      "trans": [
-        "标示，指示"
-      ],
-      "usphone": "se",
-      "unit": 5,
-      "emoji": "🗨️"
     },
     {
       "name": "No littering.",
