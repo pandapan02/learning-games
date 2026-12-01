@@ -1,0 +1,109 @@
+{
+  "schema": "learn-game/dict@1",
+  "subject": "en",
+  "name": "四年级上册 Unit 8 · 户外活动",
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "source": "湘鲁版 2024 英语四年级上册 · 课本单词表（Unit 1-3 一页，Unit 4-6 页 88，Unit 7-9 页 89）",
+  "words": [
+    {
+      "name": "outdoors",
+      "trans": [
+        "在户外"
+      ],
+      "usphone": "ˌaʊtˈdɔːrz",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "have a picnic",
+      "trans": [
+        "去野餐"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "fly a kite",
+      "trans": [
+        "放风筝"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "hey",
+      "trans": [
+        "嘿，喂"
+      ],
+      "usphone": "heɪ",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "both",
+      "trans": [
+        "两个，两个都"
+      ],
+      "usphone": "boʊθ",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "see a film",
+      "trans": [
+        "看电影"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "really",
+      "trans": [
+        "极其，非常"
+      ],
+      "usphone": "ˈriːəli",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "go to the cinema",
+      "trans": [
+        "（去电影院）看电影"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "go camping",
+      "trans": [
+        "去露营"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "watch TV",
+      "trans": [
+        "看电视"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "ride a bike",
+      "trans": [
+        "骑自行车"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    }
+  ]
+}

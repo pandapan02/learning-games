@@ -1,0 +1,181 @@
+{
+  "schema": "learn-game/dict@1",
+  "subject": "en",
+  "name": "四年级上册 Unit 9 · 恶劣天气与装备",
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "source": "湘鲁版 2024 英语四年级上册 · 课本单词表（Unit 1-3 一页，Unit 4-6 页 88，Unit 7-9 页 89）",
+  "words": [
+    {
+      "name": "heavy",
+      "trans": [
+        "（在数量、程度等方面）超出一般的"
+      ],
+      "usphone": "ˈhevi",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "outside",
+      "trans": [
+        "在户外；在外面"
+      ],
+      "usphone": "ˌaʊtˈsaɪd",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "tip",
+      "trans": [
+        "提示；建议"
+      ],
+      "usphone": "tɪp",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "put on",
+      "trans": [
+        "穿上"
+      ],
+      "usphone": "",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "raincoat",
+      "trans": [
+        "雨衣"
+      ],
+      "usphone": "ˈreɪnkoʊt",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "also",
+      "trans": [
+        "也"
+      ],
+      "usphone": "ˈɔːlsoʊ",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "umbrella",
+      "trans": [
+        "雨伞"
+      ],
+      "usphone": "ʌmˈbrelə",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "dry",
+      "trans": [
+        "干的，干燥的"
+      ],
+      "usphone": "draɪ",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "stand",
+      "trans": [
+        "站立"
+      ],
+      "usphone": "stænd",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "right",
+      "trans": [
+        "正确的"
+      ],
+      "usphone": "raɪt",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "maybe",
+      "trans": [
+        "或许，可能"
+      ],
+      "usphone": "ˈmeɪbi",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "stay",
+      "trans": [
+        "停留；待"
+      ],
+      "usphone": "steɪ",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "indoors",
+      "trans": [
+        "在室内"
+      ],
+      "usphone": "ˌɪnˈdɔːrz",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "bad",
+      "trans": [
+        "恶劣的"
+      ],
+      "usphone": "bæd",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "stay away from",
+      "trans": [
+        "离开，不接近"
+      ],
+      "usphone": "",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "drive",
+      "trans": [
+        "开车"
+      ],
+      "usphone": "draɪv",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "slowly",
+      "trans": [
+        "缓慢地"
+      ],
+      "usphone": "ˈsloʊli",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "typhoon",
+      "trans": [
+        "台风"
+      ],
+      "usphone": "taɪˈfuːn",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "swimming pool",
+      "trans": [
+        "游泳池"
+      ],
+      "usphone": "",
+      "unit": 9,
+      "emoji": ""
+    }
+  ]
+}

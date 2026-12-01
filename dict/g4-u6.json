@@ -1,99 +1,181 @@
 {
- "schema": "learn-game/dict@1",
- "subject": "en",
- "name": "四年级上册 Unit 6 · 交通规则",
- "version": 1,
- "license": "CC-BY-4.0",
- "words": [
-  {
-   "name": "stop",
-   "trans": [
-    "停下"
-   ],
-   "usphone": "stɑp",
-   "unit": 6,
-   "emoji": "🛑"
-  },
-  {
-   "name": "should",
-   "trans": [
-    "应该"
-   ],
-   "usphone": "ʃəd",
-   "unit": 6,
-   "emoji": "🟢"
-  },
-  {
-   "name": "shouldn't",
-   "trans": [
-    "不应该"
-   ],
-   "usphone": "",
-   "unit": 6,
-   "emoji": "🔴"
-  },
-  {
-   "name": "watch out",
-   "trans": [
-    "当心"
-   ],
-   "usphone": "",
-   "unit": 6,
-   "emoji": "⚠️"
-  },
-  {
-   "name": "light",
-   "trans": [
-    "灯"
-   ],
-   "usphone": "laɪt",
-   "unit": 6,
-   "emoji": "💡"
-  },
-  {
-   "name": "phone",
-   "trans": [
-    "手机"
-   ],
-   "usphone": "foʊn",
-   "unit": 6,
-   "emoji": "📱"
-  },
-  {
-   "name": "street",
-   "trans": [
-    "街道"
-   ],
-   "usphone": "strit",
-   "unit": 6,
-   "emoji": "🛣️"
-  },
-  {
-   "name": "safety",
-   "trans": [
-    "安全，平安"
-   ],
-   "usphone": "ˈseɪfti",
-   "unit": 6,
-   "emoji": "🛡️"
-  },
-  {
-   "name": "careful",
-   "trans": [
-    "小心的"
-   ],
-   "usphone": "'kɛrfl",
-   "unit": 6,
-   "emoji": "⚠️"
-  },
-  {
-   "name": "safe",
-   "trans": [
-    "安全的"
-   ],
-   "usphone": "seɪf",
-   "unit": 6,
-   "emoji": "🛡️"
-  }
- ]
+  "schema": "learn-game/dict@1",
+  "subject": "en",
+  "name": "四年级上册 Unit 6 · 交通规则",
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "source": "湘鲁版 2024 英语四年级上册 · 课本单词表（Unit 1-3 一页，Unit 4-6 页 88，Unit 7-9 页 89）",
+  "words": [
+    {
+      "name": "stop",
+      "trans": [
+        "停下"
+      ],
+      "usphone": "stɑp",
+      "unit": 6,
+      "emoji": "🛑"
+    },
+    {
+      "name": "should",
+      "trans": [
+        "应该"
+      ],
+      "usphone": "ʃəd",
+      "unit": 6,
+      "emoji": "🟢"
+    },
+    {
+      "name": "shouldn't",
+      "trans": [
+        "不应该"
+      ],
+      "usphone": "",
+      "unit": 6,
+      "emoji": "🔴"
+    },
+    {
+      "name": "watch out",
+      "trans": [
+        "当心"
+      ],
+      "usphone": "",
+      "unit": 6,
+      "emoji": "⚠️"
+    },
+    {
+      "name": "light",
+      "trans": [
+        "灯"
+      ],
+      "usphone": "laɪt",
+      "unit": 6,
+      "emoji": "💡"
+    },
+    {
+      "name": "phone",
+      "trans": [
+        "手机"
+      ],
+      "usphone": "foʊn",
+      "unit": 6,
+      "emoji": "📱"
+    },
+    {
+      "name": "street",
+      "trans": [
+        "街道"
+      ],
+      "usphone": "strit",
+      "unit": 6,
+      "emoji": "🛣️"
+    },
+    {
+      "name": "safety",
+      "trans": [
+        "安全，平安"
+      ],
+      "usphone": "ˈseɪfti",
+      "unit": 6,
+      "emoji": "🛡️"
+    },
+    {
+      "name": "careful",
+      "trans": [
+        "小心的"
+      ],
+      "usphone": "'kɛrfl",
+      "unit": 6,
+      "emoji": "⚠️"
+    },
+    {
+      "name": "safe",
+      "trans": [
+        "安全的"
+      ],
+      "usphone": "seɪf",
+      "unit": 6,
+      "emoji": "🛡️"
+    },
+    {
+      "name": "traffic light",
+      "trans": [
+        "交通信号灯"
+      ],
+      "usphone": "'træfɪk laɪt",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "seat belt",
+      "trans": [
+        "安全带"
+      ],
+      "usphone": "sit bɛlt",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "throw",
+      "trans": [
+        "扔"
+      ],
+      "usphone": "θro",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "thing",
+      "trans": [
+        "东西，物"
+      ],
+      "usphone": "θɪŋ",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "out",
+      "trans": [
+        "向外；（从……里）出来"
+      ],
+      "usphone": "aʊt",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "window",
+      "trans": [
+        "窗户"
+      ],
+      "usphone": "'wɪndo",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "head",
+      "trans": [
+        "头"
+      ],
+      "usphone": "hɛd",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "fire",
+      "trans": [
+        "火"
+      ],
+      "usphone": "'faɪr",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "follow",
+      "trans": [
+        "遵循"
+      ],
+      "usphone": "'fɑlo",
+      "unit": 6,
+      "emoji": ""
+    }
+  ]
 }

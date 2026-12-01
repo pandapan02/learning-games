@@ -1,189 +1,190 @@
 {
- "schema": "learn-game/dict@1",
- "subject": "en",
- "name": "四年级上册 Unit 5 · 公园与公共标志",
- "version": 1,
- "license": "CC-BY-4.0",
- "words": [
-  {
-   "name": "park",
-   "trans": [
-    "公园"
-   ],
-   "usphone": "pɑrk",
-   "unit": 5,
-   "emoji": "🌳"
-  },
-  {
-   "name": "can",
-   "trans": [
-    "可以，能"
-   ],
-   "usphone": "kæn",
-   "unit": 5,
-   "emoji": "✅"
-  },
-  {
-   "name": "pick",
-   "trans": [
-    "摘"
-   ],
-   "usphone": "pɪk",
-   "unit": 5,
-   "emoji": "🤏"
-  },
-  {
-   "name": "grass",
-   "trans": [
-    "草；草地"
-   ],
-   "usphone": "ɡræs",
-   "unit": 5,
-   "emoji": "🌿"
-  },
-  {
-   "name": "climb",
-   "trans": [
-    "爬"
-   ],
-   "usphone": "klaɪm",
-   "unit": 5,
-   "emoji": "🧗"
-  },
-  {
-   "name": "lake",
-   "trans": [
-    "湖"
-   ],
-   "usphone": "lek",
-   "unit": 5,
-   "emoji": "🏞️"
-  },
-  {
-   "name": "say",
-   "trans": [
-    "标示，指示"
-   ],
-   "usphone": "se",
-   "unit": 5,
-   "emoji": "🗨️"
-  },
-  {
-   "name": "No littering.",
-   "trans": [
-    "请勿乱扔垃圾。"
-   ],
-   "usphone": "",
-   "unit": 5,
-   "emoji": "🚯"
-  },
-  {
-   "name": "river",
-   "trans": [
-    "河"
-   ],
-   "usphone": "'rɪvɚ",
-   "unit": 5,
-   "emoji": "🌊"
-  },
-  {
-   "name": "food",
-   "trans": [
-    "食物"
-   ],
-   "usphone": "fud",
-   "unit": 5,
-   "emoji": "🍱"
-  },
-  {
-   "name": "drink",
-   "trans": [
-    "饮料"
-   ],
-   "usphone": "drɪŋk",
-   "unit": 5,
-   "emoji": "🥤"
-  },
-  {
-   "name": "by",
-   "trans": [
-    "在……旁边"
-   ],
-   "usphone": "baɪ",
-   "unit": 5,
-   "emoji": "↔️"
-  },
-  {
-   "name": "museum",
-   "trans": [
-    "博物馆"
-   ],
-   "usphone": "mjuˈziəm",
-   "unit": 5,
-   "emoji": "🏛️"
-  },
-  {
-   "name": "other",
-   "trans": [
-    "别的，其他的"
-   ],
-   "usphone": "'ʌðɚ",
-   "unit": 5,
-   "emoji": "⋯"
-  },
-  {
-   "name": "sign",
-   "trans": [
-    "指示牌，标志"
-   ],
-   "usphone": "saɪn",
-   "unit": 5,
-   "emoji": "🪧"
-  },
-  {
-   "name": "know",
-   "trans": [
-    "知道"
-   ],
-   "usphone": "no",
-   "unit": 5,
-   "emoji": "💡"
-  },
-  {
-   "name": "may",
-   "trans": [
-    "也许，可能"
-   ],
-   "usphone": "me",
-   "unit": 5,
-   "emoji": "❓"
-  },
-  {
-   "name": "near",
-   "trans": [
-    "靠近；在……附近"
-   ],
-   "usphone": "nɪr",
-   "unit": 5,
-   "emoji": "📍"
-  },
-  {
-   "name": "mean",
-   "trans": [
-    "表示……的意思"
-   ],
-   "usphone": "miːn",
-   "unit": 5,
-   "emoji": "📖"
-  },
-  {
-   "name": "No parking.",
-   "trans": [
-    "禁止停车。"
-   ],
-   "usphone": "",
-   "unit": 5,
-   "emoji": "🚫"
-  }
- ]
+  "schema": "learn-game/dict@1",
+  "subject": "en",
+  "name": "四年级上册 Unit 5 · 公园与公共标志",
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "source": "湘鲁版 2024 英语四年级上册 · 课本单词表（Unit 1-3 一页，Unit 4-6 页 88，Unit 7-9 页 89）",
+  "words": [
+    {
+      "name": "park",
+      "trans": [
+        "公园"
+      ],
+      "usphone": "pɑrk",
+      "unit": 5,
+      "emoji": "🌳"
+    },
+    {
+      "name": "can",
+      "trans": [
+        "可以，能"
+      ],
+      "usphone": "kæn",
+      "unit": 5,
+      "emoji": "✅"
+    },
+    {
+      "name": "pick",
+      "trans": [
+        "摘"
+      ],
+      "usphone": "pɪk",
+      "unit": 5,
+      "emoji": "🤏"
+    },
+    {
+      "name": "grass",
+      "trans": [
+        "草；草地"
+      ],
+      "usphone": "ɡræs",
+      "unit": 5,
+      "emoji": "🌿"
+    },
+    {
+      "name": "climb",
+      "trans": [
+        "爬"
+      ],
+      "usphone": "klaɪm",
+      "unit": 5,
+      "emoji": "🧗"
+    },
+    {
+      "name": "lake",
+      "trans": [
+        "湖"
+      ],
+      "usphone": "lek",
+      "unit": 5,
+      "emoji": "🏞️"
+    },
+    {
+      "name": "No littering.",
+      "trans": [
+        "请勿乱扔垃圾。"
+      ],
+      "usphone": "",
+      "unit": 5,
+      "emoji": "🚯"
+    },
+    {
+      "name": "river",
+      "trans": [
+        "河"
+      ],
+      "usphone": "'rɪvɚ",
+      "unit": 5,
+      "emoji": "🌊"
+    },
+    {
+      "name": "food",
+      "trans": [
+        "食物"
+      ],
+      "usphone": "fud",
+      "unit": 5,
+      "emoji": "🍱"
+    },
+    {
+      "name": "drink",
+      "trans": [
+        "饮料"
+      ],
+      "usphone": "drɪŋk",
+      "unit": 5,
+      "emoji": "🥤"
+    },
+    {
+      "name": "by",
+      "trans": [
+        "在……旁边"
+      ],
+      "usphone": "baɪ",
+      "unit": 5,
+      "emoji": "↔️"
+    },
+    {
+      "name": "museum",
+      "trans": [
+        "博物馆"
+      ],
+      "usphone": "mjuˈziəm",
+      "unit": 5,
+      "emoji": "🏛️"
+    },
+    {
+      "name": "other",
+      "trans": [
+        "别的，其他的"
+      ],
+      "usphone": "'ʌðɚ",
+      "unit": 5,
+      "emoji": "⋯"
+    },
+    {
+      "name": "sign",
+      "trans": [
+        "指示牌，标志"
+      ],
+      "usphone": "saɪn",
+      "unit": 5,
+      "emoji": "🪧"
+    },
+    {
+      "name": "know",
+      "trans": [
+        "知道"
+      ],
+      "usphone": "no",
+      "unit": 5,
+      "emoji": "💡"
+    },
+    {
+      "name": "may",
+      "trans": [
+        "也许，可能"
+      ],
+      "usphone": "me",
+      "unit": 5,
+      "emoji": "❓"
+    },
+    {
+      "name": "near",
+      "trans": [
+        "靠近；在……附近"
+      ],
+      "usphone": "nɪr",
+      "unit": 5,
+      "emoji": "📍"
+    },
+    {
+      "name": "mean",
+      "trans": [
+        "表示……的意思"
+      ],
+      "usphone": "miːn",
+      "unit": 5,
+      "emoji": "📖"
+    },
+    {
+      "name": "No parking.",
+      "trans": [
+        "禁止停车。"
+      ],
+      "usphone": "",
+      "unit": 5,
+      "emoji": "🚫"
+    },
+    {
+      "name": "say",
+      "trans": [
+        "标示，指示"
+      ],
+      "usphone": "seɪ",
+      "unit": 5,
+      "emoji": ""
+    }
+  ]
 }
