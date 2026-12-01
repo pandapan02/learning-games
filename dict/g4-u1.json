@@ -1,0 +1,226 @@
+{
+  "schema": "learn-game/dict@1",
+  "subject": "en",
+  "name": "四年级上册 Unit 1 · 情绪与感受",
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "source": "湘鲁版 2024 英语四年级上册 · 课本单词表（Unit 1-3 一页，Unit 4-6 页 88，Unit 7-9 页 89）",
+  "words": [
+    {
+      "name": "excited",
+      "trans": [
+        "激动的"
+      ],
+      "usphone": "ɪk'saɪtɪd",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "come",
+      "trans": [
+        "来"
+      ],
+      "usphone": "kʌm",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "worried",
+      "trans": [
+        "担忧的"
+      ],
+      "usphone": "wɝrɪd",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "love",
+      "trans": [
+        "爱；乐于；很愿意"
+      ],
+      "usphone": "lʌv",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "wrong",
+      "trans": [
+        "错误的；有毛病；不正常"
+      ],
+      "usphone": "rɔŋ",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "What's wrong?",
+      "trans": [
+        "怎么了？"
+      ],
+      "usphone": "",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "find",
+      "trans": [
+        "找到"
+      ],
+      "usphone": "faɪnd",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "here",
+      "trans": [
+        "在这里"
+      ],
+      "usphone": "hɪr",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "birthday",
+      "trans": [
+        "生日"
+      ],
+      "usphone": "bɝθde",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "card",
+      "trans": [
+        "卡片"
+      ],
+      "usphone": "kɑrd",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "nice",
+      "trans": [
+        "好心的，体贴人的"
+      ],
+      "usphone": "naɪs",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "happy",
+      "trans": [
+        "快乐的；高兴的"
+      ],
+      "usphone": "hæpɪ",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "angry",
+      "trans": [
+        "生气的"
+      ],
+      "usphone": "ˈæŋgrɪ",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "make",
+      "trans": [
+        "做；制造；交(朋友)；使变得；使处于"
+      ],
+      "usphone": "mek",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "homeless",
+      "trans": [
+        "无家可归的"
+      ],
+      "usphone": "homləs",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "dance",
+      "trans": [
+        "跳舞"
+      ],
+      "usphone": "dæns",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "tango",
+      "trans": [
+        "探戈舞"
+      ],
+      "usphone": "ˈtæŋɡoʊ",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "break",
+      "trans": [
+        "(使)破，裂，碎"
+      ],
+      "usphone": "brek",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "cup",
+      "trans": [
+        "杯子"
+      ],
+      "usphone": "kʌp",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "cake",
+      "trans": [
+        "蛋糕"
+      ],
+      "usphone": "kek",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "clean",
+      "trans": [
+        "干净的；把……弄干净；打扫"
+      ],
+      "usphone": "klin",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "fast",
+      "trans": [
+        "快；迅速"
+      ],
+      "usphone": "fæst",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "late",
+      "trans": [
+        "迟到的"
+      ],
+      "usphone": "let",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "party",
+      "trans": [
+        "聚会，派对"
+      ],
+      "usphone": "pɑrti",
+      "unit": 1,
+      "emoji": ""
+    }
+  ]
+}
