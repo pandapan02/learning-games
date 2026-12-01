@@ -18,7 +18,7 @@ if (games.length !== EXPECT) errors.push('玩法数不符: ' + games.length + ' 
 /* 逐玩法：切到 → 绘制 → 在玩法区均匀点几下 → 再绘制 */
 for (let i = 0; i < games.length; i++) {
   const before = stats.ops;
-  tap(318, 70);                 // 点 __nav 切到下一个玩法（按钮中心 264..372 / 52..88）
+  tap(266, 23);                 // 点 __nav 切到下一个玩法（按钮 212..320 / 6..40）
   draw();
   const initOps = stats.ops - before;
   [100, 195, 290].forEach(x => [220, 330, 440, 550, 660, 770].forEach(y => tap(x, y)));

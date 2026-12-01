@@ -15,9 +15,10 @@ const ROOT = fs.existsSync(path.join(PARENT, 'game.js'))
 
 const CJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
 
-function boot() {
+function boot(opts) {
+  opts = opts || {};
   const errors = [];
-  const stats = { ops: 0, touches: 0, draws: 0 };
+  const stats = { ops: 0, touches: 0, draws: 0, texts: [], paints: [], rects: [] };
 
   /* ---------- 源码 ---------- */
   const sources = {};
@@ -28,17 +29,39 @@ function boot() {
   fs.readdirSync(path.join(ROOT, 'js', 'games')).filter(f => f.endsWith('.js')).sort()
     .forEach(f => add('./js/games/' + f, 'js/games/' + f));
 
-  /* ---------- 2D 上下文 ---------- */
-  const stack = [];
+  /* ---------- 2D 上下文（真的模拟 clip 裁切） ---------- */
+  function inter(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+    const r = Math.min(a.x + a.w, b.x + b.w), bt = Math.min(a.y + a.h, b.y + b.h);
+    return { x, y, w: Math.max(0, r - x), h: Math.max(0, bt - y) };
+  }
+  function inside(c, x, y) {
+    if (!c) return true;
+    return x >= c.x - 0.5 && x <= c.x + c.w + 0.5 && y >= c.y - 0.5 && y <= c.y + c.h + 0.5;
+  }
+
+  let clip = null;      // 当前裁剪矩形
+  let pending = null;   // rect() 记下、等 clip() 来取
+  const saveStack = [];
+
   function makeCtx2d() {
     const c = {
       fillStyle: '', strokeStyle: '', lineWidth: 1, font: 'bold 14px x',
       textAlign: '', textBaseline: '', shadowColor: '', shadowBlur: 0,
       globalAlpha: 1, lineCap: '', lineJoin: '', globalCompositeOperation: '',
       setTransform() {}, scale() {}, translate() {}, rotate() {},
-      save() { stack.push(this.font); }, restore() { this.font = stack.pop() || this.font; },
-      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arcTo() {}, arc() {},
-      ellipse() {}, quadraticCurveTo() {}, bezierCurveTo() {}, rect() {}, clip() {},
+      save() { saveStack.push({ clip, font: this.font }); },
+      restore() {
+        const s = saveStack.pop();
+        if (s) { clip = s.clip; this.font = s.font; }
+      },
+      beginPath() { pending = null; },
+      closePath() {}, moveTo() {}, lineTo() {}, arcTo() {}, arc() {},
+      ellipse() {}, quadraticCurveTo() {}, bezierCurveTo() {},
+      rect(x, y, w, h) { pending = { x, y, w, h }; },
+      clip() { clip = pending ? inter(clip, pending) : clip; pending = null; },
       clearRect() {}, strokeRect() {}, drawImage() {}, setLineDash() {},
       measureText(t) {
         const m = /(\d+(?:\.\d+)?)px/.exec(this.font || '');
@@ -51,11 +74,26 @@ function boot() {
       createLinearGradient() { return { addColorStop() {} }; },
       createPattern() { return null; },
       getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
-      fill() { stats.ops++; }, stroke() { stats.ops++; }, fillRect() { stats.ops++; },
-      strokeText() { stats.ops++; }, fillText() { stats.ops++; }
+      fill() { stats.ops++; pending = null; },
+      stroke() { stats.ops++; pending = null; },
+      fillRect(x, y, w, h) {
+        stats.ops++;
+        stats.paints.push(this.fillStyle);
+        if (w > 0 && h > 0 && inside(clip, x + w / 2, y + h / 2)) stats.rects.push({ x, y, w, h });
+      },
+      strokeText() { stats.ops++; },
+      fillText(t, x, y) {
+        stats.ops++;
+        // 被 clip 裁掉的文字不算「画出来了」——下拉列表被裁没就靠这条抓
+        if (inside(clip, x, y)) {
+          stats.texts.push(String(t));
+          stats.paints.push(this.fillStyle);
+        }
+      }
     };
     return c;
   }
+  stats.rects = [];
   const ctx2d = makeCtx2d();
   const listeners = {};
   const canvas = {
@@ -115,7 +153,8 @@ function boot() {
 
   const wx = {
     env: { USER_DATA_PATH: DATA },
-    getSystemInfoSync() { return { pixelRatio: 1, windowWidth: 390, windowHeight: 844 }; },
+    getSystemInfoSync() { return Object.assign({ pixelRatio: 1, windowWidth: 390, windowHeight: 844 }, opts.sys || {}); },
+    getMenuButtonBoundingClientRect: opts.menuButton ? function () { return opts.menuButton; } : undefined,
     createCanvas() { return canvas; },
     onTouchStart(cb) { (listeners.touchstart = listeners.touchstart || []).push(cb); },
     onTouchMove(cb) { (listeners.touchmove = listeners.touchmove || []).push(cb); },
@@ -217,6 +256,9 @@ function boot() {
   }
   function draw() {
     stats.draws++;
+    stats.texts = [];          // 每帧重记，便于断言「这一帧画了哪些字」
+    stats.rects = [];
+    stats.paints = [];
     try { sandbox.__LG_DRAW(); }
     catch (e) { errors.push('绘制异常: ' + e.message); }
   }

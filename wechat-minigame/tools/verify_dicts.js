@@ -35,19 +35,33 @@ ok(LG.dicts.curId() === 'all', '默认词库是全册');
 /* ══ 2. 打开下拉 ══ */
 sec('2. 表头下拉');
 draw();
-ok(H.hitId(130, 70) === '__dd', '表头 (130,70) 命中 __dd 按钮');
+ok(H.hitId(130, 63) === '__dd', '表头「词库 · 全册 147 词」按钮命中 __dd');
 ok(!LG.dd.isOpen(), '初始是收起的');
 
 const opsBefore = stats.ops;
-tap(130, 70);
-ok(LG.dd.isOpen(), '点表头 → 列表展开');
+tap(130, 63);
+ok(LG.dd.isOpen(), '点词库按钮 → 列表展开');
 ok(stats.ops > opsBefore, '展开后有绘制（遮罩 + 面板）');
 ok(H.hitId(10, 500) === '__dd_mask', '面板左边命中半透明遮罩');
 ok(H.hitId(W / 2, 700) === '__dd_mask', '面板下方也还是遮罩');
-ok(P.x + P.w === W - 14, '面板贴右边（右留 14）：x=' + P.x + ' w=' + P.w);
-ok(P.y === 88, '面板从表头下面开始：y=' + P.y);
+ok(P.x === 20 && P.w === 352, '面板与词库按钮同宽同左（x=20 w=352）');
+ok(P.y === 90, '面板紧贴表头下方：y=' + P.y);
 ok(LG.dd.rowH === 44, '每行 44px');
 ok(H.hitId(P.x + 20, P.y + 34 + 22) === '__dd_r0', '第一行命中 __dd_r0');
+
+/* 列表必须真的画出来了（之前 clip 是空实现，被裁掉了也看不出） */
+const rowTexts = stats.texts;
+ok(rowTexts.indexOf('全册') >= 0, '面板里画出了「全册」');
+ok(rowTexts.indexOf('Unit 1') >= 0 && rowTexts.indexOf('Unit 9') >= 0, '9 个 Unit 都画出来了');
+ok(rowTexts.some(t => t.indexOf('导入词库') >= 0), '最后一行「＋ 导入词库…」画出来了');
+ok(rowTexts.indexOf('切换词库') >= 0, '面板标题「切换词库」画出来了');
+
+/* 真机上 onTouchStart 可能重复/错位触发：只要有按压在跟就不重置。
+   没有这个保护的话，抬手会被当成「点遮罩」，面板刚打开就自己关掉。 */
+H.down(200, 110);            // 按在面板标题上
+H.down(10, 600);             // 重复的按下事件（落在遮罩位置）
+H.up();
+ok(LG.dd.isOpen(), '★ 重复的按下事件不会让面板自己关掉');
 
 /* ══ 3. 拖动滚动（先塞 8 本假词库让列表超一屏） ══ */
 sec('3. 拖动滚动');
@@ -159,7 +173,7 @@ ok(!!pt('全部中文没有英文').err, '全中文行 → ' + pt('全部中文�
 /* ══ 9. 粘贴导入走完界面流程 ══ */
 sec('9. 粘贴导入（界面流程）');
 draw();
-tap(130, 70);
+tap(130, 63);
 const impRow = P.y + 34 + LG.dicts.all().length * 44 + 22;
 ok(H.hitId(P.x + 20, impRow) === '__dd_imp', '列表最后一行是「导入词库」');
 tap(P.x + 20, impRow);

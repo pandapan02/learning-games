@@ -1,31 +1,57 @@
-/* Canvas UI 库 · 逻辑像素 390×844 · 绿白主题
-   浏览器与微信小游戏共用；不依赖 DOM。 */
+/* Canvas UI 库 · 设计空间 390×844 · 双主题（白天绿白 / 黑夜深色）
+   浏览器与微信小游戏共用；不依赖 DOM。
+   两个环境差异都在这一层吃掉：
+     1) 安全区：刘海/状态栏 + 右上角胶囊 + 底部横条 → 内容整体缩放到可用区里居中
+     2) 主题：所有颜色在这里过一遍 LG.theme.c()，玩法代码不用管主题 */
 var G = (typeof globalThis !== 'undefined' ? globalThis : this);
 var LG = G.LG || (G.LG = {});
 
 (function (LG) {
-  var W = 390, H = 844, dpr = 1, canvas = null, ctx = null;
-  var buttons = []; // 当前帧可点击区域（重绘时清空重建）
+  var W = 390, H = 844;              // 设计空间，玩法按这个算坐标，永不改变
+  var dpr = 1, canvas = null, ctx = null;
+  var buttons = [];                  // 当前帧可点击区域（重绘时清空重建）
 
-  function init(cv, ratio) {
+  /* 屏幕与变换：屏幕逻辑宽高 / 缩放 / 内容左上角偏移 */
+  var screenW = W, screenH = H, scale = 1, offX = 0, offY = 0;
+
+  function C(color, kind) {
+    return LG.theme ? LG.theme.c(color, kind) : color;
+  }
+
+  /* opt: { screenW, screenH, box:{x,y,w,h} } —— box 是去掉刘海/胶囊/横条后的可用区 */
+  function init(cv, ratio, opt) {
     canvas = cv;
     dpr = ratio || 1;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
+    opt = opt || {};
+    screenW = opt.screenW || W;
+    screenH = opt.screenH || H;
+    canvas.width = Math.round(screenW * dpr);
+    canvas.height = Math.round(screenH * dpr);
     ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
+
+    var b = opt.box || { x: 0, y: 0, w: screenW, h: screenH };
+    scale = Math.min(b.w / W, b.h / H);
+    offX = b.x + (b.w - W * scale) / 2;
+    offY = b.y + (b.h - H * scale) / 2;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.translate(offX, offY);
+    ctx.scale(scale, scale);
   }
 
   function clear(bg) {
     if (!ctx) return;
-    ctx.fillStyle = bg || '#0b0e14';
-    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = C(bg || '#0b0e14', 'fill');
+    ctx.fillRect(0, 0, screenW, screenH);      // 连两侧留白一起刷，看不出边
+    ctx.restore();
     buttons = [];
   }
 
   function text(str, x, y, size, color, align) {
     if (!ctx) return;
-    ctx.fillStyle = color || '#eef3f9';
+    ctx.fillStyle = C(color || '#eef3f9', 'text');
     ctx.font = 'bold ' + size + 'px -apple-system, "PingFang SC", sans-serif';
     ctx.textAlign = align || 'center';
     ctx.textBaseline = 'middle';
@@ -42,8 +68,15 @@ var LG = G.LG || (G.LG = {});
     ctx.arcTo(x, y + h, x, y, r);
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
-    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+    if (fill) { ctx.fillStyle = C(fill, 'fill'); ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = C(stroke, 'line'); ctx.lineWidth = 2; ctx.stroke(); }
+  }
+
+  /* 纯色块（遮罩、底色带用） */
+  function rect(x, y, w, h, fill) {
+    if (!ctx) return;
+    ctx.fillStyle = C(fill, 'fill');
+    ctx.fillRect(x, y, w, h);
   }
 
   /* 按钮：画出来的同时登记命中区，返回 id 给 touch 用 */
@@ -52,13 +85,6 @@ var LG = G.LG || (G.LG = {});
     roundRect(x, y, w, h, 14, opt.bg || '#1d242e', opt.border || null);
     text(label, x + w / 2, y + h / 2, opt.size || 20, opt.color || '#eef3f9');
     buttons.push({ id: id, x: x, y: y, w: w, h: h });
-  }
-
-  /* 纯色块（遮罩用） */
-  function rect(x, y, w, h, fill) {
-    if (!ctx) return;
-    ctx.fillStyle = fill;
-    ctx.fillRect(x, y, w, h);
   }
 
   /* 只登记命中区、不画东西：遮罩层、列表面板这类要用 */
@@ -73,7 +99,7 @@ var LG = G.LG || (G.LG = {});
     return (m && m.width) || 0;
   }
 
-  /* 单行截断：超宽就截断加省略号（词库名太长时用） */
+  /* 单行截断：超宽就截断加省略号 */
   function fit(str, maxW, size) {
     str = String(str);
     if (measure(str, size) <= maxW) return str;
@@ -113,11 +139,13 @@ var LG = G.LG || (G.LG = {});
     ctx.clip();
   }
 
-  /* 触摸命中：从后往前找，后画的盖在前面 */
+  /* 触摸命中：先把屏幕坐标换算回设计坐标，再从后往前找（后画的盖前面） */
   function hit(px, py) {
+    var lx = (px - offX) / scale;
+    var ly = (py - offY) / scale;
     for (var i = buttons.length - 1; i >= 0; i--) {
       var b = buttons[i];
-      if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return b.id;
+      if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) return b.id;
     }
     return null;
   }
@@ -128,6 +156,10 @@ var LG = G.LG || (G.LG = {});
     roundRect: roundRect, button: button, hit: hit,
     rect: rect, zone: zone, measure: measure, fit: fit, wrap: wrap,
     save: save, restore: restore, clipRect: clipRect,
+    color: C,
+    scale: function () { return scale; },
+    offset: function () { return { x: offX, y: offY }; },
+    screen: function () { return { w: screenW, h: screenH }; },
     ctx: function () { return ctx; }
   };
 })(LG);

@@ -13,6 +13,7 @@ LG.register = function (def) {
 require('./js/dict.js');
 require('./js/ui.js');
 require('./js/store.js');
+require('./js/theme.js');
 require('./js/dicts.js');
 require('./js/dictfile.js');
 require('./js/dropdown.js');
@@ -30,22 +31,59 @@ require('./js/games/runner.js');
 require('./js/games/adventure.js');
 
 var ui = LG.ui;
-var DICT = LG.dict;
 var games = LG.games;
 var cur = 0;          // 当前玩法索引
 var inst = null;      // 当前玩法实例
 var toast = '';
 var toastUntil = 0;
 
+/* ── 安全区 ──
+   手机屏幕上要躲三样东西：刘海/状态栏、右上角微信胶囊（「…」和「◎」）、底部横条。
+   取「状态栏高」和「胶囊下沿」里更大的那个当上边距，再把 390×844 的设计稿
+   等比缩放塞进剩余可用区里居中 —— 界面整体缩小一点，但不会被任何东西压住。 */
+function safeBox() {
+  var out = { screenW: ui.W, screenH: ui.H, box: { x: 0, y: 0, w: ui.W, h: ui.H } };
+  var w = (typeof wx !== 'undefined') ? wx : null;
+  if (!w || !w.getSystemInfoSync) return out;
+
+  var info = {};
+  try { info = w.getSystemInfoSync() || {}; } catch (e) {}
+
+  var sw = info.screenWidth || info.windowWidth || ui.W;
+  var sh = info.screenHeight || info.windowHeight || ui.H;
+  var top = info.statusBarHeight || 0;
+
+  /* 胶囊是微信画在最上层的，点不到也盖不住，只能让开 */
+  try {
+    var cap = w.getMenuButtonBoundingClientRect && w.getMenuButtonBoundingClientRect();
+    if (cap && cap.bottom > 0) top = Math.max(top, cap.bottom);
+  } catch (e) {}
+
+  var bottom = 0;
+  try {
+    if (info.safeArea && info.safeArea.bottom > 0) bottom = Math.max(0, sh - info.safeArea.bottom);
+  } catch (e) {}
+
+  top = top + 6;
+  if (top > sh - 320) top = Math.max(0, sh - 320);   // 兜底：别把可用区吃光
+
+  out.screenW = sw;
+  out.screenH = sh;
+  out.box = { x: 0, y: top, w: sw, h: Math.max(320, sh - top - bottom) };
+  return out;
+}
+
 function layout() {
-  if (typeof wx !== 'undefined' && wx.getSystemInfoSync) {
-    var info = wx.getSystemInfoSync();
-    ui.init(wx.createCanvas(), info.pixelRatio || 1);
-    wx.onTouchStart(function (e) { onStart(e.touches[0]); });
-    wx.onTouchMove(function (e) { onMove(e.touches[0]); });
-    wx.onTouchEnd(function () { onEnd(); });
+  var w = (typeof wx !== 'undefined') ? wx : null;
+  if (w && w.getSystemInfoSync) {
+    var info = w.getSystemInfoSync();
+    ui.init(w.createCanvas(), info.pixelRatio || 1, safeBox());
+    w.onTouchStart(function (e) { onStart(e.touches[0]); });
+    if (w.onTouchMove) w.onTouchMove(function (e) { onMove(e.touches[0]); });
+    if (w.onTouchEnd) w.onTouchEnd(function () { onEnd(); });
   } else if (G.__canvas) {
-    ui.init(G.__canvas, G.__dpr || 1);
+    ui.init(G.__canvas, G.__dpr || 1,
+      { screenW: ui.W, screenH: ui.H, box: { x: 0, y: 0, w: ui.W, h: ui.H } });
   }
 }
 
@@ -53,11 +91,16 @@ function layout() {
 function onStart(t) {
   if (!t) return;
   var x = t.clientX, y = t.clientY;
-  if (LG.dd.isOpen()) { LG.dd.start(x, y); return; }
+  if (LG.dd.isOpen()) {
+    /* 重复的按下事件不能重置按压状态，否则抬手会被判成点遮罩 */
+    if (!LG.dd.dragging()) LG.dd.start(x, y);
+    return;
+  }
   if (LG.imp.isOpen()) { LG.imp.tap(x, y); draw(); return; }
 
   var id = ui.hit(x, y);
   if (!id) return;
+  if (id === '__theme') { LG.theme.toggle(); draw(); return; }
   if (id === '__dd') { LG.dd.open(); draw(); return; }
   if (id === '__nav') { switchGame((cur + 1) % games.length); return; }
   if (inst && inst.onTouch) inst.onTouch(id);
@@ -162,27 +205,59 @@ function dictStats() {
   return { seen: seen, due: due, total: ws.length };
 }
 
+/* 主题按钮：深色时显示太阳（点了变白天），亮色时显示月亮（点了变黑夜） */
+function themeButton() {
+  var dark = LG.theme.isDark();
+  ui.roundRect(328, 6, 44, 34, 10, '#222c38');
+  ui.zone('__theme', 328, 6, 44, 34);
+
+  var g = ui.ctx();
+  if (!g) return;
+  var cx = 350, cy = 23;
+  var col = ui.color('#eef3f9', 'text');
+  g.save();
+  g.strokeStyle = col;
+  g.fillStyle = col;
+  if (dark) {
+    g.beginPath(); g.arc(cx, cy, 5.6, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 1.8;
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * 8.4, cy + Math.sin(a) * 8.4);
+      g.lineTo(cx + Math.cos(a) * 11, cy + Math.sin(a) * 11);
+      g.stroke();
+    }
+  } else {
+    g.beginPath(); g.arc(cx, cy, 7.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = ui.color('#222c38', 'fill');
+    g.beginPath(); g.arc(cx + 3.8, cy - 3.4, 6.5, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+
 function draw() {
   if (!ui.ctx()) return;
   ui.clear('#0b0e14');
   var g = games[cur];
 
-  ui.roundRect(0, 0, ui.W, 92, 0, '#1d242e');
-  ui.text('学习游戏盒', 20, 28, 20, '#eef3f9', 'left');
-  ui.button('__nav', g.name + ' ›', 264, 52, 108, 36,
-    { bg: '#222c38', size: 14 });
+  ui.roundRect(0, 0, ui.W, 90, 0, '#1d242e');
+  ui.text('学习游戏盒', 20, 24, 18, '#eef3f9', 'left');
+  ui.button('__nav', '换玩法 ›', 212, 6, 108, 34, { bg: '#222c38', size: 13 });
+  themeButton();
 
-  /* 右上角词库下拉：按钮上就是当前词库名，太长截断加省略号 */
-  ui.roundRect(20, 52, 224, 36, 12, '#222c38');
-  ui.zone('__dd', 20, 52, 224, 36);
-  ui.text(ui.fit(LG.dicts.label(), 176, 13), 32, 70, 13, '#cfd8e3', 'left');
-  ui.text('▾', 230, 70, 13, '#8794a7', 'right');
+  /* 词库选择占满一整行，看到就知道是个下拉，不是切玩法 */
+  ui.roundRect(20, 46, 352, 34, 10, '#222c38');
+  ui.zone('__dd', 20, 46, 352, 34);
+  ui.text(ui.fit('词库 · ' + LG.dicts.label(), 314, 13), 32, 63, 13, '#cfd8e3', 'left');
+  ui.text('▾', 354, 63, 13, '#8794a7', 'right');
 
-  /* 存档进度条：本词库已学/待复习 + 宠物等级 */
+  /* 玩法名 + 本词库进度 */
   try {
     var st = dictStats();
-    ui.text('已学 ' + st.seen + '/' + st.total + ' · 待复习 ' + st.due +
-      ' · 宠物 Lv' + LG.petLevel(), ui.W / 2, 112, 12, '#8794a7');
+    ui.text(ui.fit(g.name + ' · 已学 ' + st.seen + '/' + st.total + ' · 待复习 ' +
+      st.due + ' · 宠物 Lv' + LG.petLevel(), ui.W - 40, 12),
+      ui.W / 2, 108, 12, '#8794a7');
   } catch (e) {}
 
   if (inst && inst.draw) inst.draw();
@@ -192,11 +267,21 @@ function draw() {
     ui.text(ui.fit(toast, ui.W - 80, 15), ui.W / 2, ui.H - 79, 15, '#eef3f9');
   }
 
-  /* 弹层最后画，压在上面 */
-  try { LG.dd.draw(); LG.imp.draw(); } catch (e) {}
+  /* 弹层最后画，压在上面。出错别再静默吞掉——真机上看不见白屏更难查 */
+  try { LG.dd.draw(); } catch (e) { complain('词库列表', e); }
+  try { LG.imp.draw(); } catch (e) { complain('导入面板', e); }
 }
 
-/* 启动：先读私有词库（文件为准），再恢复上次选的词库 */
+function complain(what, e) {
+  try {
+    if (typeof console !== 'undefined' && console.error) {
+      console.error('[学习游戏盒] ' + what + '绘制失败: ' + (e && e.message));
+    }
+  } catch (e2) {}
+}
+
+/* 启动：主题 → 私有词库（文件为准）→ 上次选的词库 */
+try { LG.theme.restore(); } catch (e) {}
 try {
   LG.dicts.setUser(LG.dictfile.loadUser());
   LG.dicts.restore();

@@ -22,6 +22,7 @@ wechat-minigame/
     dict.js            147 词（湘鲁版 2024 四上，由 g4-u1to9.json 自动生成，勿手改）
     ui.js               Canvas UI 库：text / roundRect / button / hit / zone / fit / wrap / clipRect
     store.js            存档：SRS / 错题本 / 成绩码 / 宠物成长（wx Storage，键前缀 lg_）
+    theme.js            双主题：白天绿白 / 黑夜深色，按 text/fill/line 三种语境翻译色值
     dicts.js            词库注册表：全册 + Unit 1..9 切片 + 私有词库
     dictfile.js         私有词库文件层：聊天选 JSON / 校验 / 落盘 / 删除
     dropdown.js         右上角词库下拉（手画：遮罩 + 滑出列表 + 拖动滚动）
@@ -44,7 +45,8 @@ wechat-minigame/
     harness.js         验证沙箱（canvas/wx/Storage/文件系统 mock），三个验证器共用
     verify.js          玩法验证（11 个玩法逐个切、绘制、点击）
     verify_store.js    存档验证（18 项断言）
-    verify_dicts.js    下拉 + 导入验证（75 项断言）
+    verify_dicts.js    下拉 + 导入验证（80 项断言）
+    verify_theme.js    双主题 + 安全区验证（43 项断言）
     build_demo.py      重新内联源码进 demo.html（改完 js 必跑）
   reference/
     web-games/*.js     11 个玩法的网页原版源码（照搬逻辑用）
@@ -53,7 +55,7 @@ wechat-minigame/
 ```
 
 **已完成并验证通过（2026-12-02）**：11 个玩法全部 Canvas 化；存档（SRS/错题本/成绩码/宠物）；深色主题；词库下拉（全册 + Unit 1..9）；词库导入（聊天 JSON + 粘贴文本）。
-Node mock 真跑：11 玩法零报错（3673 次绘制调用 / 209 次点击）、存档 18/18、下拉导入 75/75。
+Node mock 真跑：11 玩法零报错（4197 次绘制调用 / 209 次点击）、存档 18/18、下拉导入 80/80、双主题与安全区 43/43。
 
 ---
 
@@ -76,15 +78,19 @@ ui.clear(bg)                     // 清屏 + 清空命中区
 ui.text(str, x, y, size, color, align)  // align: 'center'(默认)/'left'
 ui.roundRect(x, y, w, h, r, fill, stroke)
 ui.button(id, label, x, y, w, h, {bg, size, color, border})  // 画按钮并登记命中区
-ui.hit(px, py)                   // 返回命中的按钮 id，从后往前找
+ui.hit(px, py)                   // 返回命中的按钮 id，从后往前找（内部会把屏幕坐标换算回设计坐标）
 ui.zone(id, x, y, w, h)          // 只登记命中区、不画东西（遮罩、面板用）
 ui.rect(x, y, w, h, fill)        // 纯色块（遮罩用）
 ui.fit(str, maxW, size)          // 单行截断加省略号
 ui.wrap(str, maxW, size)         // 折行，返回行数组（中文按字断、英文按词断）
 ui.clipRect(x, y, w, h) / ui.save() / ui.restore()   // 列表滚动裁切
+ui.color('#eef3f9', 'text')      // 按当前主题翻译色值；kind = text | fill | line
+ui.scale() / ui.offset() / ui.screen()               // 缩放比、内容左上角偏移、真实屏幕尺寸
 ui.ctx()                         // 原始 ctx，需要画特殊图形时直接用
 ```
 **需要新图元**（网格、进度条、连线、圆、精灵）就扩展 `ui.js`，别在每个玩法里各写一套。
+
+**所有颜色都走 `ui.color()` 或 ui 的绘制方法，别直接 `ctx.fillStyle = '#xxx'`**，否则亮色主题下那一块不会变色（目前只有 adventure 的金币/BOSS 例外，那几种颜色两套主题通用）。
 
 ### 3.4 mount(ctx) 的 ctx 契约
 ```
@@ -98,13 +104,22 @@ ctx.redraw()           // 请求重绘
 
 **注意 `ctx.dict` 现在是「当前词库」的切片**（见第 7 节），换词库会重新 `mount` 一次，玩法不要缓存 `ctx.dict` 到模块级变量。
 
-### 3.5 配色（深色主题，2026-12-02 已改回，与网页版统一）
-用户 2026-12-02 确认改回网页版深色风格。**旧版绿白约定已作废**，勿再按旧色值改回去。
-色值取自 `reference/web-games/*.js` 高频配色：
-- 背景 `#0b0e14`（主）/ `#141a22`（面板）/ `#1d242e` `#222c38`（卡片/按钮）
+### 3.5 配色（双主题，2026-12-02 第二轮）
+
+代码里颜色**一律按深色写**，绘制时由 `js/theme.js` 按当前主题翻译，玩法代码不感知主题。
+
+**坑（踩过两次）**：同一个色值在不同语境下意思不同，必须分开映射。
+`#eef3f9` 在 `ui.text()` 里是「深底上的白字」，亮色主题要变深绿 `#1B3D24`；
+在 `ui.roundRect()` 里是「白卡片底」，亮色主题仍是白 `#FFFFFF`。
+所以 `LG.theme.c(color, kind)` 有 `text / fill / line` 三张表，别合成一张。
+
+深色色值取自 `reference/web-games/*.js` 高频配色：
+- 背景 `#0b0e14` / 面板 `#141a22` / 卡片 `#1d242e` / 按钮 `#222c38`
 - 边框 `#2c3646` / `#3a4a5e`
-- 文字 `#eef3f9`（主）/ `#8794a7`（次）/ `#5c6675`
-- 强调：`#3ddc97`（对）/ `#ffc857`（词/金币）/ `#ff5c6c`（错）/ `#5bb8ff`（选项按钮）/ `#ff8fa0`（怪）
+- 文字 `#eef3f9`（主）/ `#8794a7`（次）/ `#5d6879`（占位）
+- 强调：`#3ddc97`（对）/ `#ffc857`（词/金币）/ `#ff5c6c`（错）/ `#5bb8ff`（选项）/ `#ff8fa0`（怪）
+
+亮色（绿白，网页版原来那套）：背景 `#F1F8E9` / 面板 `#E8F5E9` / 卡片 `#FFFFFF` / 边框 `#C8E6C9` / 主文字 `#1B3D24` / 主题绿 `#2E7D32`。完整对应表见 `js/theme.js`。
 
 ### 3.6 不要引入外部依赖
 不联网、不装 npm 包、不引 Phaser。玩法里所有绘制用 Canvas API 自己画。
@@ -144,15 +159,19 @@ ctx.redraw()           // 请求重绘
 
 ## 5. 验证方法（每次改完都要跑，别攒着）
 
-### Node 验证（必做，三条命令）
+### Node 验证（必做，四条命令）
 ```
 node tools/verify.js 11        # 11 个玩法：逐个切、绘制调用>0、点击不报错
 node tools/verify_store.js     # 存档：SRS 三档、落盘、队列、错题本、成绩码防篡改、宠物
 node tools/verify_dicts.js     # 下拉 + 导入：切片、展开/收起/拖动/选词库、不清 SRS、JSON 校验、落盘、删除
+node tools/verify_theme.js     # 双主题 + 安全区：切换/记忆、映射分语境、无漏色、对比度、iPhone 13 刘海胶囊
 ```
-三个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。
-沙箱逻辑（canvas / wx / Storage / 文件系统 mock）统一在 `tools/harness.js`，**新增 wx API 时只改这一处**。
+四个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。
+沙箱逻辑（canvas / wx / Storage / 文件系统 / **真实的 clip 裁切**）统一在 `tools/harness.js`，**新增 wx API 时只改这一处**。
+`harness.boot({ sys, menuButton })` 可以模拟任意机型的安全区参数，验证器里用的是 iPhone 13 实测值。
 改过 `js/*.js` 后先 `python tools/build_demo.py` 重建 `demo.html` 的内联源码快照（脚本会自动扫描 `js/` 下的所有模块）。
+
+> **教训**：早先验证器的 `ctx.clip()` 是空实现，所以「列表被裁掉」这类问题测不出来。现在 harness 会真的按裁剪区过滤，并把每帧画出的文字记进 `stats.texts`，可以直接断言「这一帧确实画出了哪些字」。
 
 ### 浏览器 mock 验证
 - 双击 `demo.html` 看渲染；或起本地静态服务器后用浏览器真跑。
@@ -213,11 +232,41 @@ node tools/verify_dicts.js     # 下拉 + 导入：切片、展开/收起/拖动
 私有词库**列表索引存 `lg_userdicts`（Storage），正文存文件**；启动时以文件为准，文件丢了就顺手清掉失效索引。
 自己导入的词库在下拉列表里带 `×`，删除前弹 `wx.showModal` 确认——**只删词库，不删 SRS 记录**。
 
-验证：`node tools/verify_dicts.js`（75 项：切片合计 147、面板几何、展开/收起、拖动不误点、换词库不清档、JSON 逐条报错、落盘路径、取消不算错、粘贴解析、界面全流程、删除）。
+验证：`node tools/verify_dicts.js`（80 项：切片合计 147、面板几何、展开/收起、拖动不误点、换词库不清档、JSON 逐条报错、落盘路径、取消不算错、粘贴解析、界面全流程、删除）。
 
 ---
 
-## 8. 已知边界与风险（别踩）
+## 8. 安全区与双主题（2026-12-02 第二轮）
+
+### 8.1 表头布局（现在的样子）
+```
+学习游戏盒            [换玩法 ›] [☀/☾]     ← 第一行：标题 + 玩法 + 主题
+[词库 · 全册 147 词                    ▾]  ← 第二行：整行宽的词库下拉
+拼装 · 已学 0/147 · 待复习 0 · 宠物 Lv1    ← 状态行（玩法名 + 本词库进度）
+```
+改版原因：用户反馈「分不清哪个是切玩法、哪个是换词库」。现在词库那个占满一整行、前面带「词库 · 」前缀，一眼是下拉；玩法按钮改成动词「换玩法 ›」，不再显示当前玩法名（玩法名挪到状态行）。
+
+### 8.2 安全区（刘海 / 胶囊 / 底部横条）
+手机上有三样东西会挡住界面，都要让开：
+1. **刘海 / 状态栏**：`info.statusBarHeight`（iPhone 13 = 47）
+2. **右上角微信胶囊**（「…」和「◎」）：`wx.getMenuButtonBoundingClientRect().bottom`（iPhone 13 = 83）。**胶囊是微信画在最上层的，点不到也盖不住，只能让开**——旧版把「换玩法」按钮放在 `264..372 × 52..88`，正好被胶囊压住，这就是真机上点了没反应的原因。
+3. **底部横条**：`info.safeArea.bottom` 到 `screenHeight` 的距离（iPhone 13 = 34）
+
+`game.js` 的 `safeBox()` 取「状态栏高」和「胶囊下沿」里更大的那个当上边距，然后 `ui.init()` 把 **390×844 的设计稿整体等比缩放**塞进剩余可用区并居中：
+- 设计坐标永远不变（玩法代码一行都不用改），只是屏幕上的映射变了
+- iPhone 13 上缩放约 **85.4%**，内容 332×721 居中，两侧留边用主题背景色刷满，看不出接缝
+- `ui.hit()` 内部先把屏幕坐标换算回设计坐标，所以触摸依然准确
+- 代价：界面整体小一圈。如果以后嫌小，改成「不缩放、只下移」也行，但底部会切掉约 35px
+
+### 8.3 双主题
+- 入口：表头右上角 44×34 的按钮，深色时显示太阳（点了变白天）、亮色时显示月亮（点了变黑夜）。
+- 默认：学生上次选过就用上次的（`lg_theme`）；没选过就**跟随手机深浅色**（`wx.getSystemInfoSync().theme`）。
+- 实现：`js/theme.js` 三张映射表（text / fill / line），`ui.js` 里每个绘图方法都把颜色过一遍。
+- 测过：27 个用色全部有映射（漏一个就报错），两套主题的背景/主文字对比度分别 17.3:1 和 11.1:1。
+
+---
+
+## 9. 已知边界与风险（别踩）
 
 - **测试号**：`wx39ea6759c0a3f05f` 只能开发调试和真机预览，**不能上传/提审/发布**。上线要注册正式小游戏账号（注册时类目选「小游戏」，选定不可改）、做微信认证（个人 30 元/1–2 天，不做就搜不到）、拿正式 AppID 和上传密钥。
 - **AppSecret 保密**：用户截图里出现过 AppSecret，那是密钥，绝不写进任何项目文件、不发任何人。
@@ -225,12 +274,14 @@ node tools/verify_dicts.js     # 下拉 + 导入：切片、展开/收起/拖动
 - **包体积**：去掉 Phaser 后体积更小，主包上限 4 MB，不是问题。
 - **游戏名**：对外只用「学习游戏盒」，不含英文/软件字样，否则触发软著要求。
 - **`wx.showKeyboard` / `wx.chooseMessageFile` 的真机行为只验证到文档层**：Node 与浏览器都是 mock。真机要确认两点——① 键盘弹起时游戏画面会不会被顶上去（小游戏里键盘是覆盖层，通常不顶）；② `chooseMessageFile` 选到的文件 `path` 能不能直接 `readFile`（文档说可以，实测要扫一次码）。
+- **安全区数值来自 iPhone 13 实测，别的机型要重新扫一次**：`safeBox()` 用的是 `statusBarHeight` + `getMenuButtonBoundingClientRect()` + `safeArea`，理论上自适应；但安卓各家的胶囊位置差异大，第一版上线前建议在 1 台安卓机上扫一眼，重点看「换玩法」按钮有没有被胶囊压住。
+- **整体缩放 85% 在 iPhone 13 上会让字小一点**：小屏机（如 SE，375×667）缩放比例会更小。如果学生反馈看不清，把 `safeBox()` 的 `top + 6` 调小，或改成「不缩放只下移」。
 - **Storage 上限**：单 key 1 MB、单小游戏 10 MB。私有词库正文存文件、只把索引放 Storage，就是为了不把 Storage 撑爆。单本词库上限 2000 词（约 80 KB 文件）。
 - **`user_dicts/` 只在当前微信账号下有效**：`wx.env.USER_DATA_PATH` 是沙箱目录，学生换手机/清缓存就没了，不作为长期备份。要长期留存的词库让学生把源 JSON 存在微信收藏里。
 
 ---
 
-## 9. 本地接手操作清单（给用户）
+## 10. 本地接手操作清单（给用户）
 
 1. 解压 `wechat-minigame.zip` 到本地目录，如 `D:\wechat-minigame`。
 2. 用 WorkBuddy 打开这个文件夹，发一句：**"读 HANDOFF.md，先跑三个验证器确认现状，再按我说的改。"**
@@ -239,7 +290,7 @@ node tools/verify_dicts.js     # 下拉 + 导入：切片、展开/收起/拖动
 5. 本地完整路径（当前这台机器）：`C:\Users\panda-pan\WorkBuddy\2026-12-02-00-56-45\wechat-minigame`
    —— 别导入同级的 `wechat-minigame-green-backup`（旧绿白主题备份，已作废）。
 
-## 10. 用户偏好（少返工）
+## 11. 用户偏好（少返工）
 
 - 简体中文，结论先行，回复简短。
 - 别改无关文件；每次只动一个点。

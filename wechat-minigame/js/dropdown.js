@@ -10,7 +10,8 @@ var LG = G.LG || (G.LG = {});
   var ROW = 44;
   var PAD_TOP = 34;        // 面板里标题占的高度
   var PAD_BOT = 8;
-  var P = { x: 0, y: 88, w: 252, h: 0 };
+  /* 面板跟表头的「词库」按钮同宽同左边界，点完就在正下方展开，一眼能对上 */
+  var P = { x: 20, y: 90, w: 352, h: 0 };
 
   var open = false;
   var off = 0;
@@ -23,7 +24,6 @@ var LG = G.LG || (G.LG = {});
     var u = LG.ui;
     list = LG.dicts.all();
     rows = list.length + 1;                       // +1 = 导入词库
-    P.x = u.W - P.w - 14;
     var need = PAD_TOP + rows * ROW + PAD_BOT;
     var maxH = u.H - P.y - 92;                    // 底下留出提示条的位置
     P.h = Math.min(need, maxH);
@@ -136,6 +136,9 @@ var LG = G.LG || (G.LG = {});
 
   LG.dd = {
     isOpen: function () { return open; },
+    /* 真机上 onTouchStart 有可能重复触发；已经有按压在跟就不再重置，
+       否则抬手时会被当成「点遮罩」，面板刚打开就自己关掉。 */
+    dragging: function () { return !!drag; },
     open: openList,
     close: close,
     draw: draw,

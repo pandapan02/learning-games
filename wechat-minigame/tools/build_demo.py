@@ -56,7 +56,7 @@ window.__SOURCES = __PAYLOAD__;
 <script>
 require('./game.js');
 document.getElementById('next').onclick = function () {
-  window.__LG_TOUCH({ clientX: 318, clientY: 70 });   // 注意：game.js 里的 G 是函数内变量，页面层只能用 window.__LG_*
+  window.__LG_TOUCH({ clientX: 266, clientY: 23 });   // 注意：game.js 里的 G 是函数内变量，页面层只能用 window.__LG_*
 };
 </script>
 </body>
