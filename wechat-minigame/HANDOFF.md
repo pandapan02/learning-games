@@ -42,8 +42,9 @@ wechat-minigame/
   mock-wx.js           浏览器 mock：wx API + require + 内存文件系统 + 选文件 + 键盘
   README.md            验证记录
   tools/
-    harness.js         验证沙箱（canvas/wx/Storage/文件系统 mock），三个验证器共用
+    harness.js         验证沙箱（canvas/wx/Storage/文件系统 mock + 真实的 clip + 可控时钟），五个验证器共用
     verify.js          玩法验证（11 个玩法逐个切、绘制、点击）
+    verify_mechanics.js 玩法机制验证（41 项断言：实时玩法自动跑、固定速率、手动挪位、触摸区不重叠）
     verify_store.js    存档验证（18 项断言）
     verify_dicts.js    下拉 + 导入验证（80 项断言）
     verify_theme.js    双主题 + 安全区验证（43 项断言）
@@ -54,8 +55,8 @@ wechat-minigame/
     INTERFACE.md       原版接口契约
 ```
 
-**已完成并验证通过（2026-12-02）**：11 个玩法全部 Canvas 化；存档（SRS/错题本/成绩码/宠物）；深色主题；词库下拉（全册 + Unit 1..9）；词库导入（聊天 JSON + 粘贴文本）。
-Node mock 真跑：11 玩法零报错（4197 次绘制调用 / 209 次点击）、存档 18/18、下拉导入 80/80、双主题与安全区 43/43。
+**已完成并验证通过（2026-12-02）**：11 个玩法全部 Canvas 化；存档（SRS/错题本/成绩码/宠物）；深色主题；词库下拉（全册 + Unit 1..9）；词库导入（聊天 JSON + 粘贴文本）；双主题 + 安全区；实时玩法帧循环（单词蛇自动前进固定速率、单词冒险手动挪位）。
+Node mock 真跑：11 玩法零报错（4197 次绘制调用 / 209 次点击）、存档 18/18、下拉导入 80/80、双主题与安全区 43/43、玩法机制 41/41。
 
 ---
 
@@ -98,11 +99,36 @@ ctx.dict               // 词数组 [{n:单词, t:中文, p:音标, u:单元}, .
 ctx.ui                 // LG.ui
 ctx.onResult(word, ok, score)  // 记分/存档钩子（已接入 js/store.js，见第6节）
 ctx.stage(msg) / ctx.finish(msg)  // 屏幕提示（toast）
-ctx.redraw()           // 请求重绘
+ctx.redraw()           // 请求重绘（一次性；实时循环见 3.7）
 ```
 触摸：`onTouch(id)` 收到的是 `ui.hit()` 返回的按钮 id，自己按前缀判断点了哪个。
+要「按住」的玩法额外返回 `onDown(id)` / `onUp()`，game.js 会转发（冒险的 ← → 就靠它）。
 
 **注意 `ctx.dict` 现在是「当前词库」的切片**（见第 7 节），换词库会重新 `mount` 一次，玩法不要缓存 `ctx.dict` 到模块级变量。
+
+### 3.7 实时玩法必须声明 update（2026-12-02 第三轮，踩过坑）
+
+**网页版靠 Phaser 自动渲染，手绘 Canvas 没有这一层。** 移植时最容易漏的就是「改了坐标但没人重绘」——
+在真机上表现为「点了才走一步」，看着像玩法写成了手动操作，其实是画面根本没刷。
+
+规则：`mount()` 返回值里加 `update()`，返回 `false` 表示这局不用再刷了。
+
+```js
+return {
+  draw: draw,
+  update: function () { if (over) return false; tick(); return !over; },
+  onTouch: onTouch,
+  destroy: function () { over = true; }
+};
+```
+
+- `game.js` 的 `startFrames()` 只对**声明了 update** 的玩法起 60fps 定时器；没声明的（8 个回合制玩法）还是「点了才画」，不空转费电。
+- 切玩法时 `stopFrames()` 先停表再 `destroy()`，不会留下野定时器。
+- **`draw()` 必须是纯函数**：只负责画，不要在里面改状态（粒子推进这类要放进 `update`）。否则一帧帧刷下去，状态会被画面调用次数带偏。
+- 固定速率别用 `setInterval(fn, tick)`：掉帧时会漂。用累加器攒时间（`单词蛇` 的写法），并且**倒计时期间不要攒**，否则一出发就连冲好几格。
+- 现在三个实时玩法：`单词蛇`（自动前进、固定速率、玩家只改道）、`酷跑`（自动跑、到坑边出题）、`单词冒险`（自动走 + 按住 ← → 手动挪位）。
+
+`LG.instance()` 返回当前玩法实例，`LG.goto(i)` 直接切到第 i 个玩法；实时玩法的实例还有只读 `probe()`，真机 Console 里能看状态。
 
 ### 3.5 配色（双主题，2026-12-02 第二轮）
 
@@ -138,13 +164,15 @@ ctx.redraw()           // 请求重绘
 | 4 | 拼写 | spell.js | 123 | 字母拼单词 |
 | 5 | 拼装 | build.js | 153 | 词组拼接（固定词表按当前词库过滤，147 词里命中 8 条） |
 | 6 | 单词猜谜 | hangman.js | 434 | 猜字母，原版 DOM 依赖密度高 |
-| 7 | 单词蛇 | snake.js | 575 | 贪吃蛇 + 单词，`setInterval` 驱动，4 个方向键代替滑动 |
+| 7 | 单词蛇 | snake.js | 575 | 贪吃蛇 + 单词，**自动前进、固定速率**（简单 260 / 正常 200 / 挑战 155 ms 一格），方向键只用来改道，速率靠累加器不靠 setInterval |
 | 8 | 单词对战 | duel.js | 339 | 双人对战逻辑 |
 | 9 | 单词大富翁 | board.js | 412 | 棋盘 + 骰子 |
-| 10 | 单词酷跑 | runner.js | 483 | **原用 Phaser 3** → 自绘重力（`GRAV=1800`）+ 相机偏移 |
-| 11 | 单词冒险 | adventure.js | 1283 | **原用 Phaser 3，全场最大** → 自绘重力 + 金币关/错题怪关/BOSS 三关状态机 |
+| 10 | 单词酷跑 | runner.js | 483 | **原用 Phaser 3** → 自绘重力（`GRAV=1800`）+ 相机偏移，自动跑 |
+| 11 | 单词冒险 | adventure.js | 1283 | **原用 Phaser 3，全场最大** → 自绘重力 + 金币关/错题怪关/BOSS 三关状态机；**手动挪位在这里**（按住 ← 后退 / 按住 → 加速，点「跳」跳过障碍吃金币） |
 
 > 原版 README 曾写"只有 runner 用 Phaser"，实测 **adventure 也用了 Phaser.Class / Phaser.Scene**。两个都已去掉 Phaser，无素材无音频。
+>
+> 第 7 / 10 / 11 三个是实时玩法，必须声明 `update`（见 3.7）。改完跑 `node tools/verify_mechanics.js`。
 
 ### 再移植新玩法的流程（照搬）
 1. 读 `reference/web-games/<玩法>.js`，找出：出题/判定逻辑、计分、状态机、localStorage 存档 key。
@@ -153,25 +181,28 @@ ctx.redraw()           // 请求重绘
 4. 所有 `localStorage` 换成 `wx.setStorageSync / getStorageSync`（见第 6 节）。
 5. 按钮用 `ui.button` 画并登记 id，触摸在 `onTouch(id)` 里处理。
 6. 在 `game.js` 里 `require` 新玩法文件（注意顺序决定玩法切换顺序）。
-7. 跑 `node tools/verify.js <玩法数>` + `python tools/build_demo.py`。
+7. 跑 `node tools/verify.js <玩法数>` + `python tools/build_demo.py`，实时玩法再加 `node tools/verify_mechanics.js`。
 
 ---
 
 ## 5. 验证方法（每次改完都要跑，别攒着）
 
-### Node 验证（必做，四条命令）
+### Node 验证（必做，五条命令）
 ```
 node tools/verify.js 11        # 11 个玩法：逐个切、绘制调用>0、点击不报错
+node tools/verify_mechanics.js # 玩法机制：实时玩法不碰屏幕也会自己动、速率固定、手动挪位、触摸区不重叠
 node tools/verify_store.js     # 存档：SRS 三档、落盘、队列、错题本、成绩码防篡改、宠物
 node tools/verify_dicts.js     # 下拉 + 导入：切片、展开/收起/拖动/选词库、不清 SRS、JSON 校验、落盘、删除
 node tools/verify_theme.js     # 双主题 + 安全区：切换/记忆、映射分语境、无漏色、对比度、iPhone 13 刘海胶囊
 ```
-四个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。
-沙箱逻辑（canvas / wx / Storage / 文件系统 / **真实的 clip 裁切**）统一在 `tools/harness.js`，**新增 wx API 时只改这一处**。
+五个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。
+沙箱逻辑（canvas / wx / Storage / 文件系统 / **真实的 clip 裁切** / **可控时钟**）统一在 `tools/harness.js`，**新增 wx API 时只改这一处**。
 `harness.boot({ sys, menuButton })` 可以模拟任意机型的安全区参数，验证器里用的是 iPhone 13 实测值。
 改过 `js/*.js` 后先 `python tools/build_demo.py` 重建 `demo.html` 的内联源码快照（脚本会自动扫描 `js/` 下的所有模块）。
 
-> **教训**：早先验证器的 `ctx.clip()` 是空实现，所以「列表被裁掉」这类问题测不出来。现在 harness 会真的按裁剪区过滤，并把每帧画出的文字记进 `stats.texts`，可以直接断言「这一帧确实画出了哪些字」。
+> **教训一**：早先验证器的 `ctx.clip()` 是空实现，所以「列表被裁掉」这类问题测不出来。现在 harness 会真的按裁剪区过滤，并把每帧画出的文字记进 `stats.texts`，可以直接断言「这一帧确实画出了哪些字」。
+>
+> **教训二**：用真定时器测实时玩法永远测不准（断言时可能一帧没跑，也可能跑了几十帧说不清）。现在 `setTimeout / setInterval / Date.now` 全接到 `harness` 的假时钟上，用 `pump(ms)` 推时间、`frames(n)` 推帧，是确定的。顺带还抓出一个真 bug：同一毫秒连导两次词库，文件名会撞（见 7.2）。
 
 ### 浏览器 mock 验证
 - 双击 `demo.html` 看渲染；或起本地静态服务器后用浏览器真跑。
@@ -230,6 +261,7 @@ node tools/verify_theme.js     # 双主题 + 安全区：切换/记忆、映射�
 **多行输入框是手画的**（小游戏没有 DOM）：点文本框 → `wx.showKeyboard({multiple:true, defaultValue, maxLength:4000})` → `wx.onKeyboardInput` 把整段值推回来 → 自己 `ui.wrap` 折行画到 Canvas 上（只显示最后 N 行，像终端一样跟着光标走）。
 
 私有词库**列表索引存 `lg_userdicts`（Storage），正文存文件**；启动时以文件为准，文件丢了就顺手清掉失效索引。
+文件名是 `ud<时间戳36进制>.json`；**同一毫秒连导两次会撞名**，所以撞上了自动加 `_1`、`_2` 后缀（假时钟测出来的真 bug，机器快的时候真的会撞）。
 自己导入的词库在下拉列表里带 `×`，删除前弹 `wx.showModal` 确认——**只删词库，不删 SRS 记录**。
 
 验证：`node tools/verify_dicts.js`（80 项：切片合计 147、面板几何、展开/收起、拖动不误点、换词库不清档、JSON 逐条报错、落盘路径、取消不算错、粘贴解析、界面全流程、删除）。
@@ -278,13 +310,16 @@ node tools/verify_theme.js     # 双主题 + 安全区：切换/记忆、映射�
 - **整体缩放 85% 在 iPhone 13 上会让字小一点**：小屏机（如 SE，375×667）缩放比例会更小。如果学生反馈看不清，把 `safeBox()` 的 `top + 6` 调小，或改成「不缩放只下移」。
 - **Storage 上限**：单 key 1 MB、单小游戏 10 MB。私有词库正文存文件、只把索引放 Storage，就是为了不把 Storage 撑爆。单本词库上限 2000 词（约 80 KB 文件）。
 - **`user_dicts/` 只在当前微信账号下有效**：`wx.env.USER_DATA_PATH` 是沙箱目录，学生换手机/清缓存就没了，不作为长期备份。要长期留存的词库让学生把源 JSON 存在微信收藏里。
+- **60fps 帧循环只给三个实时玩法跑**：回合制玩法声明不了 `update` 就没有定时器。但如果以后有人给回合制玩法也加了 `update`，8 个玩法同时空转在老安卓上会烫。加之前想清楚是不是真的需要每帧刷。
+- **`draw()` 里不能改状态**：帧循环一开，`draw()` 每秒被调 60 次，任何「顺手在画的时候改一下数据」都会被放大 60 倍。粒子推进、倒计时递减这类必须放 `update`（单词蛇已经从 `draw` 里搬出来了）。
+- **`LG.instance()` / `LG.goto(i)` / `probe()` 是留下来给自测和真机排查的**：`probe()` 只读，不改状态，线上留着没风险；`goto` 只切玩法，等同点「换玩法」。
 
 ---
 
 ## 10. 本地接手操作清单（给用户）
 
 1. 解压 `wechat-minigame.zip` 到本地目录，如 `D:\wechat-minigame`。
-2. 用 WorkBuddy 打开这个文件夹，发一句：**"读 HANDOFF.md，先跑三个验证器确认现状，再按我说的改。"**
+2. 用 WorkBuddy 打开这个文件夹，发一句：**"读 HANDOFF.md，先跑五个验证器确认现状，再按我说的改。"**
 3. 想先看效果：双击 `demo.html`（下拉、切 Unit、导入都能点）。
 4. 想真机看：微信开发者工具导入 `wechat-minigame/` 目录，点预览扫码。
 5. 本地完整路径（当前这台机器）：`C:\Users\panda-pan\WorkBuddy\2026-12-02-00-56-45\wechat-minigame`

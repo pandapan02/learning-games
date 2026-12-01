@@ -18,7 +18,7 @@ const CJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
 function boot(opts) {
   opts = opts || {};
   const errors = [];
-  const stats = { ops: 0, touches: 0, draws: 0, texts: [], paints: [], rects: [] };
+  const stats = { ops: 0, touches: 0, draws: 0, texts: [], paints: [], rects: [], arcs: [] };
 
   /* ---------- 源码 ---------- */
   const sources = {};
@@ -58,8 +58,10 @@ function boot(opts) {
         if (s) { clip = s.clip; this.font = s.font; }
       },
       beginPath() { pending = null; },
-      closePath() {}, moveTo() {}, lineTo() {}, arcTo() {}, arc() {},
-      ellipse() {}, quadraticCurveTo() {}, bezierCurveTo() {},
+      closePath() {}, moveTo() {}, lineTo() {}, arcTo() {},
+      arc(x, y, r) { stats.arcs.push({ x, y, r }); },
+      ellipse(x, y) { stats.arcs.push({ x, y, r: -1 }); },
+      quadraticCurveTo() {}, bezierCurveTo() {},
       rect(x, y, w, h) { pending = { x, y, w, h }; },
       clip() { clip = pending ? inter(clip, pending) : clip; pending = null; },
       clearRect() {}, strokeRect() {}, drawImage() {}, setLineDash() {},
@@ -179,11 +181,69 @@ function boot(opts) {
     }
   };
 
+  /* ---------- 可控时钟 ----------
+     实时玩法（单词蛇/酷跑/冒险）靠帧循环自己动，用真定时器测就永远测不准：
+     要么断言时一帧都没跑，要么跑了几十帧不知道跑了几帧。
+     所以 set/clearTimeout、setInterval、Date.now 全部接到这个假时钟上，
+     测试里 pump(ms) 手动推进时间，frames(n) 推进 n 帧。 */
+  const RealDate = Date;
+  const DATE_BASE = RealDate.now();
+  let fakeNow = 0;
+  let timerSeq = 1;
+  let timers = [];        // { id, at, every, fn }
+
+  function FakeDate() {
+    if (arguments.length === 0) return new RealDate(DATE_BASE + fakeNow);
+    return new (Function.prototype.bind.apply(RealDate, [null].concat([].slice.call(arguments))))();
+  }
+  FakeDate.now = function () { return DATE_BASE + fakeNow; };
+  FakeDate.parse = RealDate.parse;
+  FakeDate.UTC = RealDate.UTC;
+  FakeDate.prototype = RealDate.prototype;
+
+  function addTimer(fn, ms, repeat) {
+    const id = timerSeq++;
+    const delay = Math.max(0, Number(ms) || 0);
+    timers.push({ id, at: fakeNow + delay, every: repeat ? Math.max(1, delay || 1) : 0, fn });
+    return id;
+  }
+  function delTimer(id) {
+    timers = timers.filter(t => t.id !== id);
+  }
+  function fakeSetTimeout(fn, ms) { return addTimer(fn, ms, false); }
+  function fakeSetInterval(fn, ms) { return addTimer(fn, ms, true); }
+
+  /* 推进 ms 毫秒，按时间先后触发到期的定时器 */
+  function pump(ms) {
+    const end = fakeNow + Math.max(0, Number(ms) || 0);
+    let fired = 0, guard = 0;
+    for (;;) {
+      let next = null;
+      for (let i = 0; i < timers.length; i++) {
+        const t = timers[i];
+        if (t.at > end) continue;
+        if (!next || t.at < next.at || (t.at === next.at && t.id < next.id)) next = t;
+      }
+      if (!next) break;
+      if (guard++ > 50000) { errors.push('定时器疑似死循环，已中断'); break; }
+      fakeNow = Math.max(fakeNow, next.at);
+      if (next.every) next.at = fakeNow + next.every;
+      else timers = timers.filter(t => t !== next);
+      try { next.fn(); } catch (e) { errors.push('定时器异常: ' + e.message); }
+      fired++;
+    }
+    fakeNow = end;
+    return fired;
+  }
+  /* 推进 n 帧（60fps），帧循环就是靠这个跑起来的 */
+  function frames(n) { return pump(Math.round((n || 1) * (1000 / 60))); }
+
   /* ---------- 沙箱 ---------- */
   const sandbox = {
     console: { log() {}, warn() {}, error(m) { errors.push('console.error: ' + m); } },
-    setTimeout, clearTimeout, setInterval, clearInterval,
-    Date, Math, JSON, parseInt, parseFloat, isNaN, isFinite,
+    setTimeout: fakeSetTimeout, clearTimeout: delTimer,
+    setInterval: fakeSetInterval, clearInterval: delTimer,
+    Date: FakeDate, Math, JSON, parseInt, parseFloat, isNaN, isFinite,
     encodeURIComponent, decodeURIComponent, Array, Object, String, Number, Boolean,
     RegExp, Error, Uint8ClampedArray
   };
@@ -216,9 +276,10 @@ function boot(opts) {
     modules[p] = mod;
     const factory = new Function('module', 'exports', 'require', 'globalThis', 'window', 'wx',
       'document', 'localStorage', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval',
-      'requestAnimationFrame', src + '\n//# sourceURL=' + p);
+      'requestAnimationFrame', 'Date', src + '\n//# sourceURL=' + p);
     factory(mod, mod.exports, load, sandbox, sandbox, wx, sandbox.document, sandbox.localStorage,
-      setTimeout, setInterval, clearTimeout, clearInterval, cb => setTimeout(cb, 16));
+      fakeSetTimeout, fakeSetInterval, delTimer, delTimer,
+      cb => fakeSetTimeout(cb, 16), FakeDate);
     return mod.exports;
   }
   sandbox.require = load;
@@ -259,6 +320,7 @@ function boot(opts) {
     stats.texts = [];          // 每帧重记，便于断言「这一帧画了哪些字」
     stats.rects = [];
     stats.paints = [];
+    stats.arcs = [];
     try { sandbox.__LG_DRAW(); }
     catch (e) { errors.push('绘制异常: ' + e.message); }
   }
@@ -276,6 +338,10 @@ function boot(opts) {
     tap, down, move, up, drag, draw,
     pickFile, keyboard, modal,
     kb: kbState, modalLog,
+    /* 假时钟：pump(ms) 推时间，frames(n) 推帧 */
+    pump, frames,
+    clock() { return fakeNow; },
+    pendingTimers() { return timers.length; },
     /* 便捷：当前按钮命中区的 id 列表 */
     hitId(x, y) { return LG.ui ? LG.ui.hit(x, y) : null; }
   };

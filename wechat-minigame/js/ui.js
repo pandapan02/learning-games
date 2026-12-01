@@ -157,6 +157,8 @@ var LG = G.LG || (G.LG = {});
     rect: rect, zone: zone, measure: measure, fit: fit, wrap: wrap,
     save: save, restore: restore, clipRect: clipRect,
     color: C,
+    /* 当前帧的可点击区域（只读副本）：自测用来查重叠、查越界 */
+    regions: function () { return buttons.slice(); },
     scale: function () { return scale; },
     offset: function () { return { x: offX, y: offY }; },
     screen: function () { return { w: screenW, h: screenH }; },

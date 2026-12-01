@@ -2,7 +2,8 @@
    逻辑照搬 reference/web-games/adventure.js 核心：
    第一关吃 12 金币（答题拿金币、答错记错词）→ 第二关错题变怪打倒 →
    第三关 BOSS 四选一血条战；3 颗心，星级按第一关错误数评。
-   自动前进 + 跳跃按钮，碰撞与重力自己算。 */
+   手动控制在这里：按住 ← 后退、按住 → 加速，点「跳」跳过障碍吃金币。
+   不按也自己往前走，但走不快也吃不到金币。 */
 var G = (typeof globalThis !== 'undefined' ? globalThis : this);
 var LG = G.LG || (G.LG = {});
 
@@ -12,7 +13,7 @@ LG.register({
   mount: function (ctx) {
     var ui = ctx.ui;
     var GROUND = 680, GRAV = 1800, JUMP_V = -Math.sqrt(2 * GRAV * 110);
-    var SPEED = 150, W = ui.W, CAM_X = 110;
+    var SPEED = 150, DASH = 300, BACK = 110, W = ui.W, CAM_X = 110;
     var COIN_COUNT = 12, COIN_GAP = 300, COIN_Y = GROUND - 130;
     var FLAG_X = 200 + COIN_COUNT * COIN_GAP + 200;
     var MON_GAP = 320, MON_START = 380;
@@ -27,7 +28,8 @@ LG.register({
     var bossMax = 0, bossHp = 0, bossDead = false, bossActive = false;
     var askedWords = [];
     var cur = null, curKind = '', curOpts = [], curAns = '';
-    var tip = '', over = false, timer = null, invuln = 0;
+    var tip = '', over = false, invuln = 0;
+    var hold = 0;   // 手动移动：-1 按住后退，1 按住加速，0 自己走
 
     function shuffle(a) {
       for (var i = a.length - 1; i > 0; i--) {
@@ -166,7 +168,7 @@ LG.register({
 
     function finish() {
       over = true;
-      if (timer) clearInterval(timer);
+      hold = 0;
       var starTxt = '';
       for (var i = 0; i < 3; i++) starTxt += i < stars ? '★' : '☆';
       ctx.finish(starTxt + ' 冒险：金币 ' + got + '/' + COIN_COUNT +
@@ -180,7 +182,14 @@ LG.register({
       vy += GRAV / 60;
       heroY += vy / 60;
       if (heroY > GROUND) { heroY = GROUND; vy = 0; jumping = false; }
-      heroX += SPEED / 60;
+      /* 手动移动：按住才生效，松开就回到自动前进 */
+      if (hold < 0) {
+        heroX = Math.max(0, heroX - BACK / 60);
+      } else if (hold > 0) {
+        heroX += DASH / 60;
+      } else {
+        heroX += SPEED / 60;
+      }
 
       // 金币碰撞
       if (level === 1) {
@@ -315,7 +324,14 @@ LG.register({
         ui.text('冒险结束', W / 2, 475, 20, '#1d242e');
         ui.text('得分 ' + score, W / 2, 515, 16, '#8794a7');
       }
-      ui.button('jump', '跳', W - 80, 620, 60, 50, { bg: '#1d242e', size: 18 });
+      /* 手动挪位：按住后退 / 按住加速，松开回自动 */
+      if (state === 'walk' && !over) {
+        ui.button('left', '←', W - 218, 600, 62, 50, { bg: hold < 0 ? '#2c3646' : '#222c38', size: 22 });
+        ui.button('right', '→', W - 148, 600, 62, 50, { bg: hold > 0 ? '#2c3646' : '#222c38', size: 22 });
+        ui.button('jump', '跳', W - 78, 600, 62, 50, { bg: '#1d242e', size: 18 });
+        ui.text(hold < 0 ? '后退中' : hold > 0 ? '加速中' : '自己走 · 按住 ← → 挪位',
+          W / 2, 660, 11, '#8794a7');
+      }
     }
 
     function onTouch(id) {
@@ -326,12 +342,34 @@ LG.register({
       if (id.indexOf('q') === 0) answer(parseInt(id.slice(1), 10));
     }
 
+    /* 按住走：按下开始挪，抬手停（game.js 把 onDown/onUp 转发进来） */
+    function onDown(id) {
+      if (state !== 'walk' || over) return;
+      if (id === 'left') hold = -1;
+      else if (id === 'right') hold = 1;
+    }
+    function onUp() { hold = 0; }
+
     buildCoins();
-    timer = setInterval(tick, 1000 / 60);
     return {
       draw: draw,
+      /* 自己往前跑 + 按住时手动挪，由 game.js 的帧循环驱动 */
+      update: function () {
+        if (over) return false;
+        tick();
+        return !over;
+      },
       onTouch: onTouch,
-      destroy: function () { over = true; if (timer) clearInterval(timer); }
+      onDown: onDown,
+      onUp: onUp,
+      /* 只读状态，给自测和真机 Console 排查用 */
+      probe: function () {
+        return {
+          heroX: heroX, heroY: heroY, hold: hold, level: level,
+          state: state, hearts: hearts, got: got, score: score, over: over
+        };
+      },
+      destroy: function () { over = true; hold = 0; }
     };
   }
 });

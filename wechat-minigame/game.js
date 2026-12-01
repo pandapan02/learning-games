@@ -36,6 +36,7 @@ var cur = 0;          // 当前玩法索引
 var inst = null;      // 当前玩法实例
 var toast = '';
 var toastUntil = 0;
+var headTick = 0;
 
 /* ── 安全区 ──
    手机屏幕上要躲三样东西：刘海/状态栏、右上角微信胶囊（「…」和「◎」）、底部横条。
@@ -104,6 +105,7 @@ function onStart(t) {
   if (id === '__dd') { LG.dd.open(); draw(); return; }
   if (id === '__nav') { switchGame((cur + 1) % games.length); return; }
   if (inst && inst.onTouch) inst.onTouch(id);
+  if (inst && inst.onDown) inst.onDown(id);   // 支持「按住」的玩法（冒险挪位）
   draw();
 }
 
@@ -113,6 +115,7 @@ function onMove(t) {
 }
 
 function onEnd() {
+  if (inst && inst.onUp) inst.onUp();         // 抬手 → 停住
   if (!LG.dd.isOpen()) return;
   var a = LG.dd.end();
   if (a) ddAction(a);
@@ -156,6 +159,7 @@ function askDelete(id) {
 }
 
 function switchGame(i) {
+  stopFrames();
   if (inst && inst.destroy) inst.destroy();
   /* 离开玩法时兜底结算（防止没调 finish 就切走） */
   try { LG.roundEnd(''); } catch (e) {}
@@ -164,7 +168,44 @@ function switchGame(i) {
   toast = '';
   if (games[cur].mount) inst = games[cur].mount(makeCtx());
   else inst = null;
+  refreshHead();
   draw();
+  startFrames();
+}
+
+/* ---- 帧循环 ----
+   实时玩法（单词蛇 / 酷跑 / 冒险）自己动，必须有人不停重画；
+   回合制玩法声明不了 update，就还是「点了才画」，一点开销都没有。
+   update 返回 false = 这一局不用再刷了（结束/失败），自动停表。 */
+var frameTimer = null;
+
+function stopFrames() {
+  if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
+}
+
+function startFrames() {
+  stopFrames();
+  if (!inst || !inst.update) return;
+  frameTimer = setInterval(function () {
+    if (!inst || !inst.update) { stopFrames(); return; }
+    var want = true;
+    try { want = inst.update(); } catch (e) { complain('玩法更新', e); }
+    try { draw(); } catch (e) { complain('画面', e); }
+    if (want === false) stopFrames();
+  }, 1000 / 60);
+}
+
+/* 顶部那行「已学 x/y · 待复习 n · 宠物 Lv」要 measureText，
+   60fps 下不能每帧都算，切玩法/换词库/答题后刷新，其余靠计时刷新 */
+var headText = '';
+function refreshHead() {
+  try {
+    var st = dictStats();
+    headText = ui.fit(games[cur].name + ' · 已学 ' + st.seen + '/' + st.total +
+      ' · 待复习 ' + st.due + ' · 宠物 Lv' + LG.petLevel(), ui.W - 40, 12);
+  } catch (e) {
+    headText = games[cur] ? games[cur].name : '';
+  }
 }
 
 function makeCtx() {
@@ -239,7 +280,6 @@ function themeButton() {
 function draw() {
   if (!ui.ctx()) return;
   ui.clear('#0b0e14');
-  var g = games[cur];
 
   ui.roundRect(0, 0, ui.W, 90, 0, '#1d242e');
   ui.text('学习游戏盒', 20, 24, 18, '#eef3f9', 'left');
@@ -253,12 +293,8 @@ function draw() {
   ui.text('▾', 354, 63, 13, '#8794a7', 'right');
 
   /* 玩法名 + 本词库进度 */
-  try {
-    var st = dictStats();
-    ui.text(ui.fit(g.name + ' · 已学 ' + st.seen + '/' + st.total + ' · 待复习 ' +
-      st.due + ' · 宠物 Lv' + LG.petLevel(), ui.W - 40, 12),
-      ui.W / 2, 108, 12, '#8794a7');
-  } catch (e) {}
+  if (headTick++ % 15 === 0) refreshHead();
+  ui.text(headText, ui.W / 2, 108, 12, '#8794a7');
 
   if (inst && inst.draw) inst.draw();
 
@@ -304,6 +340,9 @@ LG.imp.onDone = function (dict, extra) {
 
 /* 浏览器演示层用；真机无副作用 */
 LG.redraw = draw;
+/* 当前玩法实例：自测要读状态，真机 Console 里排查也方便 */
+LG.instance = function () { return inst; };
+LG.goto = function (i) { switchGame(i); };
 G.__LG_START = function () { layout(); switchGame(0); };
 G.__LG_TOUCH = function (t) { onStart(t); onEnd(); };   // 一次完整点击
 G.__LG_DOWN = onStart;

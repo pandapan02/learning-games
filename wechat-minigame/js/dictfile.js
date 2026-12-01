@@ -126,8 +126,18 @@ var LG = G.LG || (G.LG = {});
     var fs = getFs();
     if (!fs) return { err: '当前环境不支持文件存储（没有 FileSystemManager）' };
     if (!ensureDir()) return { err: '建不了 user_dicts 目录' };
+    /* 文件名用时间戳 id，只求唯一。同一毫秒里连导两次会撞名，
+       所以撞上了就加序号，别互相覆盖（机器快的时候真的会撞） */
     var id = 'ud' + Date.now().toString(36);
     var file = baseDir() + '/' + id + '.json';
+    var dup = 1;
+    while (fs.accessSync) {
+      var used = false;
+      try { fs.accessSync(file); used = true; } catch (e) { used = false; }
+      if (!used) break;
+      id = 'ud' + Date.now().toString(36) + '_' + (dup++);
+      file = baseDir() + '/' + id + '.json';
+    }
     /* 名字只用来显示，不参与路径（路径是时间戳 id），别乱替换字符 */
     var clean = String(name || '').replace(/[\r\n\t]/g, ' ').trim().slice(0, 24) || ('我的词库 ' + words.length + ' 词');
     var body = JSON.stringify({ name: clean, words: words });

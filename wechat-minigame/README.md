@@ -39,7 +39,7 @@ wechat-minigame/
     dictimport.js      导入面板（菜单页 + 多行粘贴页，wx.showKeyboard）
   demo.html            浏览器演示页（内联源码 + mock wx）
   mock-wx.js           浏览器 mock：wx API + require + 内存文件系统 + 选文件 + 键盘
-tools/                 验证工具（harness.js / verify.js / verify_store.js / verify_dicts.js / build_demo.py）
+tools/                 验证工具（harness.js / verify.js / verify_mechanics.js / verify_store.js / verify_dicts.js / verify_theme.js / build_demo.py）
 ```
 
 ## 已验证（2026-12-02，Node mock 真跑）
@@ -50,19 +50,33 @@ tools/                 验证工具（harness.js / verify.js / verify_store.js /
 | 玩法注册 | 11 个全部 |
 | 每玩法绘制 | 全部 >0（初始绘制 56~129 调用） |
 | 触摸响应 | 209 次模拟触摸无异常 |
+| 玩法机制 | 41/41 断言通过（实时玩法不碰屏幕也自己动、速率固定、手动挪位、触摸区不重叠） |
 | 下拉 + 导入 | 80/80 断言通过 |
 | 双主题 + 安全区 | 43/43 断言通过 |
 | 存档 | 18/18 断言通过 |
 | 报错 | 0 |
 
-复验四条命令：
+复验五条命令：
 ```
 node tools/verify.js 11
+node tools/verify_mechanics.js
 node tools/verify_store.js
 node tools/verify_dicts.js
 node tools/verify_theme.js
 ```
-三个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。沙箱在 `tools/harness.js`（新增 wx API 只改这一处）。改过 `js/*.js` 后先 `python tools/build_demo.py` 重建 demo.html 的内联源码快照。
+五个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。沙箱在 `tools/harness.js`（新增 wx API 只改这一处），内含真实的 clip 裁切和**可控时钟**（`pump(ms)` / `frames(n)`，实时玩法才能确定性地测）。改过 `js/*.js` 后先 `python tools/build_demo.py` 重建 demo.html 的内联源码快照。
+
+## 玩法机制：自动跑 vs 手动操作（2026-12-02 第三轮）
+
+网页版靠 Phaser 自动渲染，换成手绘 Canvas 之后没人负责重画——`tick` 改了坐标却没请求重绘，真机上就表现为「点一下才走一步」，看着像玩法写成了手动操作。现在 `game.js` 加了帧循环：**只有声明了 `update` 的玩法才跑 60fps**，其余回合制玩法一点开销不加。
+
+| 玩法 | 驱动方式 |
+|---|---|
+| 单词蛇 | 全自动 + 固定速率（简单 260 / 正常 200 / 挑战 155 ms 一格），方向键只用来改道；出发前 0.7s 倒计时，速率写画面上 |
+| 单词酷跑 | 全自动往前跑，到坑边停下出题 |
+| 单词冒险 | 自动往前走 + **手动挪位**（按住 ← 后退、按住 → 加速、点「跳」跳过障碍吃金币） |
+
+固定速率用累加器攒时间，不用 `setInterval`（掉帧会漂）；倒计时期间不攒，否则一出发就连冲好几格。`draw()` 现在必须是纯函数——一帧帧刷下去，任何「画的时候顺手改一下状态」都会被放大 60 倍。
 
 ## 词库下拉 + 导入（2026-12-02 已接入）
 

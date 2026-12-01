@@ -2,7 +2,8 @@
    逻辑照搬 reference/web-games/snake.js 核心：
    16×16 网格、蛇按顺序吃字母、吃对变长、吃错缩短、全联通穿墙、
    三档难度（简单有提示不会死 / 正常会饿死 / 挑战3条命）、粒子效果。
-   滑动屏幕改成四个方向按钮；setInterval 做游戏循环，destroy 清理。 */
+   蛇自己按固定速率前进（LEVELS[i].tick 毫秒一格），学生只负责改道；
+   速率靠累加器走，跟屏幕刷新率无关，掉帧也不会变快变慢。 */
 var G = (typeof globalThis !== 'undefined' ? globalThis : this);
 var LG = G.LG || (G.LG = {});
 
@@ -20,7 +21,8 @@ LG.register({
     var stage = -1, inStage = 0, livesLeft = 0;
     var snake = [], dir = { x: 1, y: 0 }, queue = [];
     var word = null, need = 0, blocks = [], score = 0, right = 0, wrong = 0, done = 0;
-    var pool = [], pi = 0, over = false, timer = null, fx = [], tip = '';
+    var pool = [], pi = 0, over = false, fx = [], tip = '';
+    var acc = 0, prep = 0, steps = 0;   // acc：固定速率累加器；prep：出发倒计时；steps：走了几格
     var GRID = 320, CELL = GRID / N, OX = (ui.W - GRID) / 2, OY = 250;
 
     function shuffle(a) {
@@ -79,6 +81,7 @@ LG.register({
     function step() {
       if (over || stage < 0 || !word) return;
       if (queue.length) dir = queue.shift();
+      steps++;
       var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
       head.x = (head.x + N) % N;
       head.y = (head.y + N) % N;
@@ -126,7 +129,6 @@ LG.register({
     function die(reason) {
       if (over) return;
       over = true;
-      if (timer) clearInterval(timer);
       ctx.onResult(word ? word.n : '?', false, 0);
       ctx.finish(reason + '，得分 ' + score + '，拼成 ' + done + ' 词');
       tip = reason;
@@ -135,9 +137,26 @@ LG.register({
     function finish() {
       if (over) return;
       over = true;
-      if (timer) clearInterval(timer);
       ctx.finish('通关，得分 ' + score + '，拼成 ' + done + ' 词');
       tip = '通关！';
+    }
+
+    /* 每帧调一次（由 game.js 的帧循环驱动）。
+       不管掉不掉帧，蛇都是每 S().tick 毫秒挪一格：累加器按固定步长攒，
+       攒够一格走一格。返回 false 让框架停表。 */
+    function update() {
+      if (stage < 0) return true;          // 选难度界面，轻量重绘，保持循环醒着
+      stepFx();
+      if (over) return false;
+      /* 倒计时期间不许攒时间，否则一出发就连冲两三格 */
+      if (prep > 0) { prep -= 1000 / 60; acc = 0; return true; }
+      acc += 1000 / 60;
+      var guard = 0;
+      while (acc >= S().tick && !over && guard++ < 4) {
+        acc -= S().tick;
+        step();
+      }
+      return !over;
     }
 
     function turn(dx, dy) {
@@ -150,7 +169,8 @@ LG.register({
 
     function draw() {
       if (stage < 0) {
-        ui.text('单词蛇 · 选难度', ui.W / 2, 220, 24, '#1d242e');
+        ui.text('单词蛇 · 选难度', ui.W / 2, 200, 24, '#1d242e');
+        ui.text('蛇自己走，你只负责改道', ui.W / 2, 240, 13, '#8794a7');
         LEVELS.forEach(function (l, i) {
           ui.button('v' + i, l.name + ' · ' + l.sub, 30, 290 + i * 110, 330, 88, {
             bg: i === 0 ? '#1d242e' : i === 1 ? '#222c38' : '#8794a7', size: 15
@@ -213,14 +233,18 @@ LG.register({
           g.globalAlpha = 1;
         });
       }
-      stepFx();
 
-      ui.button('up', '↑', ui.W / 2 - 33, 610, 66, 54, { bg: '#1d242e', size: 22 });
-      ui.button('lf', '←', ui.W / 2 - 107, 674, 66, 54, { bg: '#222c38', size: 22 });
-      ui.button('dn', '↓', ui.W / 2 - 33, 674, 66, 54, { bg: '#222c38', size: 22 });
-      ui.button('rt', '→', ui.W / 2 + 41, 674, 66, 54, { bg: '#222c38', size: 22 });
-      if (tip) ui.text(tip, ui.W / 2, 760, 15, '#ffc857');
-      else ui.text('方向键控制', ui.W / 2, 760, 12, '#8794a7');
+      /* 蛇自己走，方向键只是「改道」，所以画小一点、放低一点 */
+      ui.text('自动前进 · 每 ' + S().tick + 'ms 一格', ui.W / 2, 596, 12, '#8794a7');
+      ui.button('lf', '←', 52, 622, 64, 52, { bg: '#222c38', size: 22 });
+      ui.button('up', '↑', 126, 622, 64, 52, { bg: '#222c38', size: 22 });
+      ui.button('dn', '↓', 200, 622, 64, 52, { bg: '#222c38', size: 22 });
+      ui.button('rt', '→', 274, 622, 64, 52, { bg: '#222c38', size: 22 });
+
+      if (prep > 0) ui.text('准备…', ui.W / 2, 710, 16, '#ffc857');
+      else if (tip) ui.text(tip, ui.W / 2, 710, 15, '#ffc857');
+      else if (queue.length) ui.text('已排队改道', ui.W / 2, 710, 12, '#8794a7');
+      else ui.text('点方向键改道，不点就直着走', ui.W / 2, 710, 12, '#8794a7');
     }
 
     function onTouch(id) {
@@ -232,8 +256,7 @@ LG.register({
           dir = { x: 1, y: 0 }; queue = [];
           pool = shuffle(ctx.dict.slice()).slice(0, 18); pi = 0;
           nextWord();
-          if (timer) clearInterval(timer);
-          timer = setInterval(step, S().tick);
+          acc = 0; prep = 700;         // 先停 0.7 秒，让学生看清蛇是自己出发的
         }
         return;
       }
@@ -246,8 +269,17 @@ LG.register({
 
     return {
       draw: draw,
+      update: update,
       onTouch: onTouch,
-      destroy: function () { over = true; if (timer) clearInterval(timer); }
+      /* 只读状态，给自测和真机 Console 排查用 */
+      probe: function () {
+        return {
+          stage: stage, hx: snake[0] ? snake[0].x : -1, hy: snake[0] ? snake[0].y : -1,
+          dir: dir, steps: steps, tick: stage >= 0 ? S().tick : 0,
+          prep: prep, over: over, len: snake.length
+        };
+      },
+      destroy: function () { over = true; }
     };
   }
 });

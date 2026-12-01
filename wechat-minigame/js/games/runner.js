@@ -19,7 +19,7 @@ LG.register({
     var pits = [], heroY = GROUND, vy = 0, worldX = 0;
     var lives = LIVES, score = 0, streak = 0;
     var curWord = null, hole = 0, blank = '', opts = [], tip = '', over = false;
-    var timer = null, frame = 0;
+    var frame = 0;
 
     function shuffle(a) {
       for (var i = a.length - 1; i > 0; i--) {
@@ -127,7 +127,6 @@ LG.register({
       tip = '掉下去了！剩 ' + lives + ' 条命';
       if (lives <= 0) {
         over = true;
-        if (timer) clearInterval(timer);
         ctx.finish('酷跑得分 ' + score);
         return;
       }
@@ -211,11 +210,20 @@ LG.register({
 
     buildPits();
     ask();
-    timer = setInterval(tick, 1000 / 60);
     return {
       draw: draw,
+      /* 自己往前跑：每帧推一次，由 game.js 的帧循环驱动 */
+      update: function () {
+        if (over) return false;
+        tick();
+        return !over;
+      },
       onTouch: onTouch,
-      destroy: function () { over = true; if (timer) clearInterval(timer); }
+      /* 只读状态，给自测和真机 Console 排查用 */
+      probe: function () {
+        return { worldX: worldX, heroY: heroY, state: state, lives: lives, score: score, over: over };
+      },
+      destroy: function () { over = true; }
     };
   }
 });
