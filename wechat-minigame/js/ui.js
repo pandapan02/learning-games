@@ -161,6 +161,8 @@ var LG = G.LG || (G.LG = {});
     regions: function () { return buttons.slice(); },
     scale: function () { return scale; },
     offset: function () { return { x: offX, y: offY }; },
+    /* 屏幕坐标 → 设计坐标（跟 hit() 用同一套换算） */
+    local: function (x, y) { return { x: (x - offX) / scale, y: (y - offY) / scale }; },
     screen: function () { return { w: screenW, h: screenH }; },
     ctx: function () { return ctx; }
   };

@@ -90,6 +90,21 @@ function layout() {
 }
 
 /* 触点分三种事件：列表要能拖动滚动，所以按下不当场算点击 */
+
+/* 点到了某个区域之后的动作（按钮 / 顶栏 / 转给玩法） */
+function fire(id) {
+  if (!id) return;
+  if (id === '__theme') { LG.theme.toggle(); draw(); return; }
+  if (id === '__dd') { LG.dd.open(); draw(); return; }
+  if (id === '__nav') { switchGame((cur + 1) % games.length); return; }
+  if (inst && inst.onTouch) inst.onTouch(id);
+  if (inst && inst.onDown) inst.onDown(id);   // 支持「按住」的玩法（冒险挪位）
+  draw();
+}
+
+/* 滑屏玩法（声明了 onSwipeStart / onSwipeMove）的一次触摸 */
+var drag = null;
+
 function onStart(t) {
   if (!t) return;
   var x = t.clientX, y = t.clientY;
@@ -100,22 +115,31 @@ function onStart(t) {
   }
   if (LG.imp.isOpen()) { LG.imp.tap(x, y); draw(); return; }
 
-  var id = ui.hit(x, y);
-  if (!id) return;
-  if (id === '__theme') { LG.theme.toggle(); draw(); return; }
-  if (id === '__dd') { LG.dd.open(); draw(); return; }
-  if (id === '__nav') { switchGame((cur + 1) % games.length); return; }
-  if (inst && inst.onTouch) inst.onTouch(id);
-  if (inst && inst.onDown) inst.onDown(id);   // 支持「按住」的玩法（冒险挪位）
-  draw();
+  /* 滑屏优先：按下先不当点击，抬手时没滑才算点（备用按钮才用得上） */
+  if (inst && inst.onSwipeStart) {
+    var p = ui.local(x, y);
+    drag = { id: ui.hit(x, y), moved: false };
+    inst.onSwipeStart(p.x, p.y);
+    return;
+  }
+  fire(ui.hit(x, y));
 }
 
 function onMove(t) {
   if (!t) return;
   if (LG.dd.isOpen() && LG.dd.move(t.clientX, t.clientY)) draw();
+  if (drag && inst && inst.onSwipeMove) {
+    var p = ui.local(t.clientX, t.clientY);
+    if (inst.onSwipeMove(p.x, p.y)) drag.moved = true;   // 一旦识别成滑动，这轮触摸不再当点击
+  }
 }
 
 function onEnd() {
+  if (drag) {
+    var d = drag; drag = null;
+    if (d.moved) { draw(); return; }
+    fire(d.id);                 // 没滑：按按下的位置当点击
+  }
   if (inst && inst.onUp) inst.onUp();         // 抬手 → 停住
   if (!LG.dd.isOpen()) return;
   var a = LG.dd.end();

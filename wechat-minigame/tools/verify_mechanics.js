@@ -10,7 +10,7 @@
 const { boot } = require('./harness.js');
 
 const H = boot();
-const { LG, errors, stats, tap, down, up, draw, frames, pump } = H;
+const { LG, errors, warnings, stats, tap, down, move, up, draw, frames, pump } = H;
 
 /* 固定随机种子：方块位置可复现，速率断言才不会今天过明天挂 */
 let seed = 20261202;
@@ -128,15 +128,66 @@ draw();
 const eNow = eyeMid(stats.arcs);
 check(!!eNow, '蛇头画出来了（用两只眼睛的中点定位）');
 
-/* 方向键挪了位置，得确认真能改道（不是摆设） */
+/* 滑屏转向 = 主操作（跟网页原版一致） */
 sp = LG.instance().probe();
-const dirBefore = sp.dir.x + ',' + sp.dir.y;
-tap(158, 648);            // ↑ 按钮 (126,622,64,52) 的中心
+check(typeof LG.instance().onSwipeStart === 'function' && typeof LG.instance().onSwipeMove === 'function',
+  '单词蛇声明了滑屏回调（onSwipeStart / onSwipeMove）');
+
+function swipeSeg(x1, y1, x2, y2, steps) {        // 不抬手的一段滑动
+  steps = steps || 4;
+  for (let i = 1; i <= steps; i++) move(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps);
+}
+const sw0 = sp.swipes;
+down(195, 400);            // 按在棋盘中间（不在按钮上）
+swipeSeg(195, 400, 195, 360);   // 向上 40px
+sp = LG.instance().probe();
+check(sp.swipes === sw0 + 1 && sp.queued === 1, '往上滑 40px 立刻排队一次改道', 'swipes+' + (sp.swipes - sw0) + ' queued=' + sp.queued);
 frames(20);
 sp = LG.instance().probe();
-check(sp.dir.x === 0 && sp.dir.y === -1, '点一下 ↑ 就改道向上',
-  dirBefore + ' → ' + sp.dir.x + ',' + sp.dir.y);
-check(sp.hy !== undefined && sp.over === false, '改道后没死、没卡住');
+check(sp.dir.x === 0 && sp.dir.y === -1, '蛇真的转向上');
+
+swipeSeg(195, 360, 235, 360);   // 不抬手，接着往右 40px
+sp = LG.instance().probe();
+check(sp.swipes === sw0 + 2 && sp.queued === 1, '不抬手连着滑第二次也认（起点已重置）', 'swipes+' + (sp.swipes - sw0));
+frames(20);
+sp = LG.instance().probe();
+check(sp.dir.x === 1 && sp.dir.y === 0, '蛇接着转向右');
+up();
+check(LG.instance().probe().over === false, '滑动结束抬手，不触发任何点击');
+
+/* 斜着滑：哪一轴位移大算哪一轴 */
+swipeSeg(235, 360, 275, 375, 3); up();      // dx=40 dy=15 → 横向（已经朝右，turn 会忽略同向）
+sp = LG.instance().probe();
+const sw1 = sp.swipes;
+down(300, 400); swipeSeg(300, 400, 315, 440, 3); up();     // dx=15 dy=40 → 纵向向下
+sp = LG.instance().probe();
+check(sp.swipes === sw1 + 1 && sp.queued === 1, '斜着滑按位移大的轴算（这次算向下）', 'queued=' + sp.queued);
+
+/* 小抖动不算滑动 */
+const sw2 = sp.swipes;
+down(195, 400); swipeSeg(195, 400, 195, 390, 2); up();
+check(LG.instance().probe().swipes === sw2, '只动 10px 不算滑动');
+
+/* 从备用键上起手滑：按滑动算，不触发那个键 */
+frames(20);
+sp = LG.instance().probe();
+const sw3 = sp.swipes, q3 = sp.queued;
+down(158, 648);            // 按在 ↑ 备用键上
+swipeSeg(158, 648, 118, 648, 2);   // 往左滑 40px（只跨过一次 24px 门槛）
+sp = LG.instance().probe();
+check(sp.swipes === sw3 + 1 && sp.queued === q3 + 1, '从按钮上起手滑动 → 当滑动，不当点按钮');
+up();
+frames(20);
+sp = LG.instance().probe();
+check(sp.dir.x === -1 && sp.dir.y === 0, '结果是真的向左（不是向上）');
+
+/* 备用键仍然是备用的点法：按住不动、抬手才算点 */
+down(158, 648); move(158, 644); up();    // 抖 4px 后抬手
+sp = LG.instance().probe();
+check(sp.queued === 1, '备用键没滑动就抬手 → 仍然算点击', 'queued=' + sp.queued);
+frames(20);
+sp = LG.instance().probe();
+check(sp.dir.x === 0 && sp.dir.y === -1, '备用键把蛇转向上');
 
 /* 换最快档：速率必须跟着难度变，证明是「固定速率」不是碰巧 */
 goTo('snake');

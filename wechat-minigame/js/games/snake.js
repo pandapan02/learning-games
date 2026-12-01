@@ -2,7 +2,8 @@
    逻辑照搬 reference/web-games/snake.js 核心：
    16×16 网格、蛇按顺序吃字母、吃对变长、吃错缩短、全联通穿墙、
    三档难度（简单有提示不会死 / 正常会饿死 / 挑战3条命）、粒子效果。
-   蛇自己按固定速率前进（LEVELS[i].tick 毫秒一格），学生只负责改道；
+   蛇自己按固定速率前进（LEVELS[i].tick 毫秒一格），学生滑动屏幕改道（跟网页原版一致）；
+   方向键只留作备用（桌面端 / 触摸不灵时用）。
    速率靠累加器走，跟屏幕刷新率无关，掉帧也不会变快变慢。 */
 var G = (typeof globalThis !== 'undefined' ? globalThis : this);
 var LG = G.LG || (G.LG = {});
@@ -167,6 +168,25 @@ LG.register({
       if (queue.length < 3) queue.push({ x: dx, y: dy });
     }
 
+    /* 滑屏转向（跟网页原版一致，是主操作；方向键只是备用）
+       按下记起点；位移一过 24px 立刻判方向并改道，然后把起点挪到当前位置，
+       这样一根手指不抬起来也能连着改两次向 */
+    var SWIPE = 24, sx = 0, sy = 0, swipes = 0;
+    function swipeStart(x, y) {
+      if (stage < 0 || over) return;
+      sx = x; sy = y;
+    }
+    function swipeMove(x, y) {
+      if (stage < 0 || over) return false;
+      var dx = x - sx, dy = y - sy;
+      if (Math.abs(dx) < SWIPE && Math.abs(dy) < SWIPE) return false;
+      if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0);
+      else turn(0, dy > 0 ? 1 : -1);
+      swipes++;
+      sx = x; sy = y;
+      return true;
+    }
+
     function draw() {
       if (stage < 0) {
         ui.text('单词蛇 · 选难度', ui.W / 2, 200, 24, '#1d242e');
@@ -234,17 +254,18 @@ LG.register({
         });
       }
 
-      /* 蛇自己走，方向键只是「改道」，所以画小一点、放低一点 */
-      ui.text('自动前进 · 每 ' + S().tick + 'ms 一格', ui.W / 2, 596, 12, '#8794a7');
+      /* 主操作是滑屏；方向键只是备用（桌面端 / 触摸不灵的时候用） */
+      ui.text('滑动屏幕改道 · 每 ' + S().tick + 'ms 一格', ui.W / 2, 596, 12, '#8794a7');
       ui.button('lf', '←', 52, 622, 64, 52, { bg: '#222c38', size: 22 });
       ui.button('up', '↑', 126, 622, 64, 52, { bg: '#222c38', size: 22 });
       ui.button('dn', '↓', 200, 622, 64, 52, { bg: '#222c38', size: 22 });
       ui.button('rt', '→', 274, 622, 64, 52, { bg: '#222c38', size: 22 });
+      ui.text('备用键', ui.W / 2, 690, 10, '#6b7688');
 
-      if (prep > 0) ui.text('准备…', ui.W / 2, 710, 16, '#ffc857');
-      else if (tip) ui.text(tip, ui.W / 2, 710, 15, '#ffc857');
-      else if (queue.length) ui.text('已排队改道', ui.W / 2, 710, 12, '#8794a7');
-      else ui.text('点方向键改道，不点就直着走', ui.W / 2, 710, 12, '#8794a7');
+      if (prep > 0) ui.text('准备…', ui.W / 2, 722, 16, '#ffc857');
+      else if (tip) ui.text(tip, ui.W / 2, 722, 15, '#ffc857');
+      else if (queue.length) ui.text('已改道', ui.W / 2, 722, 12, '#8794a7');
+      else ui.text('往哪边滑，蛇就往哪边转', ui.W / 2, 722, 12, '#8794a7');
     }
 
     function onTouch(id) {
@@ -271,12 +292,14 @@ LG.register({
       draw: draw,
       update: update,
       onTouch: onTouch,
+      onSwipeStart: swipeStart,     // 滑屏转向 = 主操作
+      onSwipeMove: swipeMove,
       /* 只读状态，给自测和真机 Console 排查用 */
       probe: function () {
         return {
           stage: stage, hx: snake[0] ? snake[0].x : -1, hy: snake[0] ? snake[0].y : -1,
           dir: dir, steps: steps, tick: stage >= 0 ? S().tick : 0,
-          prep: prep, over: over, len: snake.length
+          prep: prep, over: over, len: snake.length, swipes: swipes, queued: queue.length
         };
       },
       destroy: function () { over = true; }
