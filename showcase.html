@@ -1,0 +1,160 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>学习游戏 · Learning Games</title>
+<link rel="stylesheet" href="./shell.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="logo">单词游戏</div>
+    <div id="dictName">—</div>
+    <button id="petBadge" style="padding:.8vmin 1.6vmin;display:flex;align-items:center;gap:.6vmin"><canvas id="petIcon" width="48" height="48" style="width:5vmin;height:5vmin"></canvas><span id="petLv" style="font-size:2.4vmin;font-weight:900">Lv1</span></button>
+<button id="btnBook">错题本</button>
+<button id="btnDict">词库</button>
+  </header>
+  <div id="goal"></div>
+  <nav id="menu"></nav>
+  <main id="root"></main>
+  <footer id="bar">
+    <span id="stat"></span>
+  </footer>
+</div>
+
+
+<div id="result" class="overlay">
+  <div class="panel" style="text-align:center">
+    <div id="rsTitle" style="font-size:6.4vmin;font-weight:900"></div>
+    <div id="rsSub" style="font-size:3.2vmin;color:#8794a7;margin-top:1.4vmin;line-height:1.8"></div>
+    <div id="rsWrongBox" style="display:none;margin-top:2.4vmin;text-align:left">
+      <div style="font-size:2.8vmin;color:#ffb74d;margin-bottom:1.2vmin">这几个再记一遍：</div>
+      <div id="rsWrong" style="max-height:38vh;overflow-y:auto;font-size:3vmin;line-height:1.9"></div>
+    </div>
+    <div class="row" style="margin-top:3vmin">
+      <button class="btn" id="rsAgain">再来一局</button>
+      <button class="btn ghost" id="rsBook">去错题本</button>
+    </div>
+    <div id="rsCodeBox" style="display:none;margin-top:2vmin;padding:1.6vmin;
+      background:rgba(255,200,87,.08);border-left:4px solid #ffc857;border-radius:1.2vmin">
+      <div style="font-size:2.4vmin;color:#8794a7;text-align:left">把这串码报给老师：</div>
+      <div id="rsCode" style="font-size:3.8vmin;font-weight:900;color:#ffc857;
+        letter-spacing:.2vmin;word-break:break-all;text-align:left;margin-top:.8vmin"></div>
+    </div>
+
+  </div>
+</div>
+
+
+
+<div id="petPanel" class="overlay">
+  <div class="panel" style="text-align:center">
+    <h2 style="text-align:center">我的小东西</h2>
+    <canvas id="petBig" width="320" height="320"
+      style="width:min(60vmin,280px);height:min(60vmin,280px);display:block;margin:0 auto"></canvas>
+    <div id="petStage" style="font-size:3.4vmin;font-weight:900;color:#ffc857;margin-top:1.4vmin"></div>
+    <div id="petInfo" style="font-size:2.7vmin;color:#8794a7;margin-top:1vmin;line-height:1.8"></div>
+    <div style="height:1.6vmin;border-radius:1vmin;background:#1d242e;margin:2vmin 0;overflow:hidden">
+      <div id="petBar" style="height:100%;width:0%;border-radius:1vmin;
+        background:linear-gradient(90deg,#3ddc97,#ffc857);transition:.4s"></div>
+    </div>
+    <button class="btn ghost" id="petClose" style="margin-top:1vmin">关闭</button>
+  </div>
+</div>
+
+<div id="rank" class="overlay">
+  <div class="panel">
+    <h2>排行榜</h2>
+    <div style="display:flex;align-items:center;gap:1.4vmin;margin-bottom:1.8vmin">
+      <span style="font-size:2.8vmin;color:#8794a7">你的名字</span>
+      <input id="rankName" maxlength="8" placeholder="输入名字"
+        style="flex:1;font-size:3vmin;padding:1.2vmin;border-radius:1.2vmin;
+        background:#141a22;border:1.5px solid #222c38;color:#eef3f9;outline:none">
+      <button class="btn ghost" id="rankSave" style="font-size:2.6vmin;padding:1.2vmin 2vmin">记下</button>
+    </div>
+    <div id="rankList" style="max-height:36vh;overflow-y:auto"></div>
+    <div style="margin-top:2vmin">
+      <div style="font-size:2.6vmin;color:#8794a7;margin-bottom:.8vmin">
+        导入同学的成绩码（一行一个）
+      </div>
+      <textarea id="rankImport" placeholder="小明,7/7,10,4f"
+        style="width:100%;height:12vmin;font-size:2.6vmin;padding:1.2vmin;border-radius:1.2vmin;
+        background:#141a22;border:1.5px solid #222c38;color:#eef3f9;outline:none;
+        font-family:ui-monospace,monospace"></textarea>
+      <div class="row" style="margin-top:1vmin">
+        <button class="btn ghost" id="rankDoImport" style="font-size:2.6vmin;padding:1.2vmin 2.4vmin">
+          导入
+        </button>
+        <button class="btn ghost" id="rankClear" style="font-size:2.6vmin;padding:1.2vmin 2.4vmin">
+          清空本机榜
+        </button>
+      </div>
+      <div id="rankMsg" style="font-size:2.4vmin;color:#3ddc97;margin-top:.8vmin"></div>
+    </div>
+    <div style="font-size:2.3vmin;color:#8794a7;margin-top:1.6vmin;line-height:1.7">
+      这个榜只存在这台设备上。<br>
+      要跨班、跨校排名，需要一台服务器收成绩 —— 现在还没有。
+    </div>
+    <button class="btn ghost" id="rankClose" style="margin-top:2vmin">关闭</button>
+  </div>
+</div>
+
+<div id="book" class="overlay">
+  <div class="panel">
+    <h2>错题本</h2>
+    <div id="bookStat" style="font-size:2.8vmin;color:#8794a7;margin-bottom:1.6vmin"></div>
+    <div id="bookList" style="max-height:52vh;overflow-y:auto"></div>
+    <div class="row" style="margin-top:2.4vmin">
+      <button class="btn" id="bBookPractice">用这些词练一遍</button>
+      <button class="btn ghost" id="bBookClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="picker" class="overlay">
+  <div class="panel">
+    <h2>选词库</h2>
+    <div id="dictList"></div>
+    <h2 style="margin-top:3vmin">导入自己的词库</h2>
+    <p style="margin-bottom:1vmin">这是哪个科目？</p>
+    <div class="row" id="subjPick" style="margin-bottom:1.4vmin">
+      <div class="subj on" data-s="en">英语</div>
+      <div class="subj" data-s="zh">语文</div>
+      <div class="subj" data-s="math">数学</div>
+    </div>
+    <p>每行一个：<b>题面 答案</b> 或 <b>题面,答案</b> 或 <b>题面&#9;答案&#9;注释</b><br>
+      <span style="color:#8794a7">英语只写单词会自动补释义和音标；语文数学请写全</span></p>
+    <textarea id="ta" placeholder="excited 兴奋的&#10;worried,担心的"></textarea>
+    <div class="row">
+      <button class="btn" id="bImport">导入并启用</button>
+      <button class="btn ghost" id="bFile">选文件</button>
+      <input type="file" id="fFile" accept=".txt,.csv,.json" style="display:none">
+    </div>
+    <div style="display:flex;gap:1.2vmin;margin-top:1.2vmin">
+      <button class="btn ghost" id="bDemoMath" style="flex:1;font-size:2.6vmin">试个数学词库</button>
+      <button class="btn ghost" id="bDemoZh" style="flex:1;font-size:2.6vmin">试个语文词库</button>
+    </div>
+    <div id="msg"></div>
+    <button class="btn ghost" id="bClose" style="margin-top:2vmin">关闭</button>
+  </div>
+</div>
+
+<!-- 玩法模块：按 manifest 顺序加载，每个文件调用 LG.register({...}) -->
+
+<script src="./phaser.min.js"></script>
+  <script src="./shell.js"></script>
+<script src="./games/ui.js"></script>
+<!-- 跳过 memo.js -->
+<!-- 跳过 quiz.js -->
+<!-- 跳过 build.js -->
+<!-- 跳过 spell.js -->
+<!-- 跳过 match.js -->
+<script src="./games/snake.js"></script>
+<script src="./games/duel.js"></script>
+<script src="./games/board.js"></script>
+<!-- 跳过 hangman.js -->
+<script src="./games/runner.js"></script>
+<script src="./games/adventure.js"></script>
+</body>
+</html>
