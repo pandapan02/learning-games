@@ -1,0 +1,13 @@
+{
+  "appid": "wx39ea6759c0a3f05f",
+  "projectname": "学习游戏盒",
+  "description": "湘鲁版四上 147 词 · Canvas 版",
+  "compileType": "game",
+  "setting": {
+    "urlCheck": false,
+    "es6": false,
+    "postcss": false,
+    "minified": false
+  },
+  "libVersion": "3.5.0"
+}
