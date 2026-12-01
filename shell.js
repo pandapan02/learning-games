@@ -1403,7 +1403,7 @@ function petStageOf(lv) {
       (SUBJECT_NAMES[LG.subject] || '') + ' · ' + LG.dict.length + ' 词';
         buildMenu();
       } else {
-        loadFile('g4-u456.json', '四年级 Unit 4-6');
+        loadFile('g4-u1to9.json', '四年级上册 全册');
         setTimeout(buildMenu, 350);
       }
     }, 0);
