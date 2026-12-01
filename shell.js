@@ -1279,12 +1279,16 @@ function petStageOf(lv) {
     { file: 'primary.json', name: '小学核心词（人教 3—6 年级）', sub: '内置 · 703 词 · 三到六年级全套', lv: '新手', lvi: 0 },
     { file: 'junior.json', name: '初中核心词（人教 7—9 年级）', sub: '内置 · 1904 词 · 七八九年级全套', lv: '简单', lvi: 1 },
     { file: 'senior.json', name: '高中核心词（人教 必修 1—11）', sub: '内置 · 2941 词 · 高中必修全套', lv: '普通', lvi: 1 },
-    { file: 'g4-u1to9.json', name: '四年级上册 Unit 1-9（湘鲁版 2024）', sub: '内置 · 149 词 · 整册单词表' },
-    { file: 'g4-u456.json', name: '四年级 Unit 4-6（三单元合）', sub: '内置 · 54 词 · 从学校到家' },
-    { file: 'g4-u4.json', name: 'Unit 4 · 校园规则', sub: '内置 · 24 词 · 图书馆/教室/餐厅/操场' },
-    { file: 'g4-u5.json', name: 'Unit 5 · 公园与公共标志', sub: '内置 · 20 词 · 请勿乱扔/禁止停车' },
-    { file: 'g4-u6.json', name: 'Unit 6 · 交通规则', sub: '内置 · 10 词 · stop/should/watch out' },
-    { file: 'g4-u6u7.json', name: '四年级 Unit 6-7（旧版）', sub: '内置 · 32 词 · 含天气' }
+    { file: 'g4-u1to9.json', name: '四年级上册 全册（湘鲁版 2024）', sub: '内置 · 147 词 · Unit 1-9 合一份，复习用' },
+    { file: 'g4-u1.json', name: 'Unit 1 · 情绪与感受', sub: '内置 · 24 词 · excited / worried / happy / angry' },
+    { file: 'g4-u2.json', name: 'Unit 2 · 感觉与状态', sub: '内置 · 13 词 · feel / nervous / proud / tired' },
+    { file: 'g4-u3.json', name: 'Unit 3 · 比赛与活动', sub: '内置 · 15 词 · lost / race / play the piano' },
+    { file: 'g4-u4.json', name: 'Unit 4 · 校园规则', sub: '内置 · 15 词 · library / rule / line up / playground' },
+    { file: 'g4-u5.json', name: 'Unit 5 · 公园与公共标志', sub: '内置 · 20 词 · 请勿乱扔 / 禁止停车' },
+    { file: 'g4-u6.json', name: 'Unit 6 · 交通规则', sub: '内置 · 19 词 · stop / traffic light / seat belt' },
+    { file: 'g4-u7.json', name: 'Unit 7 · 天气', sub: '内置 · 13 词 · windy / snowy / rainy / cloudy' },
+    { file: 'g4-u8.json', name: 'Unit 8 · 户外活动', sub: '内置 · 11 词 · have a picnic / go camping / ride a bike' },
+    { file: 'g4-u9.json', name: 'Unit 9 · 恶劣天气与装备', sub: '内置 · 19 词 · raincoat / umbrella / typhoon' }
   ];
 
   function openDict() {
