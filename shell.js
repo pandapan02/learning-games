@@ -1279,6 +1279,7 @@ function petStageOf(lv) {
     { file: 'primary.json', name: '小学核心词（人教 3—6 年级）', sub: '内置 · 703 词 · 三到六年级全套', lv: '新手', lvi: 0 },
     { file: 'junior.json', name: '初中核心词（人教 7—9 年级）', sub: '内置 · 1904 词 · 七八九年级全套', lv: '简单', lvi: 1 },
     { file: 'senior.json', name: '高中核心词（人教 必修 1—11）', sub: '内置 · 2941 词 · 高中必修全套', lv: '普通', lvi: 1 },
+    { file: 'g4-u1to9.json', name: '四年级上册 Unit 1-9（湘鲁版 2024）', sub: '内置 · 149 词 · 整册单词表' },
     { file: 'g4-u456.json', name: '四年级 Unit 4-6（三单元合）', sub: '内置 · 54 词 · 从学校到家' },
     { file: 'g4-u4.json', name: 'Unit 4 · 校园规则', sub: '内置 · 24 词 · 图书馆/教室/餐厅/操场' },
     { file: 'g4-u5.json', name: 'Unit 5 · 公园与公共标志', sub: '内置 · 20 词 · 请勿乱扔/禁止停车' },

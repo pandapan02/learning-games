@@ -1,0 +1,1351 @@
+{
+  "schema": "learn-game/dict@1",
+  "subject": "en",
+  "name": "四年级上册 Unit 1-9（湘鲁版 2024）",
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "source": "湘鲁版 2024 英语四年级上册 · 课本单词表（Unit 1-3 一页，Unit 4-6 页 88，Unit 7-9 页 89）",
+  "words": [
+    {
+      "name": "excited",
+      "trans": [
+        "激动的"
+      ],
+      "usphone": "ɪk'saɪtɪd",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "come",
+      "trans": [
+        "来"
+      ],
+      "usphone": "kʌm",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "worried",
+      "trans": [
+        "担忧的"
+      ],
+      "usphone": "wɝrɪd",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "love",
+      "trans": [
+        "爱；乐于；很愿意"
+      ],
+      "usphone": "lʌv",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "wrong",
+      "trans": [
+        "错误的；有毛病；不正常"
+      ],
+      "usphone": "rɔŋ",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "What's wrong?",
+      "trans": [
+        "怎么了？"
+      ],
+      "usphone": "",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "find",
+      "trans": [
+        "找到"
+      ],
+      "usphone": "faɪnd",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "here",
+      "trans": [
+        "在这里"
+      ],
+      "usphone": "hɪr",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "birthday",
+      "trans": [
+        "生日"
+      ],
+      "usphone": "bɝθde",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "card",
+      "trans": [
+        "卡片"
+      ],
+      "usphone": "kɑrd",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "nice",
+      "trans": [
+        "好心的，体贴人的"
+      ],
+      "usphone": "naɪs",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "happy",
+      "trans": [
+        "快乐的；高兴的"
+      ],
+      "usphone": "hæpɪ",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "angry",
+      "trans": [
+        "生气的"
+      ],
+      "usphone": "ˈæŋgrɪ",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "make",
+      "trans": [
+        "做；制造；交(朋友)"
+      ],
+      "usphone": "mek",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "homeless",
+      "trans": [
+        "无家可归的"
+      ],
+      "usphone": "homləs",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "dance",
+      "trans": [
+        "跳舞"
+      ],
+      "usphone": "dæns",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "tango",
+      "trans": [
+        "探戈舞"
+      ],
+      "usphone": "ˈtæŋɡoʊ",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "break",
+      "trans": [
+        "(使)破，裂，碎"
+      ],
+      "usphone": "brek",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "cup",
+      "trans": [
+        "杯子"
+      ],
+      "usphone": "kʌp",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "cake",
+      "trans": [
+        "蛋糕"
+      ],
+      "usphone": "kek",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "clean",
+      "trans": [
+        "干净的；把……弄干净；打扫"
+      ],
+      "usphone": "klin",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "fast",
+      "trans": [
+        "快；迅速"
+      ],
+      "usphone": "fæst",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "late",
+      "trans": [
+        "迟到的"
+      ],
+      "usphone": "let",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "party",
+      "trans": [
+        "聚会，派对"
+      ],
+      "usphone": "pɑrti",
+      "unit": 1,
+      "emoji": ""
+    },
+    {
+      "name": "feel",
+      "trans": [
+        "觉得，感到"
+      ],
+      "usphone": "fil",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "wait",
+      "trans": [
+        "等待"
+      ],
+      "usphone": "wet",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "nervous",
+      "trans": [
+        "紧张的"
+      ],
+      "usphone": "nɝvəs",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "ready",
+      "trans": [
+        "准备好的"
+      ],
+      "usphone": "rɛdi",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "Take it easy.",
+      "trans": [
+        "放轻松。"
+      ],
+      "usphone": "",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "Good job!",
+      "trans": [
+        "好样的！"
+      ],
+      "usphone": "",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "proud",
+      "trans": [
+        "自豪的"
+      ],
+      "usphone": "praʊd",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "sad",
+      "trans": [
+        "难过的"
+      ],
+      "usphone": "sæd",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "tired",
+      "trans": [
+        "疲惫的"
+      ],
+      "usphone": "ˈtaɪrd",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "hungry",
+      "trans": [
+        "饥饿的"
+      ],
+      "usphone": "ˈhʌŋgrɪ",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "give",
+      "trans": [
+        "给"
+      ],
+      "usphone": "ɡɪv",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "jump",
+      "trans": [
+        "跳；跃"
+      ],
+      "usphone": "dʒʌmp",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "back",
+      "trans": [
+        "回原处"
+      ],
+      "usphone": "bæk",
+      "unit": 2,
+      "emoji": ""
+    },
+    {
+      "name": "lost",
+      "trans": [
+        "(lose 的过去式) 输了"
+      ],
+      "usphone": "lɔst",
+      "unit": 3,
+      "emoji": ""
+    },
+    {
+      "name": "race",
+      "trans": [
+        "赛跑；速度竞赛"
+      ],
+      "usphone": "res",
+      "unit": 3,
+      "emoji": ""
+    },
+    {
+      "name": "dear",
+      "trans": [
+        "亲爱的"
+      ],
+      "usphone": "dɪr",
+      "unit": 3,
+      "emoji": ""
+    },
+    {
+      "name": "Why not ...?",
+      "trans": [
+        "为什么不……呢"
+      ],
+      "usphone": "",
+      "unit": 3,
+      "emoji": ""
+    },
+    {
+      "name": "listen to music",
+      "trans": [
+        "听音乐"
+      ],
+      "usphone": "",
+      "unit": 3,
+      "emoji": ""
+    },
+    {
+      "name": "play the piano",
+      "trans": [
+        "弹钢琴"
+      ],
+      "usphone": "",
+      "unit": 3,
+      "emoji": ""
+    },
+    {
+      "name": "sure",
+      "trans": [
+        "当然"
+      ],
+      "usphone": "ʃʊr",
+      "unit": 4,
+      "emoji": "👍"
+    },
+    {
+      "name": "better",
+      "trans": [
+        "更好；更好的"
+      ],
+      "usphone": "ˈbetər",
+      "unit": 4,
+      "emoji": "⬆️"
+    },
+    {
+      "name": "make",
+      "trans": [
+        "使变得；使处于"
+      ],
+      "usphone": "meɪk",
+      "unit": 4,
+      "emoji": "🔨"
+    },
+    {
+      "name": "play games",
+      "trans": [
+        "玩游戏"
+      ],
+      "usphone": "",
+      "unit": 4,
+      "emoji": "🎮"
+    },
+    {
+      "name": "have a walk",
+      "trans": [
+        "散步"
+      ],
+      "usphone": "",
+      "unit": 4,
+      "emoji": "🚶"
+    },
+    {
+      "name": "talk",
+      "trans": [
+        "说话；谈心"
+      ],
+      "usphone": "tɔːk",
+      "unit": 4,
+      "emoji": "💬"
+    },
+    {
+      "name": "close",
+      "trans": [
+        "合上，闭上"
+      ],
+      "usphone": "kloʊz",
+      "unit": 4,
+      "emoji": "🚪"
+    },
+    {
+      "name": "count",
+      "trans": [
+        "数数"
+      ],
+      "usphone": "kaʊnt",
+      "unit": 4,
+      "emoji": "🔢"
+    },
+    {
+      "name": "read",
+      "trans": [
+        "读；阅读"
+      ],
+      "usphone": "rid",
+      "unit": 4,
+      "emoji": "📖"
+    },
+    {
+      "name": "get",
+      "trans": [
+        "去取"
+      ],
+      "usphone": "ɡet",
+      "unit": 4,
+      "emoji": "🫱"
+    },
+    {
+      "name": "shh",
+      "trans": [
+        "嘘"
+      ],
+      "usphone": "",
+      "unit": 4,
+      "emoji": "🤫"
+    },
+    {
+      "name": "quiet",
+      "trans": [
+        "安静的"
+      ],
+      "usphone": "'kwaɪət",
+      "unit": 4,
+      "emoji": "🤐"
+    },
+    {
+      "name": "library",
+      "trans": [
+        "图书馆"
+      ],
+      "usphone": "'laɪbrɛri",
+      "unit": 4,
+      "emoji": "📚"
+    },
+    {
+      "name": "sorry",
+      "trans": [
+        "抱歉的，惭愧的"
+      ],
+      "usphone": "'sɔri",
+      "unit": 4,
+      "emoji": "😔"
+    },
+    {
+      "name": "put back",
+      "trans": [
+        "放回原处"
+      ],
+      "usphone": "",
+      "unit": 4,
+      "emoji": "↩️"
+    },
+    {
+      "name": "rule",
+      "trans": [
+        "规则"
+      ],
+      "usphone": "ruːl",
+      "unit": 4,
+      "emoji": "📋"
+    },
+    {
+      "name": "line up",
+      "trans": [
+        "排队"
+      ],
+      "usphone": "",
+      "unit": 4,
+      "emoji": "🚶‍♂️"
+    },
+    {
+      "name": "push",
+      "trans": [
+        "推，挤"
+      ],
+      "usphone": "pʊʃ",
+      "unit": 4,
+      "emoji": "👉"
+    },
+    {
+      "name": "share",
+      "trans": [
+        "分享"
+      ],
+      "usphone": "ʃer",
+      "unit": 4,
+      "emoji": "🤝"
+    },
+    {
+      "name": "say",
+      "trans": [
+        "说，讲"
+      ],
+      "usphone": "se",
+      "unit": 4,
+      "emoji": "🗨️"
+    },
+    {
+      "name": "keep",
+      "trans": [
+        "（使）保持，处于"
+      ],
+      "usphone": "kip",
+      "unit": 4,
+      "emoji": "🔒"
+    },
+    {
+      "name": "classroom",
+      "trans": [
+        "教室"
+      ],
+      "usphone": "'klæs'rʊm",
+      "unit": 4,
+      "emoji": "🏫"
+    },
+    {
+      "name": "canteen",
+      "trans": [
+        "餐厅"
+      ],
+      "usphone": "kænˈtin",
+      "unit": 4,
+      "emoji": "🍚"
+    },
+    {
+      "name": "playground",
+      "trans": [
+        "操场"
+      ],
+      "usphone": "ˈpleˌɡraʊnd",
+      "unit": 4,
+      "emoji": "🛝"
+    },
+    {
+      "name": "park",
+      "trans": [
+        "公园"
+      ],
+      "usphone": "pɑrk",
+      "unit": 5,
+      "emoji": "🌳"
+    },
+    {
+      "name": "can",
+      "trans": [
+        "可以，能"
+      ],
+      "usphone": "kæn",
+      "unit": 5,
+      "emoji": "✅"
+    },
+    {
+      "name": "pick",
+      "trans": [
+        "摘"
+      ],
+      "usphone": "pɪk",
+      "unit": 5,
+      "emoji": "🤏"
+    },
+    {
+      "name": "grass",
+      "trans": [
+        "草；草地"
+      ],
+      "usphone": "ɡræs",
+      "unit": 5,
+      "emoji": "🌿"
+    },
+    {
+      "name": "climb",
+      "trans": [
+        "爬"
+      ],
+      "usphone": "klaɪm",
+      "unit": 5,
+      "emoji": "🧗"
+    },
+    {
+      "name": "lake",
+      "trans": [
+        "湖"
+      ],
+      "usphone": "lek",
+      "unit": 5,
+      "emoji": "🏞️"
+    },
+    {
+      "name": "say",
+      "trans": [
+        "标示，指示"
+      ],
+      "usphone": "se",
+      "unit": 5,
+      "emoji": "🗨️"
+    },
+    {
+      "name": "No littering.",
+      "trans": [
+        "请勿乱扔垃圾。"
+      ],
+      "usphone": "",
+      "unit": 5,
+      "emoji": "🚯"
+    },
+    {
+      "name": "river",
+      "trans": [
+        "河"
+      ],
+      "usphone": "'rɪvɚ",
+      "unit": 5,
+      "emoji": "🌊"
+    },
+    {
+      "name": "food",
+      "trans": [
+        "食物"
+      ],
+      "usphone": "fud",
+      "unit": 5,
+      "emoji": "🍱"
+    },
+    {
+      "name": "drink",
+      "trans": [
+        "饮料"
+      ],
+      "usphone": "drɪŋk",
+      "unit": 5,
+      "emoji": "🥤"
+    },
+    {
+      "name": "by",
+      "trans": [
+        "在……旁边"
+      ],
+      "usphone": "baɪ",
+      "unit": 5,
+      "emoji": "↔️"
+    },
+    {
+      "name": "museum",
+      "trans": [
+        "博物馆"
+      ],
+      "usphone": "mjuˈziəm",
+      "unit": 5,
+      "emoji": "🏛️"
+    },
+    {
+      "name": "other",
+      "trans": [
+        "别的，其他的"
+      ],
+      "usphone": "'ʌðɚ",
+      "unit": 5,
+      "emoji": "⋯"
+    },
+    {
+      "name": "sign",
+      "trans": [
+        "指示牌，标志"
+      ],
+      "usphone": "saɪn",
+      "unit": 5,
+      "emoji": "🪧"
+    },
+    {
+      "name": "know",
+      "trans": [
+        "知道"
+      ],
+      "usphone": "no",
+      "unit": 5,
+      "emoji": "💡"
+    },
+    {
+      "name": "may",
+      "trans": [
+        "也许，可能"
+      ],
+      "usphone": "me",
+      "unit": 5,
+      "emoji": "❓"
+    },
+    {
+      "name": "near",
+      "trans": [
+        "靠近；在……附近"
+      ],
+      "usphone": "nɪr",
+      "unit": 5,
+      "emoji": "📍"
+    },
+    {
+      "name": "mean",
+      "trans": [
+        "表示……的意思"
+      ],
+      "usphone": "miːn",
+      "unit": 5,
+      "emoji": "📖"
+    },
+    {
+      "name": "No parking.",
+      "trans": [
+        "禁止停车。"
+      ],
+      "usphone": "",
+      "unit": 5,
+      "emoji": "🚫"
+    },
+    {
+      "name": "stop",
+      "trans": [
+        "停下"
+      ],
+      "usphone": "stɑp",
+      "unit": 6,
+      "emoji": "🛑"
+    },
+    {
+      "name": "should",
+      "trans": [
+        "应该"
+      ],
+      "usphone": "ʃəd",
+      "unit": 6,
+      "emoji": "🟢"
+    },
+    {
+      "name": "shouldn't",
+      "trans": [
+        "不应该"
+      ],
+      "usphone": "",
+      "unit": 6,
+      "emoji": "🔴"
+    },
+    {
+      "name": "watch out",
+      "trans": [
+        "当心"
+      ],
+      "usphone": "",
+      "unit": 6,
+      "emoji": "⚠️"
+    },
+    {
+      "name": "light",
+      "trans": [
+        "灯"
+      ],
+      "usphone": "laɪt",
+      "unit": 6,
+      "emoji": "💡"
+    },
+    {
+      "name": "phone",
+      "trans": [
+        "手机"
+      ],
+      "usphone": "foʊn",
+      "unit": 6,
+      "emoji": "📱"
+    },
+    {
+      "name": "street",
+      "trans": [
+        "街道"
+      ],
+      "usphone": "strit",
+      "unit": 6,
+      "emoji": "🛣️"
+    },
+    {
+      "name": "safety",
+      "trans": [
+        "安全，平安"
+      ],
+      "usphone": "ˈseɪfti",
+      "unit": 6,
+      "emoji": "🛡️"
+    },
+    {
+      "name": "careful",
+      "trans": [
+        "小心的"
+      ],
+      "usphone": "'kɛrfl",
+      "unit": 6,
+      "emoji": "⚠️"
+    },
+    {
+      "name": "safe",
+      "trans": [
+        "安全的"
+      ],
+      "usphone": "seɪf",
+      "unit": 6,
+      "emoji": "🛡️"
+    },
+    {
+      "name": "traffic light",
+      "trans": [
+        "交通信号灯"
+      ],
+      "usphone": "'træfɪk laɪt",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "seat belt",
+      "trans": [
+        "安全带"
+      ],
+      "usphone": "sit bɛlt",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "throw",
+      "trans": [
+        "扔"
+      ],
+      "usphone": "θro",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "thing",
+      "trans": [
+        "东西，物"
+      ],
+      "usphone": "θɪŋ",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "out",
+      "trans": [
+        "向外；（从……里）出来"
+      ],
+      "usphone": "aʊt",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "window",
+      "trans": [
+        "窗户"
+      ],
+      "usphone": "'wɪndo",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "head",
+      "trans": [
+        "头"
+      ],
+      "usphone": "hɛd",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "fire",
+      "trans": [
+        "火"
+      ],
+      "usphone": "'faɪr",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "follow",
+      "trans": [
+        "遵循"
+      ],
+      "usphone": "'fɑlo",
+      "unit": 6,
+      "emoji": ""
+    },
+    {
+      "name": "begin",
+      "trans": [
+        "开始"
+      ],
+      "usphone": "bɪ'ɡɪn",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "weather",
+      "trans": [
+        "天气"
+      ],
+      "usphone": "'wɛðɚ",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "windy",
+      "trans": [
+        "刮风的"
+      ],
+      "usphone": "'wɪndi",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "see",
+      "trans": [
+        "明白；领会"
+      ],
+      "usphone": "si",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "snowy",
+      "trans": [
+        "下雪的"
+      ],
+      "usphone": "'snoɪ",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "snowman",
+      "trans": [
+        "雪人"
+      ],
+      "usphone": "'snomæn",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "rainy",
+      "trans": [
+        "下雨的"
+      ],
+      "usphone": "'reni",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "sunny",
+      "trans": [
+        "晴朗的"
+      ],
+      "usphone": "'sʌni",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "most",
+      "trans": [
+        "大多数"
+      ],
+      "usphone": "most",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "cloudy",
+      "trans": [
+        "多云的"
+      ],
+      "usphone": "'klaʊdi",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "rain",
+      "trans": [
+        "雨；下雨"
+      ],
+      "usphone": "ren",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "cloud",
+      "trans": [
+        "云，云朵"
+      ],
+      "usphone": "klaʊd",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "wind",
+      "trans": [
+        "风"
+      ],
+      "usphone": "wɪnd; (for v.) waɪnd",
+      "unit": 7,
+      "emoji": ""
+    },
+    {
+      "name": "outdoors",
+      "trans": [
+        "在户外"
+      ],
+      "usphone": "ˌaʊtˈdɔːrz",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "have a picnic",
+      "trans": [
+        "去野餐"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "fly a kite",
+      "trans": [
+        "放风筝"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "hey",
+      "trans": [
+        "嘿，喂"
+      ],
+      "usphone": "heɪ",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "both",
+      "trans": [
+        "两个，两个都"
+      ],
+      "usphone": "boʊθ",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "see a film",
+      "trans": [
+        "看电影"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "really",
+      "trans": [
+        "极其，非常"
+      ],
+      "usphone": "ˈriːəli",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "go to the cinema",
+      "trans": [
+        "（去电影院）看电影"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "go camping",
+      "trans": [
+        "去露营"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "watch TV",
+      "trans": [
+        "看电视"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "ride a bike",
+      "trans": [
+        "骑自行车"
+      ],
+      "usphone": "",
+      "unit": 8,
+      "emoji": ""
+    },
+    {
+      "name": "heavy",
+      "trans": [
+        "（在数量、程度等方面）超出一般的"
+      ],
+      "usphone": "ˈhevi",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "outside",
+      "trans": [
+        "在户外；在外面"
+      ],
+      "usphone": "ˌaʊtˈsaɪd",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "tip",
+      "trans": [
+        "提示；建议"
+      ],
+      "usphone": "tɪp",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "put on",
+      "trans": [
+        "穿上"
+      ],
+      "usphone": "",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "raincoat",
+      "trans": [
+        "雨衣"
+      ],
+      "usphone": "ˈreɪnkoʊt",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "also",
+      "trans": [
+        "也"
+      ],
+      "usphone": "ˈɔːlsoʊ",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "umbrella",
+      "trans": [
+        "雨伞"
+      ],
+      "usphone": "ʌmˈbrelə",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "dry",
+      "trans": [
+        "干的，干燥的"
+      ],
+      "usphone": "draɪ",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "stand",
+      "trans": [
+        "站立"
+      ],
+      "usphone": "stænd",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "right",
+      "trans": [
+        "正确的"
+      ],
+      "usphone": "raɪt",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "maybe",
+      "trans": [
+        "或许，可能"
+      ],
+      "usphone": "ˈmeɪbi",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "stay",
+      "trans": [
+        "停留；待"
+      ],
+      "usphone": "steɪ",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "indoors",
+      "trans": [
+        "在室内"
+      ],
+      "usphone": "ˌɪnˈdɔːrz",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "bad",
+      "trans": [
+        "恶劣的"
+      ],
+      "usphone": "bæd",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "stay away from",
+      "trans": [
+        "离开，不接近"
+      ],
+      "usphone": "",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "drive",
+      "trans": [
+        "开车"
+      ],
+      "usphone": "draɪv",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "slowly",
+      "trans": [
+        "缓慢地"
+      ],
+      "usphone": "ˈsloʊli",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "typhoon",
+      "trans": [
+        "台风"
+      ],
+      "usphone": "taɪˈfuːn",
+      "unit": 9,
+      "emoji": ""
+    },
+    {
+      "name": "swimming pool",
+      "trans": [
+        "游泳池"
+      ],
+      "usphone": "",
+      "unit": 9,
+      "emoji": ""
+    }
+  ]
+}
