@@ -30,22 +30,43 @@ wechat-minigame/
     games/runner.js     单词酷跑（去 Phaser）
     games/adventure.js  单词冒险（去 Phaser，三关）
     store.js           存档：SRS/错题本/成绩码/宠物（wx Storage）
+    dicts.js           词库注册表：全册 + Unit 1..9 切片 + 私有词库
+    dictfile.js        私有词库文件层：聊天选 JSON / 校验 / 落盘 / 删除
+    dropdown.js        右上角词库下拉（遮罩 + 滑出列表 + 拖动滚动）
+    dictimport.js      导入面板（菜单页 + 多行粘贴页，wx.showKeyboard）
   demo.html            浏览器演示页（内联源码 + mock wx）
-  mock-wx.js           浏览器 mock：wx API + CommonJS require
-tools/                 验证工具（build_demo.py / verify.js / verify_store.js）
+  mock-wx.js           浏览器 mock：wx API + require + 内存文件系统 + 选文件 + 键盘
+tools/                 验证工具（harness.js / verify.js / verify_store.js / verify_dicts.js / build_demo.py）
 ```
 
 ## 已验证（2026-12-02，Node mock 真跑）
 
 | 项目 | 结果 |
 |---|---|
-| 词库 | 147 词全加载 |
+| 词库 | 147 词全加载，切片 all=147 u1=24 u2=13 u3=14 u4=15 u5=19 u6=19 u7=13 u8=11 u9=19 |
 | 玩法注册 | 11 个全部 |
-| 每玩法绘制 | 全部 >0（初始绘制 26~104 调用） |
+| 每玩法绘制 | 全部 >0（初始绘制 32~110 调用） |
 | 触摸响应 | 209 次模拟触摸无异常 |
+| 下拉 + 导入 | 75/75 断言通过 |
+| 存档 | 18/18 断言通过 |
 | 报错 | 0 |
 
-复验：`node tools/verify.js 11`（玩法）与 `node tools/verify_store.js`（存档）。两个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。改过 `js/*.js` 后先 `python tools/build_demo.py` 重建 demo.html 的内联源码快照。
+复验三条命令：
+```
+node tools/verify.js 11
+node tools/verify_store.js
+node tools/verify_dicts.js
+```
+三个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。沙箱在 `tools/harness.js`（新增 wx API 只改这一处）。改过 `js/*.js` 后先 `python tools/build_demo.py` 重建 demo.html 的内联源码快照。
+
+## 词库下拉 + 导入（2026-12-02 已接入）
+
+- **下拉**：微信没有原生 select，全手画。表头常驻按钮显示当前词库名（`全册 147 词` / `Unit 3 · 14 词`），过长截断加省略号；点开后全屏遮罩 + 右上角滑出列表，每行 44px，可拖动滚动；点某行换词库并重开当前玩法，点遮罩只收起。
+- **换词库不清 SRS**：SRS 按**词名**存（`lg_srs`），换 Unit 只改指针（`lg_dictId`）。验证器里有专项断言守这条。
+- **导入①** 从微信聊天选 JSON（`wx.chooseMessageFile`，基础库 2.5.0+）→ 校验 → 存 `USER_DATA_PATH/user_dicts/`。
+- **导入②** 粘贴逐行文本（`excited 兴奋的` / `worried,担忧的`），按第一个中文字切分，多词短语不劈开。
+- 校验失败给「第几条 + 缺哪个字段」，不抛异常；取消选文件不算错误。
+- 自己导入的词库在下拉里带 `×`，删除前 `wx.showModal` 确认，只删词库不删记录。
 
 ## 存档（2026-12-02 已接入）
 
@@ -77,7 +98,8 @@ tools/                 验证工具（build_demo.py / verify.js / verify_store.j
 - **这是浏览器 mock + 助手预览验证，不是微信小游戏上线。** 逻辑和绘制已验证，真机仍需用微信开发者工具打开本目录，扫码预览。
 - `project.config.json` 的 appid 是测试号 `wx39ea6759c0a3f05f`，只能预览不能上传发布；正式号注册后替换。
 - 逻辑像素统一 390×844，画布按 pixelRatio 缩放。
-- **存档已接入**（见上节），但只在 Node mock + 浏览器模拟环境验证过；真机的 wx Storage 持久化需用微信开发者工具扫码确认。
+- **存档、下拉、导入都在 Node mock + 浏览器模拟环境验证过**；真机的 wx Storage 持久化、`wx.showKeyboard` 键盘、`wx.chooseMessageFile` 选文件需用微信开发者工具扫码确认。
+- 私有词库正文存文件、索引存 Storage，避免撑爆 1 MB/key 限制；`USER_DATA_PATH` 是沙箱目录，换手机或清缓存就没了，不作为长期备份。
 
 ## 词库版权提醒
 

@@ -1,0 +1,242 @@
+/* 验证用沙箱（Node，无需 Chromium）
+   把 wx.* / canvas / Storage / 文件系统都 mock 出来，直接跑 game.js 与各玩法。
+   verify.js（玩法）和 verify_dicts.js（下拉 + 导入）共用这一份，避免两边 mock 走样。
+
+   兼容两种目录结构：
+     A) 分支布局 <项目>/tools/harness.js + <项目>/game.js       → 父目录就是项目根
+     B) 工作区布局 <上层>/tools/harness.js + <上层>/wechat-minigame/ */
+const fs = require('fs');
+const path = require('path');
+
+const PARENT = path.join(__dirname, '..');
+const ROOT = fs.existsSync(path.join(PARENT, 'game.js'))
+  ? PARENT
+  : path.join(PARENT, 'wechat-minigame');
+
+const CJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
+
+function boot() {
+  const errors = [];
+  const stats = { ops: 0, touches: 0, draws: 0 };
+
+  /* ---------- 源码 ---------- */
+  const sources = {};
+  const add = (rel, disk) => { sources[rel] = fs.readFileSync(path.join(ROOT, disk), 'utf8'); };
+  add('./game.js', 'game.js');
+  fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).sort()
+    .forEach(f => add('./js/' + f, 'js/' + f));
+  fs.readdirSync(path.join(ROOT, 'js', 'games')).filter(f => f.endsWith('.js')).sort()
+    .forEach(f => add('./js/games/' + f, 'js/games/' + f));
+
+  /* ---------- 2D 上下文 ---------- */
+  const stack = [];
+  function makeCtx2d() {
+    const c = {
+      fillStyle: '', strokeStyle: '', lineWidth: 1, font: 'bold 14px x',
+      textAlign: '', textBaseline: '', shadowColor: '', shadowBlur: 0,
+      globalAlpha: 1, lineCap: '', lineJoin: '', globalCompositeOperation: '',
+      setTransform() {}, scale() {}, translate() {}, rotate() {},
+      save() { stack.push(this.font); }, restore() { this.font = stack.pop() || this.font; },
+      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arcTo() {}, arc() {},
+      ellipse() {}, quadraticCurveTo() {}, bezierCurveTo() {}, rect() {}, clip() {},
+      clearRect() {}, strokeRect() {}, drawImage() {}, setLineDash() {},
+      measureText(t) {
+        const m = /(\d+(?:\.\d+)?)px/.exec(this.font || '');
+        const s = m ? parseFloat(m[1]) : 14;
+        let w = 0;
+        String(t).split('').forEach(ch => { w += CJK.test(ch) ? s : s * 0.55; });
+        return { width: w };
+      },
+      createRadialGradient() { return { addColorStop() {} }; },
+      createLinearGradient() { return { addColorStop() {} }; },
+      createPattern() { return null; },
+      getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+      fill() { stats.ops++; }, stroke() { stats.ops++; }, fillRect() { stats.ops++; },
+      strokeText() { stats.ops++; }, fillText() { stats.ops++; }
+    };
+    return c;
+  }
+  const ctx2d = makeCtx2d();
+  const listeners = {};
+  const canvas = {
+    width: 1170, height: 2532, style: {},
+    getContext() { return ctx2d; },
+    addEventListener(t, cb) { (listeners[t] = listeners[t] || []).push(cb); },
+    getBoundingClientRect() { return { left: 0, top: 0, width: 390, height: 844 }; }
+  };
+
+  /* ---------- Storage / 内存文件系统 ---------- */
+  const storage = {};
+  const files = {};        // path -> 字符串内容
+  const dirs = {};         // path -> true
+  const DATA = 'wxfile://usr';
+
+  const FSM = {
+    accessSync(p) {
+      if (files[p] === undefined && !dirs[p]) {
+        const e = new Error('accessSync:fail no such file or directory ' + p);
+        e.errMsg = e.message; throw e;
+      }
+    },
+    mkdirSync(p) { dirs[p] = true; },
+    readdirSync(p) {
+      const out = [];
+      Object.keys(files).forEach(k => {
+        if (k.indexOf(p + '/') === 0 && k.slice(p.length + 1).indexOf('/') < 0) out.push(k.slice(p.length + 1));
+      });
+      return out;
+    },
+    readFileSync(p, enc) {
+      if (files[p] === undefined) {
+        const e = new Error('readFileSync:fail no such file ' + p);
+        e.errMsg = e.message; throw e;
+      }
+      return files[p];
+    },
+    writeFileSync(p, data, enc) { files[p] = String(data); },
+    unlinkSync(p) { delete files[p]; },
+    statSync(p) { return { size: (files[p] || '').length, isDirectory: () => !!dirs[p] }; },
+    readFile(o) {
+      try { const s = FSM.readFileSync(o.filePath, o.encoding); o.success && o.success({ data: s }); }
+      catch (e) { o.fail && o.fail({ errMsg: e.message }); }
+    },
+    writeFile(o) {
+      try { FSM.writeFileSync(o.filePath, o.data, o.encoding); o.success && o.success({}); }
+      catch (e) { o.fail && o.fail({ errMsg: e.message }); }
+    }
+  };
+
+  /* ---------- wx ---------- */
+  const pickQueue = [];
+  const kbListeners = [];
+  const kbState = { shown: null, hidden: 0 };
+  let modalAnswer = true;
+  let modalLog = [];
+
+  const wx = {
+    env: { USER_DATA_PATH: DATA },
+    getSystemInfoSync() { return { pixelRatio: 1, windowWidth: 390, windowHeight: 844 }; },
+    createCanvas() { return canvas; },
+    onTouchStart(cb) { (listeners.touchstart = listeners.touchstart || []).push(cb); },
+    onTouchMove(cb) { (listeners.touchmove = listeners.touchmove || []).push(cb); },
+    onTouchEnd(cb) { (listeners.touchend = listeners.touchend || []).push(cb); },
+    setStorageSync(k, v) { storage['wx_' + k] = JSON.stringify(v); },
+    getStorageSync(k) { const s = storage['wx_' + k]; return s ? JSON.parse(s) : ''; },
+    getFileSystemManager() { return FSM; },
+    chooseMessageFile(o) {
+      const item = pickQueue.shift();
+      if (!item) { o.fail && o.fail({ errMsg: 'chooseMessageFile:fail cancel' }); return; }
+      const p = 'wxfile://tmp/' + item.name;
+      files[p] = item.content;
+      o.success && o.success({ tempFiles: [{ path: p, name: item.name, size: item.content.length, type: 'file' }] });
+    },
+    showKeyboard(o) { kbState.shown = o; },
+    hideKeyboard() { kbState.shown = null; kbState.hidden++; },
+    onKeyboardInput(cb) { kbListeners.push(cb); },
+    onKeyboardConfirm() {},
+    showModal(o) {
+      modalLog.push(o.title);
+      o.success && o.success({ confirm: modalAnswer, cancel: !modalAnswer });
+    }
+  };
+
+  /* ---------- 沙箱 ---------- */
+  const sandbox = {
+    console: { log() {}, warn() {}, error(m) { errors.push('console.error: ' + m); } },
+    setTimeout, clearTimeout, setInterval, clearInterval,
+    Date, Math, JSON, parseInt, parseFloat, isNaN, isFinite,
+    encodeURIComponent, decodeURIComponent, Array, Object, String, Number, Boolean,
+    RegExp, Error, Uint8ClampedArray
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.devicePixelRatio = 1;
+  sandbox.innerWidth = 390;
+  sandbox.innerHeight = 844;
+  sandbox.localStorage = {
+    getItem(k) { return Object.prototype.hasOwnProperty.call(storage, k) ? storage[k] : null; },
+    setItem(k, v) { storage[k] = String(v); },
+    removeItem(k) { delete storage[k]; }
+  };
+  sandbox.document = {
+    getElementById(id) { return id === 'game' ? canvas : { style: {}, textContent: '' }; },
+    createElement() { return { style: {}, textContent: '', appendChild() {}, setAttribute() {} }; },
+    addEventListener() {}, removeEventListener() {},
+    querySelectorAll() { return []; }, querySelector() { return null; }
+  };
+  sandbox.wx = wx;
+  sandbox.__canvas = canvas;
+  sandbox.__dpr = 1;
+
+  const modules = {};
+  function load(p) {
+    if (modules[p]) return modules[p].exports;
+    const src = sources[p];
+    if (src === undefined) throw new Error('require 找不到: ' + p);
+    const mod = { exports: {} };
+    modules[p] = mod;
+    const factory = new Function('module', 'exports', 'require', 'globalThis', 'window', 'wx',
+      'document', 'localStorage', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval',
+      'requestAnimationFrame', src + '\n//# sourceURL=' + p);
+    factory(mod, mod.exports, load, sandbox, sandbox, wx, sandbox.document, sandbox.localStorage,
+      setTimeout, setInterval, clearTimeout, clearInterval, cb => setTimeout(cb, 16));
+    return mod.exports;
+  }
+  sandbox.require = load;
+
+  try { load('./game.js'); }
+  catch (e) { errors.push('启动异常: ' + e.message + '\n' + (e.stack || '')); }
+
+  const LG = sandbox.LG || {};
+
+  /* ---------- 交互助手 ---------- */
+  function tap(x, y) {
+    stats.touches++;
+    try { sandbox.__LG_TOUCH({ clientX: x, clientY: y }); }
+    catch (e) { errors.push('点击异常(' + x + ',' + y + '): ' + e.message); }
+  }
+  function down(x, y) {
+    try { sandbox.__LG_DOWN({ clientX: x, clientY: y }); }
+    catch (e) { errors.push('按下异常: ' + e.message); }
+  }
+  function move(x, y) {
+    try { sandbox.__LG_MOVE({ clientX: x, clientY: y }); }
+    catch (e) { errors.push('滑动异常: ' + e.message); }
+  }
+  function up() {
+    try { sandbox.__LG_UP(); }
+    catch (e) { errors.push('抬手异常: ' + e.message); }
+  }
+  function drag(x1, y1, x2, y2, steps) {
+    steps = steps || 6;
+    down(x1, y1);
+    for (let i = 1; i <= steps; i++) {
+      move(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps);
+    }
+    up();
+  }
+  function draw() {
+    stats.draws++;
+    try { sandbox.__LG_DRAW(); }
+    catch (e) { errors.push('绘制异常: ' + e.message); }
+  }
+  function pickFile(item) { pickQueue.push(item); }
+  function keyboard(value) {
+    if (!kbState.shown) { errors.push('键盘没拉起来就发输入了'); return false; }
+    kbListeners.forEach(cb => cb({ value }));
+    return true;
+  }
+  function modal(confirm) { modalAnswer = confirm; }
+
+  return {
+    ROOT, sources, sandbox, LG, errors, stats, storage, files, dirs, DATA,
+    canvas, ctx2d, listeners, load,
+    tap, down, move, up, drag, draw,
+    pickFile, keyboard, modal,
+    kb: kbState, modalLog,
+    /* 便捷：当前按钮命中区的 id 列表 */
+    hitId(x, y) { return LG.ui ? LG.ui.hit(x, y) : null; }
+  };
+}
+
+module.exports = { boot, ROOT, PARENT };

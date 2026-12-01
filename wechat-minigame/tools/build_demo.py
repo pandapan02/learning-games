@@ -7,7 +7,12 @@ import json
 
 ROOT = r"C:\Users\panda-pan\WorkBuddy\2026-12-02-00-56-45\wechat-minigame"
 
-files = ["./game.js", "./js/dict.js", "./js/ui.js"]
+files = ["./game.js"]
+# js 根目录全部模块（dict / ui / store / dicts / dictfile / dropdown / dictimport…自动纳入）
+js_dir = os.path.join(ROOT, "js")
+for fn in sorted(os.listdir(js_dir)):
+    if fn.endswith(".js"):
+        files.append("./js/" + fn)
 games_dir = os.path.join(ROOT, "js", "games")
 for fn in sorted(os.listdir(games_dir)):
     if fn.endswith(".js"):
@@ -41,7 +46,8 @@ button{background:#1d242e;color:#fff;border:0;border-radius:8px;padding:6px 12px
 <div id="wrap">
   <div id="bar"><b>学习游戏盒 · 浏览器演示</b><button id="next">下一玩法 ›</button></div>
   <canvas id="game"></canvas>
-  <div id="hint">点画面里的按钮切换玩法。这是浏览器 mock 演示，不是微信小游戏上线版。</div>
+  <div id="hint">点画面里的按钮切换玩法；点左上角词库名可以切 Unit 或导入自己的词库。
+  这是浏览器 mock 演示（选文件走系统文件框、键盘走 prompt），不是微信小游戏上线版。</div>
 </div>
 <script>
 window.__SOURCES = __PAYLOAD__;
@@ -50,7 +56,7 @@ window.__SOURCES = __PAYLOAD__;
 <script>
 require('./game.js');
 document.getElementById('next').onclick = function () {
-  G.__LG_TOUCH({ clientX: 320, clientY: 46 });
+  window.__LG_TOUCH({ clientX: 318, clientY: 70 });   // 注意：game.js 里的 G 是函数内变量，页面层只能用 window.__LG_*
 };
 </script>
 </body>

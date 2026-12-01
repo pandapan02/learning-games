@@ -54,6 +54,65 @@ var LG = G.LG || (G.LG = {});
     buttons.push({ id: id, x: x, y: y, w: w, h: h });
   }
 
+  /* 纯色块（遮罩用） */
+  function rect(x, y, w, h, fill) {
+    if (!ctx) return;
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  /* 只登记命中区、不画东西：遮罩层、列表面板这类要用 */
+  function zone(id, x, y, w, h) {
+    buttons.push({ id: id, x: x, y: y, w: w, h: h });
+  }
+
+  function measure(str, size) {
+    if (!ctx) return 0;
+    ctx.font = 'bold ' + size + 'px -apple-system, "PingFang SC", sans-serif';
+    var m = ctx.measureText(String(str));
+    return (m && m.width) || 0;
+  }
+
+  /* 单行截断：超宽就截断加省略号（词库名太长时用） */
+  function fit(str, maxW, size) {
+    str = String(str);
+    if (measure(str, size) <= maxW) return str;
+    var s = str;
+    while (s.length > 1 && measure(s + '…', size) > maxW) s = s.slice(0, -1);
+    return s + '…';
+  }
+
+  /* 折行：中文按字断、英文按词断，返回行数组 */
+  function wrap(str, maxW, size) {
+    var lines = [];
+    String(str).split('\n').forEach(function (para) {
+      var tokens = para.match(/[A-Za-z0-9'’.,!?;:\-\/]+|[\s\S]/g) || [];
+      var line = '';
+      for (var i = 0; i < tokens.length; i++) {
+        var t = tokens[i];
+        if (measure(line + t, size) <= maxW) { line += t; continue; }
+        if (line) { lines.push(line); line = ''; }
+        if (measure(t, size) > maxW) {          // 单个 token 就超宽 → 硬切
+          for (var j = 0; j < t.length; j++) {
+            if (measure(line + t[j], size) > maxW) { lines.push(line); line = t[j]; }
+            else line += t[j];
+          }
+        } else line = t;
+      }
+      lines.push(line);
+    });
+    return lines;
+  }
+
+  function save() { if (ctx) ctx.save(); }
+  function restore() { if (ctx) ctx.restore(); }
+  function clipRect(x, y, w, h) {
+    if (!ctx) return;
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+  }
+
   /* 触摸命中：从后往前找，后画的盖在前面 */
   function hit(px, py) {
     for (var i = buttons.length - 1; i >= 0; i--) {
@@ -67,6 +126,8 @@ var LG = G.LG || (G.LG = {});
     W: W, H: H,
     init: init, clear: clear, text: text,
     roundRect: roundRect, button: button, hit: hit,
+    rect: rect, zone: zone, measure: measure, fit: fit, wrap: wrap,
+    save: save, restore: restore, clipRect: clipRect,
     ctx: function () { return ctx; }
   };
 })(LG);

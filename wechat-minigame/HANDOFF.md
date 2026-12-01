@@ -19,21 +19,41 @@ wechat-minigame/
   game.json            小游戏配置（竖屏 portrait）
   project.config.json  已填测试号 AppID：wx39ea6759c0a3f05f
   js/
-    dict.js            147 词（湘鲁版 2024 四上，由 g4-u1to9.json 自动生成）
-    ui.js               Canvas UI 库：text / roundRect / button / hit
-    games/memo.js       ✅ 玩法1 背诵（已完成）
-    games/quiz.js       ✅ 玩法2 选择（已完成，作为适配范本）
+    dict.js            147 词（湘鲁版 2024 四上，由 g4-u1to9.json 自动生成，勿手改）
+    ui.js               Canvas UI 库：text / roundRect / button / hit / zone / fit / wrap / clipRect
+    store.js            存档：SRS / 错题本 / 成绩码 / 宠物成长（wx Storage，键前缀 lg_）
+    dicts.js            词库注册表：全册 + Unit 1..9 切片 + 私有词库
+    dictfile.js         私有词库文件层：聊天选 JSON / 校验 / 落盘 / 删除
+    dropdown.js         右上角词库下拉（手画：遮罩 + 滑出列表 + 拖动滚动）
+    dictimport.js       导入面板（菜单页 + 多行粘贴页，键盘走 wx.showKeyboard）
+    games/memo.js       ✅ 玩法1 背诵
+    games/quiz.js       ✅ 玩法2 选择
+    games/match.js      ✅ 玩法3 连线
+    games/spell.js      ✅ 玩法4 拼写
+    games/build.js      ✅ 玩法5 拼装
+    games/hangman.js    ✅ 玩法6 猜谜
+    games/snake.js      ✅ 玩法7 单词蛇
+    games/duel.js       ✅ 玩法8 对战
+    games/board.js      ✅ 玩法9 大富翁
+    games/runner.js     ✅ 玩法10 酷跑（原 Phaser 3 → 自绘重力）
+    games/adventure.js  ✅ 玩法11 冒险（原 Phaser 3 → 自绘重力 + 三关状态机）
   demo.html            浏览器演示页（源码已内联，双击即可看效果）
-  mock-wx.js           浏览器 mock：wx API + CommonJS require（工厂三参数都传了）
+  mock-wx.js           浏览器 mock：wx API + require + 内存文件系统 + 选文件 + 键盘
   README.md            验证记录
+  tools/
+    harness.js         验证沙箱（canvas/wx/Storage/文件系统 mock），三个验证器共用
+    verify.js          玩法验证（11 个玩法逐个切、绘制、点击）
+    verify_store.js    存档验证（18 项断言）
+    verify_dicts.js    下拉 + 导入验证（75 项断言）
+    build_demo.py      重新内联源码进 demo.html（改完 js 必跑）
   reference/
     web-games/*.js     11 个玩法的网页原版源码（照搬逻辑用）
     shell.js           原版调度器
     INTERFACE.md       原版接口契约
-  学习游戏盒-微信小游戏上线路线评估.html  资格/适配量/上线流程评估（在 /workspace 根目录）
 ```
 
-**已完成并验证通过**：骨架 + 背诵 + 选择两个玩法。浏览器 mock 真跑：147 词全加载、首词 excited、329160 个着色点、触摸命中、零报错。
+**已完成并验证通过（2026-12-02）**：11 个玩法全部 Canvas 化；存档（SRS/错题本/成绩码/宠物）；深色主题；词库下拉（全册 + Unit 1..9）；词库导入（聊天 JSON + 粘贴文本）。
+Node mock 真跑：11 玩法零报错（3673 次绘制调用 / 209 次点击）、存档 18/18、下拉导入 75/75。
 
 ---
 
@@ -57,6 +77,11 @@ ui.text(str, x, y, size, color, align)  // align: 'center'(默认)/'left'
 ui.roundRect(x, y, w, h, r, fill, stroke)
 ui.button(id, label, x, y, w, h, {bg, size, color, border})  // 画按钮并登记命中区
 ui.hit(px, py)                   // 返回命中的按钮 id，从后往前找
+ui.zone(id, x, y, w, h)          // 只登记命中区、不画东西（遮罩、面板用）
+ui.rect(x, y, w, h, fill)        // 纯色块（遮罩用）
+ui.fit(str, maxW, size)          // 单行截断加省略号
+ui.wrap(str, maxW, size)         // 折行，返回行数组（中文按字断、英文按词断）
+ui.clipRect(x, y, w, h) / ui.save() / ui.restore()   // 列表滚动裁切
 ui.ctx()                         // 原始 ctx，需要画特殊图形时直接用
 ```
 **需要新图元**（网格、进度条、连线、圆、精灵）就扩展 `ui.js`，别在每个玩法里各写一套。
@@ -71,6 +96,8 @@ ctx.redraw()           // 请求重绘
 ```
 触摸：`onTouch(id)` 收到的是 `ui.hit()` 返回的按钮 id，自己按前缀判断点了哪个。
 
+**注意 `ctx.dict` 现在是「当前词库」的切片**（见第 7 节），换词库会重新 `mount` 一次，玩法不要缓存 `ctx.dict` 到模块级变量。
+
 ### 3.5 配色（深色主题，2026-12-02 已改回，与网页版统一）
 用户 2026-12-02 确认改回网页版深色风格。**旧版绿白约定已作废**，勿再按旧色值改回去。
 色值取自 `reference/web-games/*.js` 高频配色：
@@ -84,41 +111,53 @@ ctx.redraw()           // 请求重绘
 
 ---
 
-## 4. 剩余 9 个玩法清单（按工作量从轻到重）
+## 4. 11 个玩法清单（全部完成，仅作记录）
 
-原版源码在 `reference/web-games/`，**逻辑照搬，只换绘制层**。已完成的两个是范本。
+原版源码在 `reference/web-games/`，逻辑照搬，只换绘制层。
 
-| 顺序 | 玩法 | 原版文件 | 原版行数 | 说明 |
+| 顺序 | 玩法 | 原版文件 | 原版行数 | 移植要点 |
 |---|---|---|---|---|
+| 1 | 背诵 | memo.js | — | 翻牌记忆 |
+| 2 | 选择 | quiz.js | — | 四选一，适配范本 |
 | 3 | 连线/配对 | match.js | 101 | 纯点击配对，最简单 |
 | 4 | 拼写 | spell.js | 123 | 字母拼单词 |
-| 5 | 拼装 | build.js | 153 | 词组拼接 |
-| 6 | 单词猜谜 | hangman.js | 434 | 猜字母，注意原版 DOM 依赖密度 |
-| 7 | 单词蛇 | snake.js | 575 | 贪吃蛇 + 单词，需要游戏循环/方向键 |
+| 5 | 拼装 | build.js | 153 | 词组拼接（固定词表按当前词库过滤，147 词里命中 8 条） |
+| 6 | 单词猜谜 | hangman.js | 434 | 猜字母，原版 DOM 依赖密度高 |
+| 7 | 单词蛇 | snake.js | 575 | 贪吃蛇 + 单词，`setInterval` 驱动，4 个方向键代替滑动 |
 | 8 | 单词对战 | duel.js | 339 | 双人对战逻辑 |
 | 9 | 单词大富翁 | board.js | 412 | 棋盘 + 骰子 |
-| 10 | 单词酷跑 | runner.js | 483 | **原用 Phaser 3**，要改成 Canvas 自绘 |
-| 11 | 单词冒险 | adventure.js | 1283 | **原用 Phaser 3，全场最大**，改动最重 |
+| 10 | 单词酷跑 | runner.js | 483 | **原用 Phaser 3** → 自绘重力（`GRAV=1800`）+ 相机偏移 |
+| 11 | 单词冒险 | adventure.js | 1283 | **原用 Phaser 3，全场最大** → 自绘重力 + 金币关/错题怪关/BOSS 三关状态机 |
 
-> 原版 README 曾写"只有 runner 用 Phaser"，实测 **adventure 也用了 Phaser.Class / Phaser.Scene**。这两个是中等偏重改动，别低估。
+> 原版 README 曾写"只有 runner 用 Phaser"，实测 **adventure 也用了 Phaser.Class / Phaser.Scene**。两个都已去掉 Phaser，无素材无音频。
 
-### 适配方法（照搬流程）
+### 再移植新玩法的流程（照搬）
 1. 读 `reference/web-games/<玩法>.js`，找出：出题/判定逻辑、计分、状态机、localStorage 存档 key。
 2. 逻辑原样搬进 `js/games/<玩法>.js` 的 `mount(ctx)`。
 3. 所有 `innerHTML / getElementById / querySelector / createElement` 换成 `ui.text / ui.button / ui.roundRect`。
 4. 所有 `localStorage` 换成 `wx.setStorageSync / getStorageSync`（见第 6 节）。
 5. 按钮用 `ui.button` 画并登记 id，触摸在 `onTouch(id)` 里处理。
 6. 在 `game.js` 里 `require` 新玩法文件（注意顺序决定玩法切换顺序）。
-7. 重新生成 `demo.html`（内联源码，见 3.2 附近的做法）。
+7. 跑 `node tools/verify.js <玩法数>` + `python tools/build_demo.py`。
 
 ---
 
-## 5. 验证方法（每做完一个玩法都要验，别攒着）
+## 5. 验证方法（每次改完都要跑，别攒着）
 
-### 浏览器 mock 验证（必做）
-- 双击 `demo.html` 看渲染；或起本地静态服务器后用浏览器+CDP/Playwright 真跑。
+### Node 验证（必做，三条命令）
+```
+node tools/verify.js 11        # 11 个玩法：逐个切、绘制调用>0、点击不报错
+node tools/verify_store.js     # 存档：SRS 三档、落盘、队列、错题本、成绩码防篡改、宠物
+node tools/verify_dicts.js     # 下拉 + 导入：切片、展开/收起/拖动/选词库、不清 SRS、JSON 校验、落盘、删除
+```
+三个脚本都兼容两种目录结构：项目内 `tools/`，或 `<上层>/tools/` + `<上层>/wechat-minigame/`。
+沙箱逻辑（canvas / wx / Storage / 文件系统 mock）统一在 `tools/harness.js`，**新增 wx API 时只改这一处**。
+改过 `js/*.js` 后先 `python tools/build_demo.py` 重建 `demo.html` 的内联源码快照（脚本会自动扫描 `js/` 下的所有模块）。
+
+### 浏览器 mock 验证
+- 双击 `demo.html` 看渲染；或起本地静态服务器后用浏览器真跑。
 - 检查：词库加载数、画布着色点 > 0、按钮触摸命中后状态变化、`console` 零报错。
-- 每次改完 `js/*.js` 都要重新内联进 `demo.html` 再验（demo.html 里的 `window.__SOURCES` 是源码快照，不自动更新）。
+- 浏览器里的三个替身：选文件走系统文件框、键盘走 `window.prompt`、确认框走 `window.confirm`；真机分别是 `wx.chooseMessageFile` / `wx.showKeyboard` / `wx.showModal`。
 
 ### 微信小游戏开发者助手（如有）
 若本地 WorkBuddy 装了「微信小游戏开发者助手」专家/Skill，可用它的 `run_game` + `get_logs` + `capture_screenshot` 验（会自动注入 wx 兼容层，更接近真机）。
@@ -143,24 +182,64 @@ ctx.redraw()           // 请求重绘
 
 ---
 
-## 7. 已知边界与风险（别踩）
+## 7. 词库下拉 + 词库导入（2026-12-02 新增）
+
+### 7.1 下拉（js/dropdown.js）
+微信小游戏没有原生 select，全手画。
+- 表头上是一个常驻按钮，显示当前词库名（`全册 147 词` / `Unit 3 · 14 词`），太长用 `ui.fit` 截断加省略号。
+- 点按钮 → 全屏半透明遮罩 `rgba(6,9,14,.66)` + 从右上角滑出的面板（右留 14，`y=88`，每行 **44px**）。
+- 列表内容 = 全册 + Unit 1..9 + 自己导入的词库 + 最后一行「＋ 导入词库…」。
+- **点遮罩只收起，不换词库**；点某行 → 换词库 + 重开当前玩法 + 收起。
+- 行数超过一屏可上下拖动滚动（拖动超过 8px 不算点击，靠 `ui.save/clipRect/restore` 裁切）。
+
+**★ 换词库绝对不能清 SRS。** SRS 存在 `lg_srs`，**按词名做 key**，跟词库无关：
+同一个词出现在「全册」和「Unit 1」里共用同一条进度。`LG.dicts.setId()` 只改指针 + 记住选择（`lg_dictId`）。
+`verify_dicts.js` 里有一条专门守这个：换词库前后 `lg_srs` 的 JSON 必须一字不差。
+
+### 7.2 导入（js/dictfile.js + js/dictimport.js）
+两条路，都在导入面板里：
+1. **从微信聊天选 JSON** —— `wx.chooseMessageFile({count:1, type:'file', extension:['json']})`（基础库 2.5.0+）→ `fs.readFile({encoding:'utf8'})` → `JSON.parse` → 校验 → 存 `wx.env.USER_DATA_PATH/user_dicts/ud<时间戳>.json`（首次自动 `mkdirSync`）。
+2. **粘贴文本** —— 逐行 `excited 兴奋的` / `worried,担忧的`，自动转成同样的 JSON。
+
+**JSON 校验规则**（`LG.dictfile.validate`）：
+- 接受 `{words:[...]}` 或直接数组；每条认 `n/t`、`name/trans`、`word/meaning` 三种写法。
+- 失败一律给「第几条 + 缺哪个字段」，例如 `格式不对：第 2 条缺 trans（中文意思）`，不抛异常。
+- 单次上限 2000 词；空数组、坏 JSON 都有明确文案。
+
+**粘贴文本解析规则**（`LG.dictfile.parseText`）：找**第一个中文字**的位置切分，前面当英文、后面当意思，所以 `Take it easy. 放轻松。` 这种多词短语不会被劈开；整行没有英文的行会被跳过并在提示里报行号。
+
+**多行输入框是手画的**（小游戏没有 DOM）：点文本框 → `wx.showKeyboard({multiple:true, defaultValue, maxLength:4000})` → `wx.onKeyboardInput` 把整段值推回来 → 自己 `ui.wrap` 折行画到 Canvas 上（只显示最后 N 行，像终端一样跟着光标走）。
+
+私有词库**列表索引存 `lg_userdicts`（Storage），正文存文件**；启动时以文件为准，文件丢了就顺手清掉失效索引。
+自己导入的词库在下拉列表里带 `×`，删除前弹 `wx.showModal` 确认——**只删词库，不删 SRS 记录**。
+
+验证：`node tools/verify_dicts.js`（75 项：切片合计 147、面板几何、展开/收起、拖动不误点、换词库不清档、JSON 逐条报错、落盘路径、取消不算错、粘贴解析、界面全流程、删除）。
+
+---
+
+## 8. 已知边界与风险（别踩）
 
 - **测试号**：`wx39ea6759c0a3f05f` 只能开发调试和真机预览，**不能上传/提审/发布**。上线要注册正式小游戏账号（注册时类目选「小游戏」，选定不可改）、做微信认证（个人 30 元/1–2 天，不做就搜不到）、拿正式 AppID 和上传密钥。
 - **AppSecret 保密**：用户截图里出现过 AppSecret，那是密钥，绝不写进任何项目文件、不发任何人。
 - **词库版权**：`dict.js` 是湘鲁版 2024 四上课本词表，MIT 代码许可不覆盖词库授权。上架商业化（含广告变现）前要解决授权。另外原仓库的 `primary/junior/senior` 三大词库是人教社，若要打包一并注意。
 - **包体积**：去掉 Phaser 后体积更小，主包上限 4 MB，不是问题。
 - **游戏名**：对外只用「学习游戏盒」，不含英文/软件字样，否则触发软著要求。
+- **`wx.showKeyboard` / `wx.chooseMessageFile` 的真机行为只验证到文档层**：Node 与浏览器都是 mock。真机要确认两点——① 键盘弹起时游戏画面会不会被顶上去（小游戏里键盘是覆盖层，通常不顶）；② `chooseMessageFile` 选到的文件 `path` 能不能直接 `readFile`（文档说可以，实测要扫一次码）。
+- **Storage 上限**：单 key 1 MB、单小游戏 10 MB。私有词库正文存文件、只把索引放 Storage，就是为了不把 Storage 撑爆。单本词库上限 2000 词（约 80 KB 文件）。
+- **`user_dicts/` 只在当前微信账号下有效**：`wx.env.USER_DATA_PATH` 是沙箱目录，学生换手机/清缓存就没了，不作为长期备份。要长期留存的词库让学生把源 JSON 存在微信收藏里。
 
 ---
 
-## 8. 本地接手操作清单（给用户）
+## 9. 本地接手操作清单（给用户）
 
 1. 解压 `wechat-minigame.zip` 到本地目录，如 `D:\wechat-minigame`。
-2. 用 WorkBuddy 打开这个文件夹，发一句：**"读 HANDOFF.md，接着把剩下的 9 个玩法重画成 Canvas 版，每做完一个验证一次。"**
-3. 想先看效果：双击 `demo.html`。
+2. 用 WorkBuddy 打开这个文件夹，发一句：**"读 HANDOFF.md，先跑三个验证器确认现状，再按我说的改。"**
+3. 想先看效果：双击 `demo.html`（下拉、切 Unit、导入都能点）。
 4. 想真机看：微信开发者工具导入 `wechat-minigame/` 目录，点预览扫码。
+5. 本地完整路径（当前这台机器）：`C:\Users\panda-pan\WorkBuddy\2026-12-02-00-56-45\wechat-minigame`
+   —— 别导入同级的 `wechat-minigame-green-backup`（旧绿白主题备份，已作废）。
 
-## 9. 用户偏好（少返工）
+## 10. 用户偏好（少返工）
 
 - 简体中文，结论先行，回复简短。
 - 别改无关文件；每次只动一个点。
