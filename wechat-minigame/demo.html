@@ -16,7 +16,9 @@ button{background:#1d242e;color:#fff;border:0;border-radius:8px;padding:6px 12px
 </head>
 <body>
 <div id="wrap">
-  <div id="bar"><b>学习游戏盒 · 浏览器演示</b><button id="next">下一玩法 ›</button></div>
+  <div id="bar"><b>学习游戏盒 · 浏览器演示</b>
+    <span><select id="pick"></select> <button id="next">下一玩法 ›</button></span>
+  </div>
   <canvas id="game"></canvas>
   <div id="hint">点画面里的按钮切换玩法；点左上角词库名可以切 Unit 或导入自己的词库。
   这是浏览器 mock 演示（选文件走系统文件框、键盘走 prompt），不是微信小游戏上线版。</div>
@@ -30,6 +32,20 @@ require('./game.js');
 document.getElementById('next').onclick = function () {
   window.__LG_TOUCH({ clientX: 266, clientY: 23 });   // 注意：game.js 里的 G 是函数内变量，页面层只能用 window.__LG_*
 };
+/* 直接跳到某个玩法：11 个玩法靠「下一玩法」翻太慢 */
+(function () {
+  var sel = document.getElementById('pick');
+  var games = (window.LG && window.LG.games) || [];
+  games.forEach(function (g, i) {
+    var o = document.createElement('option');
+    o.value = i;
+    o.textContent = (i + 1) + '. ' + g.name;
+    sel.appendChild(o);
+  });
+  sel.onchange = function () {
+    if (window.LG && window.LG.goto) window.LG.goto(parseInt(sel.value, 10));
+  };
+})();
 </script>
 </body>
 </html>
