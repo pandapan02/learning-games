@@ -1,7 +1,13 @@
 {
   "project": "learning-games",
-  "updated": "2026-12-03",
-  "note": "两版的机器可读清单；字段参考 OpenGame 的 templates/games/*/game.json",
+  "snapshot": {
+    "taken": "2026-12-03",
+    "main": "99d73a43dcc6",
+    "wechat-minigame": "e8a4ece23aed",
+    "how_to_recheck": "git ls-tree -r <branch> -- wechat-minigame/js/games 或看 GitHub 的 tree",
+    "why_no_sizes": "行数/字节数会随每次改动变，冻结在文档里迟早对不上。要判断新旧就看 commit。"
+  },
+  "field_note": "字段命名风格借自 OpenGame 的 templates/games/*/game.json（id / title / genre / status / controls 那一套），但不是它的字段集——那份是【单个游戏】的元数据，这份是【两条分支同一个玩法】的对照，所以多了 branch/by。",
   "items": [
     {
       "id": "adventure",
@@ -9,13 +15,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/adventure.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 12659
+        "source": "wechat-minigame/js/games/adventure.js"
       }
     },
     {
@@ -24,13 +31,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/board.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 7750
+        "source": "wechat-minigame/js/games/board.js"
       }
     },
     {
@@ -39,13 +47,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/build.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 7120
+        "source": "wechat-minigame/js/games/build.js"
       }
     },
     {
@@ -54,13 +63,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/duel.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 6121
+        "source": "wechat-minigame/js/games/duel.js"
       }
     },
     {
@@ -69,13 +79,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/hangman.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 6742
+        "source": "wechat-minigame/js/games/hangman.js"
       }
     },
     {
@@ -84,13 +95,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/match.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 3970
+        "source": "wechat-minigame/js/games/match.js"
       }
     },
     {
@@ -99,13 +111,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/memo.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 1427
+        "source": "wechat-minigame/js/games/memo.js"
       }
     },
     {
@@ -114,13 +127,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/quiz.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 2806
+        "source": "wechat-minigame/js/games/quiz.js"
       }
     },
     {
@@ -129,13 +143,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/runner.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 7810
+        "source": "wechat-minigame/js/games/runner.js"
       }
     },
     {
@@ -144,13 +159,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/snake.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 9882
+        "source": "wechat-minigame/js/games/snake.js"
       }
     },
     {
@@ -159,13 +175,14 @@
       "web": {
         "branch": "main",
         "by": "dsh",
-        "status": "live"
+        "status": "live",
+        "source": "games/spell.js"
       },
       "minigame": {
         "branch": "wechat-minigame",
         "by": "workbuddy",
         "status": "mock-verified",
-        "bytes": 4143
+        "source": "wechat-minigame/js/games/spell.js"
       }
     }
   ]
