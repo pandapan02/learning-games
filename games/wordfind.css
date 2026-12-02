@@ -1,0 +1,28 @@
+/* 字母找词（Word Search）的样式
+   独立成文件，主应用和 demo 页共用同一份，免得两边漂移 */
+
+.wfWrap{display:flex;flex-direction:column;gap:1.6vmin;height:100%;padding:1.6vmin;box-sizing:border-box}
+
+.wfHead{display:flex;justify-content:space-between;align-items:center;
+  font-size:3vmin;font-weight:800;color:#cfd8e3;padding:0 .4vmin}
+
+.wfGrid{display:grid;grid-template-columns:repeat(8,1fr);
+  aspect-ratio:1/1;width:100%;max-height:72vmin;gap:2px;
+  touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+
+.wfCell{display:flex;align-items:center;justify-content:center;
+  background:#161d27;border:1px solid #222c38;border-radius:6px;
+  font-size:4.2vmin;font-weight:800;color:#e6edf5;letter-spacing:.02em;
+  transition:background .08s,color .08s}
+
+.wfCell.sel{background:#2a4a6a;color:#fff;border-color:#3d78a8}
+.wfCell.hit{background:#12251c;color:#3ddc97;border-color:#1d3b2a;opacity:.6}
+
+.wfFound{display:flex;flex-wrap:wrap;gap:.6vmin;min-height:6vmin;align-items:center}
+.wfWord{font-size:2.5vmin;color:#5c6a7d;letter-spacing:.12em;font-family:ui-monospace,monospace}
+.wfWord.ok{color:#3ddc97;letter-spacing:0;font-family:inherit;font-weight:700;
+  background:#12251c;border:1px solid #1d3b2a;border-radius:6px;padding:.35vmin .9vmin}
+
+.wfTip{min-height:4.4vmin;text-align:center;font-size:2.9vmin;font-weight:700;color:#8794a7}
+.wfTip.ok{color:#3ddc97}
+.wfTip.bad{color:#ff8fa0}
