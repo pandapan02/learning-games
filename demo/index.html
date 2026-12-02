@@ -53,6 +53,8 @@
 <script>
 /* 最小壳：不排期、不存档、不养宠物，只负责把一个玩法挂起来 */
 var LG = { games: [], register: function (def) { LG.games.push(def); } };
+/* 这个页在 /demo/ 下，资源要从上一级找 */
+LG.assetBase = '../runner-assets/';
 </script>
 
 <!-- Phaser 放在 runner / adventure 之前；没有它那两个会走降级分支 -->
