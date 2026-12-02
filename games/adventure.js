@@ -8,8 +8,9 @@
 (function () {
   if (typeof Phaser === 'undefined') {
     LG.register({
-      id: 'adventure', name: '🗺️ 单词冒险',
-    kind: 'game',   // 三关 + BOSS，有血量
+      id: 'adventure',
+      kind: 'game',   // 三关 + BOSS，有血量
+      name: '🗺️ 单词冒险',
       goal: '两关：先闯关，再把错的重新打倒',
       desc: '需要 Phaser，当前没加载到',
       subjects: ['en'],
@@ -86,6 +87,7 @@
 
   LG.register({
     id: 'adventure',
+    kind: 'game',   // 三关 + BOSS，有血量
     name: '🗺️ 单词冒险',
     goal: '两关：先闯关，再把错的字重新打倒',
     desc: '第一关金币+怪，第二关把刚才错的词全变成怪',
