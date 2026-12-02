@@ -271,12 +271,8 @@ LG.register({
     }
 
     function finish(win) {
-      ctx.finish({
-        right: cleared,
-        wrong: LIVES - lives,
-        total: pickedWords.length,
-        win: win
-      });
+      ctx.finish('🧩 找配对 ' + cleared + '/' + pickedWords.length +
+        (win ? '　清屏' : '　超时'));
     }
 
     function shuffle(a) {
