@@ -31,7 +31,7 @@ LG.register({
     var PAIRS = 8;          // 一局几组
     var COLS = 3;           // 散落网格的列数（4 列时块宽只有 71px，playground 会折行）
     var LIVES = 3;          // 允许点错几次
-    var JITTER = 14;        // 每个块额外抖动的像素（制造「散落感」）
+    var JITTER = 7;         // 抖动像素。14 时相邻块会压 20px，7 刚好有散落感又不重叠
 
     /* ── 状态 ── */
     var tiles = [];         // [{id, text, pairId, side, x, y, w, h, gone, el}]
@@ -76,61 +76,82 @@ LG.register({
     var elLives = root.querySelector('#lgMtLives');
     var elHint = root.querySelector('#lgMtHint');
 
-    // board 进 DOM 之后才能量到真实宽度
     board.style.position = 'relative';
-    layout();
 
     // 画块
     tiles.forEach(function (t) {
       var d = document.createElement('div');
       d.className = 'lgMtTile lgMt' + (t.side === 'en' ? 'En' : 'Cn');
       d.textContent = t.text;
-      d.style.transform = 'translate(' + t.x + 'px,' + t.y + 'px)';
-      d.style.width = t.w + 'px';
-      d.style.height = t.h + 'px';
       d.setAttribute('data-id', t.id);
       d.setAttribute('data-pair', String(t.pairId));   // 调试用：同编号的两块才是一对
       t.el = d;
       board.appendChild(d);
     });
 
-    board.style.height = (boardHeight() + 'px');
+    // 块都进了 DOM 才量得到真实高度（中文会折行），所以布局放在这里
+    layout();
 
     paintLives();
     bindTap();
 
     /* ══════════ 布局 ══════════ */
 
-    function boardHeight() {
-      var rows = Math.ceil(tiles.length / COLS);
-      return rows * 78 + 20;
-    }
-
-    function layout() {
-      // 容器宽度拿不到时给个兜底（挂载瞬间可能还是 0）
+    /* 统一的排布：块宽要给左右抖动各留 JITTER，行高按该行最高那块算。
+       原来固定 62px 高 + 抖动不占位，中文一折行就压到邻块上。 */
+    function place(list, animate) {
       var W = (board && board.clientWidth) || (root.clientWidth) || 340;
       var gap = 8;
-      // 左右各留 JITTER 的抖动余量，否则最右列会被抖出屏幕
-      var usable = W - JITTER * 2;
-      var cw = Math.floor((usable - gap * (COLS + 1)) / COLS);
-      var ch = 62;
+      var cellW = Math.floor((W - gap * (COLS + 1)) / COLS);
+      var cw = Math.max(64, cellW - JITTER * 2);
 
-      tiles.forEach(function (t, i) {
+      // 1) 先定宽度；长词缩字号，别硬断成两行
+      list.forEach(function (t) {
+        t.w = cw;
+        if (t.el) {
+          var n = (t.text || '').length;
+          t.el.style.fontSize = n > 11 ? '12px' : n > 9 ? '13px' : n > 7 ? '15px' : '';
+          t.el.style.width = cw + 'px';
+        }
+      });
+
+      // 2) 量真实高度，逐行取最大值
+      var rows = [];
+      list.forEach(function (t, i) {
+        var r = Math.floor(i / COLS);
+        var h = (t.el && t.el.offsetHeight) || 62;
+        rows[r] = Math.max(rows[r] || 0, h);
+      });
+
+      // 3) 纵向抖动只能用行内剩下的空隙
+      var y = 10, rowTop = [];
+      rows.forEach(function (h, r) { rowTop[r] = y; y += h + 10; });
+
+      list.forEach(function (t, i) {
         var col = i % COLS;
         var row = Math.floor(i / COLS);
         var jx = (Math.random() * 2 - 1) * JITTER;
-        var jy = (Math.random() * 2 - 1) * (JITTER * 0.6);
-        t.w = cw;
-        t.h = ch;
-        t.gx = JITTER + gap + col * (cw + gap);
-        t.gy = 10 + row * (ch + 10);
-        // 抖动后夹回容器内
-        var x = t.gx + jx;
-        var maxX = W - cw - 2;
-        t.x = Math.round(Math.max(2, Math.min(maxX, x)));
+        var own = (t.el && t.el.offsetHeight) || 62;
+        var slack = Math.max(0, rows[row] - own);
+        var jy = (Math.random() * 2 - 1) * Math.min(JITTER * 0.6, slack / 2);
+
+        t.gx = gap + JITTER + col * (cw + JITTER * 2 + gap);
+        t.gy = rowTop[row];
+        t.x = Math.round(Math.max(2, Math.min(W - cw - 2, t.gx + jx)));
         t.y = Math.round(t.gy + jy);
+
+        if (t.el) {
+          t.el.style.transition = animate
+            ? 'transform .28s cubic-bezier(.2,.9,.3,1)'
+            : 'none';
+          t.el.style.transform = 'translate(' + t.x + 'px,' + t.y + 'px)';
+        }
       });
+
+      board.style.height = (y + 10) + 'px';
     }
+
+    function layout() { place(tiles, false); }
 
     /* ══════════ 交互 ══════════ */
 
@@ -190,12 +211,9 @@ LG.register({
         x.el.classList.remove('sel');
       });
 
-      // 上报：用英文那一侧的词
+      // 上报：用英文那一侧的词。壳要的是【词名字符串】，不是词对象
       var en = a.side === 'en' ? a.text : b.text;
-      ctx.onResult(
-        dict.find(function (w) { return w.name === en; }) || { name: en },
-        true
-      );
+      ctx.onResult(en, true, 2);
 
       cleared++;
       if (elDone) elDone.textContent = cleared;
@@ -224,8 +242,7 @@ LG.register({
 
       var en = a.side === 'en' ? a.text : (b.side === 'en' ? b.text : '');
       if (en) {
-        var w = dict.find(function (x) { return x.name === en; });
-        if (w) ctx.onResult(w, false);
+        if (en) ctx.onResult(en, false, 0);
       }
 
       timer = setTimeout(function () {
@@ -241,19 +258,7 @@ LG.register({
     /* ══════════ 塌缩：把剩下的块按网格重新排 ══════════ */
 
     function collapse() {
-      var alive = tiles.filter(function (t) { return !t.gone; });
-      var W = board.clientWidth || 340;
-      var gap = 8;
-      var cw = Math.floor((W - JITTER * 2 - gap * (COLS + 1)) / COLS);
-      alive.forEach(function (t, i) {
-        var col = i % COLS;
-        var row = Math.floor(i / COLS);
-        t.el.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1)';
-        t.el.style.transform = 'translate(' +
-          (JITTER + gap + col * (cw + gap)) + 'px,' +
-          (10 + row * 72) + 'px)';
-      });
-      board.style.height = (Math.ceil(alive.length / COLS) * 72 + 20) + 'px';
+      place(tiles.filter(function (t) { return !t.gone; }), true);
     }
 
     /* ══════════ 收尾 ══════════ */
@@ -306,7 +311,7 @@ LG.register({
     '.lgMtBar b{color:#ffc857;font-size:17px}',
     '.lgMtLives{font-size:16px;letter-spacing:2px}',
     '.lgMtBoard{position:relative;width:100%}',
-    '.lgMtTile{position:absolute;left:0;top:0;display:flex;align-items:center;',
+    '.lgMtTile{position:absolute;left:0;top:0;display:flex;align-items:center;min-height:62px;',
     'justify-content:center;text-align:center;padding:4px;border-radius:12px;',
     'cursor:pointer;user-select:none;box-sizing:border-box;',
     'transition:transform .18s,border-color .15s,background .15s}',
