@@ -26,9 +26,12 @@ LG.register({
     var words = [];      /* 今天这 5 个词 */
     var idx = 0;         /* 当前第几题 */
     var right = 0;       /* 答对几题 */
+    var streak = 0, bestStreak = 0;  /* 连对：连续答对几个、这一轮最多连对几个 */
+    var wrongList = [];              /* 这轮答错的词，用来「再记一遍」 */
     var answered = false;
     var cur = null, opts = [], acts = null;
     var dateKey = 0;
+    var redoMode = false;            /* 是不是在练错题 */
 
     /* ── 确定性随机：同一个种子永远给同一串数 ── */
     function mix(n) {
@@ -72,8 +75,12 @@ LG.register({
       '<div id="dTip" class="lgTip" style="font-size:2.8vmin;min-height:4vmin"></div></div>' +
       '<div id="dActs" class="lgActs c4"></div>';
 
+    function total() { return words.length; }
+
     function label() {
-      return '📅 ' + dateLabel() + '　第 ' + (idx + 1) + '/' + N + ' 题　答对 ' + right;
+      var tail = streak >= 2 ? '　连对 ' + streak : '';
+      return (redoMode ? '📝 错词重练' : '📅 ' + dateLabel()) + '　第 ' + (idx + 1) + '/' + total() +
+        ' 题　答对 ' + right + tail;
     }
 
     function next() {
@@ -82,8 +89,9 @@ LG.register({
       cur = words[idx];
       var rightT = (cur.trans && cur.trans[0]) || cur.name;
 
-      /* 选项顺序也按日期+题号定，大家看到的排列一样 */
-      var r2 = rngOf(dateKey * 131 + idx * 17 + 5);
+      /* 选项顺序也按日期+题号定，大家看到的排列一样。
+         错题重练加 9000 偏移：换一套排列，但仍然确定。 */
+      var r2 = rngOf(dateKey * 131 + idx * 17 + 5 + (redoMode ? 9000 : 0));
       var pool = ctx.dict.filter(function (x) {
         return ((x.trans && x.trans[0]) || x.name) !== rightT;
       });
@@ -123,12 +131,16 @@ LG.register({
 
       if (ok) {
         right++;
+        streak++;
+        if (streak > bestStreak) bestStreak = streak;
         el.classList.add('ok2');
         Array.from(acts.children).forEach(function (x) {
           if (x !== el) x.classList.add('dim');
         });
         ctx.onResult(cur.name, true, 2);
       } else {
+        streak = 0;
+        if (wrongList.indexOf(cur) < 0) wrongList.push(cur);
         el.classList.add('bad2');
         Array.from(acts.children).forEach(function (x) {
           if (x.textContent === rightT) x.classList.add('ok2');
@@ -143,25 +155,51 @@ LG.register({
       setTimeout(next, ok ? 550 : 1300);
     }
 
+    /* 答错的那几个再练一轮：题目用错词，排列也按日期定 */
+    function startRedo() {
+      if (!wrongList.length) return;
+      words = wrongList.slice();
+      redoMode = true;
+      idx = 0; right = 0; streak = 0; bestStreak = 0;
+      wrongList = [];
+      next();
+    }
+
+    /* 重做今天这套：回到日期定的那 5 个词 */
+    function startAgain() {
+      redoMode = false;
+      words = pickWords(ctx.dict);
+      idx = 0; right = 0; streak = 0; bestStreak = 0;
+      wrongList = [];
+      next();
+    }
+
     function endRound() {
-      var full = right === N;
-      root.querySelector('#dTag').textContent = '📅 ' + dateLabel() + '　已完成';
-      root.querySelector('#dWord').textContent = right + '/' + N;
-      root.querySelector('#dPh').textContent = full ? '今天全对' : '错的词已经进错题本';
+      var full = right === total();
+      var medal = full ? '🏅 全对 · ' : '';
+      root.querySelector('#dTag').textContent =
+        (redoMode ? '📝 错词重练' : '📅 ' + dateLabel()) + '　已完成';
+      root.querySelector('#dWord').textContent = right + '/' + total();
+      root.querySelector('#dPh').textContent =
+        medal + '最佳连对 x ' + bestStreak + (full ? '' : ' · 错的词进了错题本');
       root.querySelector('#dTip').textContent = '';
 
       acts = root.querySelector('#dActs');
       acts.className = 'lgActs c1';
-      acts.innerHTML = '<div class="lgAct show">重做今天这套</div>';
-      acts.firstChild.onclick = function () {
-        idx = 0; right = 0;
-        next();
-      };
+      var html = '';
+      if (wrongList.length) {
+        html += '<div class="lgAct show" id="dRedo">再记一遍这 ' + wrongList.length + ' 个</div>';
+      }
+      html += '<div class="lgAct show" id="dAgain">重做今天这套</div>';
+      acts.innerHTML = html;
+      var redoBtn = acts.querySelector('#dRedo');
+      if (redoBtn) redoBtn.onclick = startRedo;
+      acts.querySelector('#dAgain').onclick = startAgain;
 
-      if (ctx.stage) ctx.stage('今日五词 ' + right + '/' + N);
+      if (ctx.stage) ctx.stage((redoMode ? '错词重练 ' : '今日五词 ') + right + '/' + total());
       /* 这一行是给学生截图发群的，尽量短 */
-      ctx.finish('📅 ' + dateLabel() + ' 今日五词 ' + right + '/' + N +
-        (full ? ' 全对' : ''));
+      ctx.finish((redoMode ? '📝 错词重练 ' : '📅 ' + dateLabel() + ' 今日五词 ') +
+        right + '/' + total() + (full ? ' 🏅全对' : ''));
     }
 
     /* ── 开局 ── */
@@ -171,7 +209,8 @@ LG.register({
       return { destroy: function () {} };
     }
     words = pickWords(ctx.dict);
-    idx = 0; right = 0;
+    idx = 0; right = 0; streak = 0; bestStreak = 0;
+    wrongList = []; redoMode = false;
     next();
 
     return { destroy: function () {} };
