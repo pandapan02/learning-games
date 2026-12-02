@@ -20,8 +20,9 @@
    `id: 'x', name: 'y',` 在同一行时，插入带 `//` 注释的字段会让 `name` 消失。
    插入前先看这一行后面还有没有东西，有就拆行。
 
-3. **只能用 `root.querySelector`，不能用 `document.getElementById`。**
+3. **找玩法自己的元素只能用 `root.querySelector`，不能用 `document.getElementById`。**
    换玩法时壳会清空 `root`，用 document 会抓到残留或 `null`。
+   （例外：给 `document.head` 注入样式时，用唯一 id 判断有没有注入过是合理的。）
 
 ## 两条硬约束
 
