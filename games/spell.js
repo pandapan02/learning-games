@@ -1,7 +1,9 @@
 /* ══════════ 玩法：拼写填空 ══════════
    看中文 + 音标，把单词拼出来。点字母块，或直接敲键盘。 */
 LG.register({
-  id: 'spell', name: '拼写', icon: '⌨️',
+  id: 'spell',
+  kind: 'word',   // 听音拼词，拼错标红但不清空
+  name: '拼写', icon: '⌨️',
   goal: '听中文能一个字母不差地拼出来',
   subjects: ['en'],  desc: '看释义和音标，把单词一个字母一个字母拼出来',
   mount: function (root, ctx) {
