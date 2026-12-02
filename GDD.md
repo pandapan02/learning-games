@@ -96,7 +96,12 @@ mount: function (root, ctx) {
 **两条硬约束**：
 
 1. **答错必须调 `ctx.onResult(name, false)`** —— 否则这个词进不了错题本，练习就白做了。
-2. **只能用 `root.querySelector`，绝对不能用 `document.getElementById`** —— 换玩法时壳会清空 root，用 document 会抓到上一个玩法的残留，或者抓到 `null` 直接报错。
+2. **找玩法自己的元素只能用 `root.querySelector`，不能用 `document.getElementById`**
+   —— 换玩法时壳会清空 root，用 document 会抓到上一个玩法的残留，或者抓到 `null` 直接报错。
+
+   **有一个例外**：往 `document.head` 注入 `<style>` 时，用 `document.getElementById('xxxStyle')`
+   判断有没有注入过是合理的（样式本来就活在 head 里，塞进 root 会被清掉）。
+   但那个 id 要唯一，且只用于这一件事。`templates/matchup/game.js` 就是这么做的。
 
 ---
 
