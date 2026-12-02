@@ -1,5 +1,5 @@
 {
-  "appid": "touristappid",
+  "appid": "wx39ea6759c0a3f05f",
   "projectname": "学习游戏盒",
   "description": "湘鲁版四上 147 词 · Canvas 版",
   "compileType": "game",
@@ -31,7 +31,10 @@
   "libVersion": "3.5.0",
   "simulatorPluginLibVersion": {},
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      { "type": "folder", "value": "toy" },
+      { "type": "file", "value": "toy-upload.zip" }
+    ],
     "include": []
   },
   "isGameTourist": false,

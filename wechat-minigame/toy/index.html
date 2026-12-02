@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>单词行动 · 今日5词</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#E8F5E9;color:#1B3D24;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#wrap{max-width:430px;margin:0 auto;min-height:100vh;padding:12px 14px 30px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.bar h1{font-size:17px;margin:0;color:#1B3D24}
+select{font-size:14px;padding:7px 9px;border:1px solid #2E7D32;border-radius:9px;background:#fff;color:#1B3D24}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 3px 12px rgba(27,61,36,.10);margin-bottom:12px}
+.field{background:linear-gradient(160deg,#1B3D24,#2E7D32);border-radius:14px;height:150px;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;padding:10px 14px}
+.field:before{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:#A5D6A7;opacity:.7}
+.hero,.foe{position:relative;z-index:1;width:92px;text-align:center}
+.hero img,.foe img{width:68px;height:78px;object-fit:contain;image-rendering:pixelated}
+.hp{height:8px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:3px}
+.hp i{display:block;height:100%;background:#8FDCA8;transition:width .3s}
+.foe .hp i{background:#FF6F00}
+.hpTxt{font-size:11px;color:#fff;margin-top:3px}
+.hero.hit{animation:shake .35s}
+.foe.hit{animation:flash .35s}
+@keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+@keyframes flash{0%{transform:scale(1)}40%{transform:scale(1.16);filter:brightness(2)}100%{transform:scale(1)}}
+.fly{position:absolute;left:50%;top:24px;transform:translateX(-50%);font-size:22px;font-weight:800;color:#FF6F00;pointer-events:none;animation:fly .8s forwards}
+@keyframes fly{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-22px)}}
+.q{font-size:32px;font-weight:800;text-align:center;margin:16px 0 4px;word-break:break-word}
+.sub{text-align:center;color:#5F7A63;font-size:13px;margin-bottom:12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{min-height:56px;border:2px solid #C8E6C9;border-radius:12px;background:#F1F8E9;color:#1B3D24;font-size:16px;font-weight:600;padding:8px;transition:.12s}
+.opt:active{transform:scale(.96)}
+.opt.ok{background:#C8E6C9;border-color:#2E7D32}
+.opt.no{background:#FFEBEE;border-color:#C62828;color:#C62828}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#C8E6C9}
+.dots i.done{background:#2E7D32}
+.dots i.wrong{background:#FF6F00}
+.mode{display:flex;gap:8px;margin-bottom:10px}
+.mode button{flex:1;padding:8px;border:1px solid #2E7D32;border-radius:9px;background:#fff;color:#2E7D32;font-size:14px}
+.mode button.on{background:#2E7D32;color:#fff}
+h2{font-size:20px;margin:4px 0 10px}
+.big{font-size:26px;font-weight:800;color:#2E7D32}
+.row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #E8F5E9;font-size:15px}
+.row:last-child{border:0}
+.row .en{font-weight:700}
+.row .bad{color:#FF6F00;font-size:13px}
+.row .good{color:#2E7D32;font-size:13px}
+.act{display:flex;gap:10px;margin-top:14px}
+.act button{flex:1;padding:13px;border:0;border-radius:12px;background:#2E7D32;color:#fff;font-size:15px;font-weight:700}
+.act button.ghost{background:#F1F8E9;color:#2E7D32;border:1px solid #2E7D32}
+.tip{font-size:12px;color:#5F7A63;text-align:center;margin-top:10px;line-height:1.5}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div class="bar">
+    <h1>单词行动 · 今日5词</h1>
+    <select id="unit"><option value="all">全册 147 词</option></select>
+  </div>
+
+  <div id="battle">
+    <div class="field">
+      <div class="hero" id="hero"><img src="assets/bunny1_stand.png" alt=""><div class="hp"><i id="php" style="width:100%"></i></div><div class="hpTxt" id="pht">♥ ♥ ♥</div></div>
+      <div class="foe" id="foe"><img src="assets/bunny2_stand.png" alt=""><div class="hp"><i id="ehp" style="width:100%"></i></div><div class="hpTxt">错题怪</div></div>
+      <div id="fly"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="mode">
+        <button id="m1" class="on">看词选意</button>
+        <button id="m2">看意选词</button>
+      </div>
+      <div class="q" id="q">—</div>
+      <div class="sub" id="sub">答对就开火，答错掉一颗心</div>
+      <div class="opts" id="opts"></div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div class="tip">一轮 5 词 · 错词会留到下一轮继续复习 · 进度只存在这台设备上</div>
+  </div>
+
+  <div id="result" class="hide">
+    <div class="card">
+      <h2>任务完成</h2>
+      <div class="big" id="rscore">+0 XP</div>
+      <div class="sub" id="rsub"></div>
+      <div id="rows"></div>
+      <div class="act">
+        <button class="ghost" id="again">再来一轮</button>
+        <button id="change">换个单元</button>
+      </div>
+      <div class="tip">橙色是错过的词；订正后仍会保留标记，方便下次重点复习。</div>
+    </div>
+  </div>
+</div>
+
+<script src="words.js"></script>
+<script src="logic.js"></script>
+<script>
+(function () {
+  var L = window.TOY, words = window.TOY_WORDS;
+  var KEY = 'toy5_history_v1';
+  var history = {};
+  try { history = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { history = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(history)); } catch (e) {} }
+
+  var unit = 'all', mode = 'w2t', state = null, locked = false;
+
+  /* 单元选择：全册 + Unit 1~9，都是内置选项，不允许用户输入文字 */
+  var sel = document.getElementById('unit');
+  var units = {};
+  words.forEach(function (w) { units[w.u] = (units[w.u] || 0) + 1; });
+  Object.keys(units).sort(function (a, b) { return a - b; }).forEach(function (u) {
+    var o = document.createElement('option');
+    o.value = u; o.textContent = 'Unit ' + u + ' · ' + units[u] + ' 词';
+    sel.appendChild(o);
+  });
+  sel.onchange = function () { unit = sel.value; start(); };
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('m1').className = m === 'w2t' ? 'on' : '';
+    document.getElementById('m2').className = m === 'w2t2' ? 'on' : '';
+    if (state) paint();
+  }
+  document.getElementById('m1').onclick = function () { setMode('w2t'); };
+  document.getElementById('m2').onclick = function () { setMode('w2t2'); };
+
+  function start() {
+    state = L.newRound(L.pickRound(words, unit, 5));
+    locked = false;
+    document.getElementById('battle').className = '';
+    document.getElementById('result').className = 'hide';
+    paint();
+  }
+
+  function paint() {
+    if (!state) return;
+    if (L.done(state) || !L.alive(state)) return finish();
+    var it = state.list[state.i], w = it.w;
+    var field = mode === 'w2t' ? 't' : 'n';
+    var opts = L.options(words, w, null, field);
+    document.getElementById('q').textContent = mode === 'w2t' ? w.n : w.t;
+    document.getElementById('sub').textContent = mode === 'w2t' ? (w.p ? '/' + w.p + '/' : '选出正确的中文意思') : '选出对应的英文单词';
+    var box = document.getElementById('opts'); box.innerHTML = '';
+    opts.forEach(function (o) {
+      var b = document.createElement('button');
+      b.className = 'opt'; b.textContent = o;
+      b.onclick = function () { answer(b, o === w[field]); };
+      box.appendChild(b);
+    });
+    var dots = document.getElementById('dots'); dots.innerHTML = '';
+    state.list.forEach(function (x, i) {
+      var d = document.createElement('i');
+      d.className = i < state.i ? (x.ok ? 'done' : 'wrong') : '';
+      dots.appendChild(d);
+    });
+    document.getElementById('php').style.width = (state.hearts / 3 * 100) + '%';
+    document.getElementById('pht').textContent = new Array(state.hearts + 1).join('♥') || '—';
+    document.getElementById('ehp').style.width = ((5 - state.i) / 5 * 100) + '%';
+  }
+
+  function answer(btn, ok) {
+    if (locked || !state || state.i >= state.list.length) return;
+    locked = true;
+    btn.className = 'opt ' + (ok ? 'ok' : 'no');
+    L.answer(state, ok, history); save();
+
+    var fly = document.getElementById('fly');
+    fly.textContent = ok ? '命中！+XP' : '被击中 −1♥';
+    fly.style.color = ok ? '#2E7D32' : '#FF6F00';
+    fly.className = 'fly';
+    var who = ok ? 'foe' : 'hero';
+    document.getElementById(who).className = who + ' hit';
+    setTimeout(function () {
+      fly.className = '';
+      document.getElementById(who).className = who;
+      locked = false;
+      paint();
+    }, 620);
+  }
+
+  function finish() {
+    var s = L.summary(state, history);
+    document.getElementById('rscore').textContent = '+' + s.score + ' XP';
+    document.getElementById('rsub').textContent = '本轮 ' + s.total + ' 词 · 答对 ' + s.right + ' · 剩余 ' + s.hearts + ' 颗心' +
+      (s.hearts <= 0 ? '（被错题怪打倒了，错词已记下）' : '');
+    var box = document.getElementById('rows'); box.innerHTML = '';
+    s.rows.forEach(function (r) {
+      var d = document.createElement('div'); d.className = 'row';
+      var left = document.createElement('span'); left.className = 'en'; left.textContent = r.n;
+      var right = document.createElement('span');
+      if (r.everWrong) {
+        right.className = 'bad';
+        right.textContent = r.t + ' · 错 ' + r.wrong + ' 次 · 已订正';
+      } else {
+        right.className = 'good'; right.textContent = r.t + ' · 答对';
+      }
+      d.appendChild(left); d.appendChild(right); box.appendChild(d);
+    });
+    document.getElementById('battle').className = 'hide';
+    document.getElementById('result').className = '';
+  }
+
+  document.getElementById('again').onclick = start;
+  document.getElementById('change').onclick = function () {
+    document.getElementById('result').className = 'hide';
+    document.getElementById('battle').className = 'hide';   // 等上面选了单元再开局
+    try { sel.focus(); sel.showPicker && sel.showPicker(); } catch (e) {}
+  };
+
+  start();
+})();
+</script>
+</body>
+</html>

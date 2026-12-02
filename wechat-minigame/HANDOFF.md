@@ -381,3 +381,16 @@ node tools/verify_theme.js     # 双主题 + 安全区：切换/记忆、映射�
 网页原版 `reference/web-games/adventure.js:1108-1112`：`vx = 0; if (keys.left) vx = -SPEED; if (keys.right) vx = SPEED;` —— **原版不按键就站着不走**，按住才走，左右速度一样（SPEED=200）。
 小游戏版现在是「不按也自己走 150px/s，按住 → 300，按住 ← -110」，跟原版不一致。
 那边说「冒险做对了」是以为原版是自动前进，实际不是。用户确认后改成「不按不走、按住 ±200」只需动 `adventure.js` 的 `tick()` 三行。
+
+---
+
+## 13. B 站 Toy 原型「今日5词」（2026-12-03）
+
+参考《刘晓艳行动》的**机制**（答题→开火/掉血、一轮 5 词、错词留痕复盘），不搬它的肖像、语音、台词、三角洲界面。
+见 `toy/README.md`。这是一套独立网页，**不动 `js/games/` 和网页版**。
+
+- `toy/index.html` 单页 + `toy/logic.js` 纯逻辑 + `toy/words.js`（从 `js/dict.js` 摘的 147 词）+ 3 张 Kenney 小兔图。
+- `project.config.json` 的 `packOptions.ignore` 已排除 `toy/` 和 `toy-upload.zip`，微信小游戏打包不会带上它们。
+- `toy-upload.zip`（23.9 KB，根目录就是 index.html）可直接传 B 站 Toy；`node toy/verify.js` 28 项断言，含 Toy 合规检查。
+- 刻意没做拼写输入（Toy 把自由输入框列为安全红线）、昵称、外链、iframe、关注解锁。
+- B 站 Toy 关键规则（2026-12-01 官方 FAQ）：权限要申请（周二/周四处理）；整包 ≤50 MB、index.html ≤1 MB；先链接可见再转公开；**必须绑自己的视频才有流量**；分类选「游戏」未成年人不能玩；云存档/排行榜/结果卡走 SDK。
