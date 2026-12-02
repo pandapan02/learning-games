@@ -17,6 +17,7 @@
 
 LG.register({
   id: 'matchup',
+  kind: 'game',   // 限时清屏，有失败
   name: '🧩 找配对',
   icon: '🧩',
   goal: '看到英文能立刻想起中文意思，一局消掉 8 组',
