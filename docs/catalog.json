@@ -2,7 +2,7 @@
   "project": "learning-games",
   "snapshot": {
     "taken": "2026-12-03",
-    "main": "99d73a43dcc6",
+    "main": "31a7d0a880b8",
     "wechat-minigame": "e8a4ece23aed",
     "how_to_recheck": "git ls-tree -r <branch> -- wechat-minigame/js/games 或看 GitHub 的 tree",
     "why_no_sizes": "行数/字节数会随每次改动变，冻结在文档里迟早对不上。要判断新旧就看 commit。"
@@ -55,6 +55,19 @@
         "by": "workbuddy",
         "status": "mock-verified",
         "source": "wechat-minigame/js/games/build.js"
+      }
+    },
+    {
+      "id": "daily",
+      "kind": "word",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live",
+        "source": "games/daily.js"
+      },
+      "minigame": {
+        "status": "absent"
       }
     },
     {
