@@ -886,7 +886,8 @@
         initialize: function () { Phaser.Scene.call(this, { key: 'ra' }); },
 
         preload: function () {
-          var B = './runner-assets/';
+          /* 资源根目录：默认 ./runner-assets/。试验台在子目录里，会先设好 LG.assetBase */
+    var B = (typeof LG !== 'undefined' && LG.assetBase) ? LG.assetBase : './runner-assets/';
           this.load.image('b_stand', B + 'players/bunny1_stand.png');
           this.load.image('b_walk1', B + 'players/bunny1_walk1.png');
           this.load.image('b_walk2', B + 'players/bunny1_walk2.png');
