@@ -1,7 +1,9 @@
 /* ══════════ 玩法：词义连线 ══════════
    左列英文、右列中文，点一个左、点一个右，配对。全配对完进下一组。 */
 LG.register({
-  id: 'match', name: '连线', icon: '🔗',
+  id: 'match',
+  kind: 'word',   // 英中配对，点对消掉，没有失败
+  name: '连线', icon: '🔗',
   goal: '把英文和中文快速配成对，5 秒内一组',
   subjects: ['en','zh','math'],  desc: '左边英文、右边中文，点一个左再点一个右，配成对的消掉',
   mount: function (root, ctx) {
