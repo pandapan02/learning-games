@@ -1,0 +1,43 @@
+/* 填字（crossword）样式 —— 主应用和试验台共用同一份 */
+
+.cwWrap{display:flex;flex-direction:column;gap:1.2vmin;padding:1.2vmin;box-sizing:border-box}
+
+.cwHead{display:flex;justify-content:space-between;align-items:center;
+  font-size:3vmin;font-weight:800;color:#cfd8e3;padding:0 .4vmin}
+
+/* 格子：宽度撑满，行高由 aspect-ratio 保证是正方形 */
+.cwGrid{display:grid;gap:2px;width:100%;margin:0 auto}
+.cwCell{position:relative;aspect-ratio:1/1;background:#161d27;
+  border:1px solid #222c38;border-radius:4px;box-sizing:border-box}
+.cwCell.cwBlank{background:transparent;border-color:transparent}
+
+.cwNum{position:absolute;left:2px;top:0;z-index:2;font-size:2.1vmin;line-height:1.1;
+  color:#5c6a7d;font-style:normal;pointer-events:none}
+
+.cwIn{position:absolute;inset:0;z-index:1;width:100%;height:100%;box-sizing:border-box;
+  background:transparent;border:0;outline:0;text-align:center;
+  font-size:3.4vmin;font-weight:800;color:#e6edf5;text-transform:lowercase;
+  padding:0;padding-top:1vmin;caret-color:#5bb8ff}
+.cwIn:focus{background:#1d2a38}
+
+.cwIn.cwOk{color:#3ddc97;background:#12251c}
+.cwIn.cwBad{animation:cwBad .5s}
+@keyframes cwBad{
+  0%,100%{background:transparent}
+  50%{background:#3a1620;color:#ff8fa0}
+}
+
+.cwClues{display:flex;gap:2.4vmin;flex-wrap:wrap;font-size:2.5vmin}
+.cwClueGroup{flex:1 1 40%;min-width:0}
+.cwClueGroup b{display:block;color:#8794a7;font-size:2.3vmin;margin-bottom:.6vmin}
+.cwClue{display:flex;gap:.7vmin;align-items:baseline;padding:.5vmin .3vmin;
+  border-radius:4px;cursor:pointer;line-height:1.35}
+.cwClue:active{background:#1c2531}
+.cwNo{color:#ffc857;font-weight:800;min-width:2.2vmin}
+.cwMean{color:#cfd8e3;flex:1;min-width:0}
+.cwLen{color:#5c6a7d;white-space:nowrap}
+
+.cwTip{min-height:4vmin;text-align:center;font-size:2.8vmin;font-weight:700;color:#8794a7}
+.cwTip.ok{color:#3ddc97}
+
+.cwDone{opacity:.55}
