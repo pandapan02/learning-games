@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>玩法试验台 · 一个一个改</title>
+<!-- 共用的玩法样式：wordfind 自己的那份 -->
+<link rel="stylesheet" href="../games/wordfind.css">
+<style>
+  html,body{margin:0;height:100%}
+  body{background:#0b0f14;color:#e6edf5;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column}
+
+  header{padding:8px 12px;border-bottom:1px solid #1c2531;
+    display:flex;flex-direction:column;gap:6px}
+  .row{display:flex;align-items:center;gap:8px}
+  .row b{font-size:14px;white-space:nowrap}
+  select{flex:1;min-width:0;background:#161d27;color:#e6edf5;
+    border:1px solid #2a3644;border-radius:8px;padding:8px 10px;font-size:14px;font-weight:700}
+  #meta{font-size:12px;color:#8794a7;line-height:1.55}
+  #meta em{color:#5c6a7d;font-style:normal}
+  .kword{color:#5bb8ff;font-weight:700}
+  .kgame{color:#ffc857;font-weight:700}
+
+  #host{flex:1;position:relative;min-height:0;overflow:auto;padding:6px}
+  footer{padding:8px 12px;border-top:1px solid #1c2531;font-size:12px;color:#6b7a8d;
+    display:flex;justify-content:space-between;align-items:center;gap:10px}
+  #log{color:#3ddc97;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #again{background:#1c2531;color:#cfd8e3;border:1px solid #2a3644;border-radius:8px;
+    padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  #again:active{background:#243040}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <b>玩法试验台</b>
+    <select id="pick"><option>加载中…</option></select>
+  </div>
+  <div id="meta"></div>
+  <div id="bar" style="font-size:12px;color:#cfd8e3;font-weight:700"></div>
+</header>
+
+<div id="host"></div>
+
+<footer>
+  <span id="log">选一个玩法</span>
+  <button id="again">重开这一局</button>
+</footer>
+
+<script>
+/* 最小壳：不排期、不存档、不养宠物，只负责把一个玩法挂起来 */
+var LG = { games: [], register: function (def) { LG.games.push(def); } };
+</script>
+
+<!-- Phaser 放在 runner / adventure 之前；没有它那两个会走降级分支 -->
+<script src="../phaser.min.js"></script>
+
+<script src="../games/ui.js"></script>
+<script src="../games/memo.js"></script>
+<script src="../games/quiz.js"></script>
+<script src="../games/daily.js"></script>
+<script src="../games/build.js"></script>
+<script src="../games/spell.js"></script>
+<script src="../games/match.js"></script>
+<script src="../games/snake.js"></script>
+<script src="../games/duel.js"></script>
+<script src="../games/board.js"></script>
+<script src="../games/hangman.js"></script>
+<script src="../games/runner.js"></script>
+<script src="../games/adventure.js"></script>
+<script src="../games/wordfind.js"></script>
+<script src="../templates/matchup/game.js"></script>
+
+<script>
+(function () {
+  var host = document.getElementById('host');
+  var pick = document.getElementById('pick');
+  var meta = document.getElementById('meta');
+  var log  = document.getElementById('log');
+  var again = document.getElementById('again');
+  var dict = [];
+  var inst = null;
+  var cur = null;
+
+  /* 壳的 srs 就三个方法（all / get / queue）。这里给个不排期的桩：
+     每次都给「词库前 N 个」，看重播效果够用了。 */
+  var srsStub = {
+    all: function () { return {}; },
+    get: function () { return null; },
+    queue: function (d, n) { return (d || []).slice(0, n || 15); }
+  };
+
+  function mount(def) {
+    if (inst && inst.destroy) { try { inst.destroy(); } catch (e) {} }
+    inst = null;
+    host.innerHTML = '';
+    log.textContent = '开始';
+    var barEl = document.getElementById('bar');
+    if (barEl) barEl.textContent = '';   /* 切换时清掉上一個玩法写的状态 */
+    cur = def;
+    if (!def) { host.textContent = '没找到这个玩法'; return; }
+
+    var k = def.kind === 'game'
+      ? '<span class="kgame">游戏</span>'
+      : def.kind === 'word' ? '<span class="kword">单词</span>' : '<em>无形态</em>';
+    meta.innerHTML = k + '　<em>' + (def.goal || '') + '</em><br>' + (def.desc || '');
+
+    try {
+    inst = def.mount(host, {
+      dict: dict,
+      cfg: {},
+      srs: srsStub,
+      onResult: function (word, ok, grade) {
+        log.textContent = '记录 ' + word + (ok ? ' ✅' : ' ❌');
+      },
+      stage: function (label) { log.textContent = label; },
+      finish: function (summary) { log.textContent = '结算：' + summary; },
+      openDict: function () {}
+    });
+    } catch (e) {
+      host.innerHTML = '<div style=padding:20px;color:#ff8fa0;font-size:13px>' +
+        '这个玩法在这里跑不起来：<br>' + (e && e.message ? e.message : e) + '</div>';
+      log.textContent = '出错：' + (e && e.message ? e.message : e);
+    }
+    window.__cur = inst;   /* Console 里可以 __cur.probe() 看状态 */
+  }
+
+  function fill(d) {
+    dict = Array.isArray(d) ? d : (d.words || []);
+    var defs = LG.games.slice();
+    if (!defs.length) {
+      pick.innerHTML = '<option>没加载到玩法</option>';
+      return;
+    }
+    pick.innerHTML = defs.map(function (g, i) {
+      var tag = g.kind === 'game' ? '游戏' : g.kind === 'word' ? '单词' : '?';
+      return '<option value="' + i + '">' + (g.icon ? g.icon + ' ' : '') +
+        (g.name || g.id) + '　· ' + tag + '</option>';
+    }).join('');
+    var q = new URLSearchParams(location.search).get('g');
+    var start = 0;
+    if (q) {
+      var idx = defs.findIndex(function (g) { return g.id === q; });
+      if (idx >= 0) start = idx;
+    }
+    pick.value = String(start);
+    mount(defs[start]);
+  }
+
+  pick.onchange = function () { mount(LG.games[parseInt(pick.value, 10)]); };
+  again.onclick = function () { mount(cur); };
+
+  fetch('../dict/g4-u1to9.json')
+    .then(function (r) { return r.json(); })
+    .then(fill)
+    .catch(function (e) {
+      log.textContent = '词库加载失败：' + e;
+    });
+})();
+</script>
+</body>
+</html>
