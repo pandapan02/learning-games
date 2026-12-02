@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>测试 demo · 找配对</title>
+<style>
+  html,body{margin:0;height:100%}
+  body{background:#0b0f14;color:#e6edf5;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column}
+  header{padding:10px 14px;border-bottom:1px solid #1c2531;
+    font-size:13px;color:#8794a7;display:flex;justify-content:space-between;gap:10px}
+  header b{color:#e6edf5;font-size:14px}
+  #host{flex:1;position:relative;min-height:0;overflow:hidden}
+  footer{padding:10px 14px;border-top:1px solid #1c2531;font-size:12px;color:#6b7a8d;
+    display:flex;justify-content:space-between;align-items:center;gap:10px}
+  #again{background:#1c2531;color:#cfd8e3;border:1px solid #2a3644;border-radius:8px;
+    padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+  #again:active{background:#243040}
+  #log{color:#3ddc97}
+</style>
+</head>
+<body>
+
+<header>
+  <span><b>找配对</b> · 测试 demo</span>
+  <span id="hint">点住能配的两个，一起消掉</span>
+</header>
+
+<div id="host"></div>
+
+<footer>
+  <span id="log">准备开始</span>
+  <button id="again">再来一局</button>
+</footer>
+
+<script>
+var LG = { games: [], register: function (def) { LG.games.push(def); } };
+</script>
+<script src="../templates/matchup/game.js"></script>
+
+<script>
+(function () {
+  var host = document.getElementById('host');
+  var log  = document.getElementById('log');
+  var btn  = document.getElementById('again');
+  var dict = [];
+  var inst = null;
+
+  function mount() {
+    if (inst && inst.destroy) { try { inst.destroy(); } catch (e) {} }
+    host.innerHTML = '';
+    log.textContent = '开始';
+    var def = LG.games[0];
+    if (!def) { host.textContent = '玩法没加载到'; return; }
+    inst = def.mount(host, {
+      dict: dict,
+      cfg: {},
+      srs: {},
+      onResult: function (word, ok, grade) {
+        log.textContent = '记录：' + word + (ok ? ' ✅' : ' ❌') + '（等级 ' + grade + '）';
+      },
+      stage: function (label) { log.textContent = label; },
+      finish: function (summary) { log.textContent = '结算：' + summary; },
+      openDict: function () {}
+    });
+    window.__wf = inst;
+  }
+
+  fetch('../dict/g4-u1to9.json')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      dict = Array.isArray(d) ? d : (d.words || []);
+      document.getElementById('hint').textContent =
+        '点住能配的两个 · 词库 ' + dict.length + ' 词';
+      mount();
+    })
+    .catch(function (e) { log.textContent = '词库加载失败：' + e; });
+
+  btn.onclick = mount;
+})();
+</script>
+</body>
+</html>
