@@ -1,0 +1,172 @@
+{
+  "project": "learning-games",
+  "updated": "2026-12-03",
+  "note": "两版的机器可读清单；字段参考 OpenGame 的 templates/games/*/game.json",
+  "items": [
+    {
+      "id": "adventure",
+      "kind": "game",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 12659
+      }
+    },
+    {
+      "id": "board",
+      "kind": "game",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 7750
+      }
+    },
+    {
+      "id": "build",
+      "kind": "word",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 7120
+      }
+    },
+    {
+      "id": "duel",
+      "kind": "game",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 6121
+      }
+    },
+    {
+      "id": "hangman",
+      "kind": "game",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 6742
+      }
+    },
+    {
+      "id": "match",
+      "kind": "word",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 3970
+      }
+    },
+    {
+      "id": "memo",
+      "kind": "word",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 1427
+      }
+    },
+    {
+      "id": "quiz",
+      "kind": "word",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 2806
+      }
+    },
+    {
+      "id": "runner",
+      "kind": "game",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 7810
+      }
+    },
+    {
+      "id": "snake",
+      "kind": "game",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 9882
+      }
+    },
+    {
+      "id": "spell",
+      "kind": "word",
+      "web": {
+        "branch": "main",
+        "by": "dsh",
+        "status": "live"
+      },
+      "minigame": {
+        "branch": "wechat-minigame",
+        "by": "workbuddy",
+        "status": "mock-verified",
+        "bytes": 4143
+      }
+    }
+  ]
+}

@@ -80,3 +80,10 @@ textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px
   #bar{display:none}
   #root{padding:0 6px}
 }
+
+/* 玩法形态标识：单词=练习形态，游戏=有失败条件 */
+.gkind{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;
+  font-size:11px;font-style:normal;font-weight:600;line-height:1.6;
+  vertical-align:middle;letter-spacing:0}
+.gkindWord{background:rgba(91,184,255,.14);color:#5bb8ff;border:1px solid rgba(91,184,255,.35)}
+.gkindGame{background:rgba(255,200,87,.14);color:#ffc857;border:1px solid rgba(255,200,87,.38)}

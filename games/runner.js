@@ -21,7 +21,9 @@
 (function () {
   if (typeof Phaser === 'undefined') {
     LG.register({
-      id: 'runner', name: '🏃 单词酷跑',
+      id: 'runner',
+      kind: 'game',   // 掉坑扣命，三条命
+      name: '🏃 单词酷跑',
       goal: '答对跳过坑，答错掉下去',
       desc: '需要 Phaser，当前没加载到',
       subjects: ['en'],

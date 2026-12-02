@@ -1,6 +1,8 @@
 /* ══════════ 玩法 3：词块拼装 ══════════ */
 LG.register({
-  id: 'build', name: '拼装', icon: '🧩',
+  id: 'build',
+  kind: 'word',   // 拼装，拖着配词块，没有失败
+  name: '拼装', icon: '🧩',
   goal: '看到一个新词，能拆出它的前缀/词根/后缀，猜出大概意思',
   subjects: ['en'],  desc: '点词块，拼成上面的意思。拼对弹出这个词的来历',
   mount: function (root, ctx) {

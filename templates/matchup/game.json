@@ -1,0 +1,22 @@
+{
+  "id": "matchup",
+  "title": "Matchup: Pair Sweep",
+  "description": "A board of scattered word tiles — tap an English word and its Chinese meaning to clear both. Clear every pair before you run out of lives.",
+  "genre": "casual",
+  "style": "minimal-dark",
+  "setting": "classroom",
+  "multiplayer": false,
+  "maxPlayers": 1,
+  "status": "template",
+  "entry": "game.js",
+  "orientation": "portrait",
+  "controls": "Tap an English tile, then tap the Chinese tile that means the same thing. Both disappear. A wrong pair costs one of your three hearts.",
+  "tags": ["template", "vocabulary", "pairing"],
+  "i18n": {
+    "zh-CN": {
+      "title": "找配对：清屏",
+      "description": "满屏散落词块——点一个英文，再点它对应的中文，两块一起消掉。消完全部八组过关，点错一次扣一颗心。",
+      "controls": "点一个英文块，再点它对应的中文块。配对成功两块一起消失，剩下的块往下挤；配错扣一颗心，三颗心扣光就结束。"
+    }
+  }
+}
