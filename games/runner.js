@@ -80,6 +80,7 @@
 
   LG.register({
     id: 'runner',
+    kind: 'game',   // 掉坑扣命，三条命
     name: '🏃 单词酷跑',
     goal: '答对跳过坑，答错掉下去；三条命',
     desc: '落地出题，跑的时候读，到坑边停住答',
