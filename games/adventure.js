@@ -9,6 +9,7 @@
   if (typeof Phaser === 'undefined') {
     LG.register({
       id: 'adventure', name: '🗺️ 单词冒险',
+    kind: 'game',   // 三关 + BOSS，有血量
       goal: '两关：先闯关，再把错的重新打倒',
       desc: '需要 Phaser，当前没加载到',
       subjects: ['en'],
