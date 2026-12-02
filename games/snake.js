@@ -7,6 +7,7 @@
 */
 LG.register({
   id: 'snake',
+  kind: 'game',   // 吃错字母蛇缩短，有死亡
   name: '🐍 单词蛇',
   goal: '能按正确顺序拼出 6 个词，拼错不超过 2 次',
   subjects: ['en'],
