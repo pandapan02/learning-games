@@ -1170,7 +1170,12 @@ function petStageOf(lv) {
       var b = document.createElement('div');
       b.className = 'gtab' + (i === 0 ? ' on' : '');
       b.dataset.id = g.id;
-      b.textContent = g.icon ? g.icon + ' ' + g.name : g.name;
+      /* 单词 / 游戏标识：只是提示，不分组、不重排、不影响玩法 */
+      var tag = g.kind === 'game' ? '<i class="gkind gkindGame">游戏</i>'
+              : g.kind === 'word' ? '<i class="gkind gkindWord">单词</i>'
+              : '';
+      b.innerHTML = (g.icon ? g.icon + ' ' : '') + g.name + tag;
+      b.title = (g.kind === 'game' ? '游戏形态：' : g.kind === 'word' ? '练习形态：' : '') + (g.desc || '');
       b.onclick = function () {
         Array.from(box.children).forEach(function (x) { x.classList.toggle('on', x === b); });
         open(g);
