@@ -3,16 +3,17 @@
      快判题（看义选词 / 看词选义 / 缺一字母）→ 答对推进传送带，出一张植物卡
      玩家把卡放到草地格子 → 植物自己攻击
      僵尸自己往左走，碰到植物就啃；走到最左 = 一次突破
-     3 次突破失败；挡下 6 个通关
+     3 次突破失败；挡下 8 个通关
 
    节奏原则：
      不设题目计时；僵尸本身就是压力。
      不会做可以跳过，跳过不出植物、直接下一题。
-     每路开局预置一株射手，保证答题全对时能通关。
-     僵尸间隔 5 秒，首波延后 2 秒，给摆卡留时间。
+     开局两张射手卡，先分两路；答对再补第三路。
+     僵尸间隔 4.6 秒，首波延后 2 秒，给摆卡留时间。
+     僵尸从右侧场内进场，射手射程 2.8 格，不会隔屏秒杀。
 
-   美术：Canvas 不用，DOM + CSS 画几何植物与僵尸，
-   不搬 PVZ 的角色形象（版权）。音效现场合成。
+   美术：先用文字/符号代替，不搬 PVZ 的角色形象（版权）。
+   音效现场合成。
 */
 LG.register({
   id: 'pvz',
@@ -23,10 +24,11 @@ LG.register({
   subjects: ['en'],
 
   mount: function (root, ctx) {
-    var LANES = 3, COLS = 5, MAXBELT = 4, WIN_KILL = 6, MAXBREAK = 3;
+    var LANES = 3, COLS = 5, MAXBELT = 4, WIN_KILL = 8, MAXBREAK = 3;
+    var RANGE = 2.8;
 
-    /* 固定配置（先跑通一个 demo，暂不做难度区分） */
-    var CFG = { pool: ['shooter', 'shooter', 'shooter', 'wall'], zSpeed: .16, zHP: 3, spawn: 5.0 };
+    /* 固定配置：僵尸从场内进场，射手有射程，不再隔屏秒杀 */
+    var CFG = { pool: ['shooter', 'shooter', 'shooter', 'wall'], zSpeed: .20, zHP: 4, spawn: 4.6 };
     var PLANT = {
       shooter: { name: '射手', hp: 3, cd: 1.1, color: '#3ddc97' },
       wall:    { name: '坚果', hp: 8, cd: 0,   color: '#c8a165' }
@@ -315,21 +317,29 @@ LG.register({
       elTip.textContent = PLANT[t].name + '已种下，会自动攻击';
       elTip.style.color = PLANT[t].color;
     }
-    function seedStarters() {
-      for (var r = 0; r < LANES; r++) putPlant(r, 0, 'shooter');
-    }
-
     /* ── 僵尸 ── */
     function spawnZombie() {
       var lane = Math.random() * LANES | 0;
       var el = document.createElement('div');
-      el.textContent = '僵';
-      el.style.cssText = 'position:absolute;width:' + (ch * .5) + 'px;height:' + (ch * .6) +
+      el.innerHTML =
+        '<div style="font-size:2.1vmin;font-weight:900;line-height:1.05">僵尸</div>' +
+        '<div style="width:74%;height:4px;background:#4a1f2a;margin-top:2px;' +
+          'border-radius:2px;overflow:hidden">' +
+          '<div class="hp" style="height:100%;width:100%;background:#ff5c6c"></div>' +
+        '</div>';
+      el.style.cssText = 'position:absolute;width:' + (ch * .55) + 'px;height:' + (ch * .7) +
         'px;transform:translate(-50%,-50%);border-radius:1vmin;display:flex;' +
-        'align-items:center;justify-content:center;font-size:2.2vmin;font-weight:900;' +
-        'background:#3a2330;border:2px solid #ff5c6c;color:#ff8fa0;will-change:left';
+        'flex-direction:column;align-items:center;justify-content:center;' +
+        'font-weight:900;background:#3a2330;border:2px solid #ff5c6c;color:#ff8fa0;' +
+        'will-change:left;box-shadow:0 2px 6px rgba(0,0,0,.35)';
       elActors.appendChild(el);
-      zombies.push({ el: el, lane: lane, x: COLS + .4, hp: cfg.zHP, max: cfg.zHP, eating: null });
+      zombies.push({
+        el: el, lane: lane, x: COLS - .15, hp: cfg.zHP, max: cfg.zHP,
+        eating: null, bar: el.querySelector('.hp')
+      });
+    }
+    function refreshHP(z) {
+      if (z.bar) z.bar.style.width = Math.max(0, z.hp / z.max * 100) + '%';
     }
     function placeZombie(z) {
       z.el.style.left = (z.x * cw) + 'px';
@@ -370,7 +380,9 @@ LG.register({
           if (!p || p.type !== 'shooter') continue;
           p.cd -= dt;
           if (p.cd <= 0) {
-            var hasTarget = zombies.some(function (z) { return z.lane === r && z.x > c; });
+            var hasTarget = zombies.some(function (z) {
+              return z.lane === r && z.x > c && z.x <= c + RANGE;
+            });
             if (hasTarget) { shoot(p); p.cd = PLANT.shooter.cd; }
           }
         }
@@ -389,6 +401,7 @@ LG.register({
         if (hit !== -1) {
           if (hit >= 0) {
             zombies[hit].hp--;
+            refreshHP(zombies[hit]);
             if (zombies[hit].hp <= 0) killZombie(hit);
           }
           if (pea.el.parentNode) pea.el.parentNode.removeChild(pea.el);
@@ -459,7 +472,7 @@ LG.register({
         grid = []; belt = []; selected = -1;
         breaks = 0; killed = 0; spawnTimer = -2; answered = 0; right = 0; skipped = 0; seq = 0;
         done = false; lastTs = 0;
-        renderGrass(); seedStarters(); renderBelt(); renderStat(); nextQ();
+        startBoard();
         box.remove();
         raf = requestAnimationFrame(frame);
       };
@@ -468,8 +481,15 @@ LG.register({
       ctx.finish('单词守卫 ' + (win ? '通关' : '失败') + ' 挡下 ' + killed + '/' + WIN_KILL);
     }
 
+    function startBoard() {
+      renderGrass(); renderBelt(); renderStat(); nextQ();
+      belt = ['shooter', 'shooter']; renderBelt();
+      elTip.textContent = '先把两张射手卡分两路种下，答对再补第三路';
+      elTip.style.color = '#ffc857';
+    }
+
     function start() {
-      renderGrass(); seedStarters(); renderBelt(); renderStat(); nextQ();
+      startBoard();
       spawnTimer = -2;
       raf = requestAnimationFrame(frame);
     }
