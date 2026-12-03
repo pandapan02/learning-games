@@ -101,38 +101,46 @@ LG.register({
     var elBelt = root.querySelector('#pvBelt');
     var elTip = root.querySelector('#pvTip');
 
+    /* 场地尺寸必须实时跟：题目区高度会随题型变（两道四选项 vs 缺字母），
+       field 一缩，ch 就变了。只量一次的话草地格子变了、僵尸还按旧尺寸摆，就对不上。 */
     function measure() {
-      var r = elField.getBoundingClientRect ? elField.getBoundingClientRect() : null;
-      FW = (r && r.width) || FW; FH = (r && r.height) || FH;
+      var w = elField.clientWidth, h = elField.clientHeight;
+      if (w > 0) FW = w;
+      if (h > 0) FH = h;
       cw = FW / COLS; ch = FH / LANES;
     }
     measure();
+    var ro = null;
+    if (window.ResizeObserver) {
+      try {
+        ro = new window.ResizeObserver(measure);
+        ro.observe(elField);
+        ro.observe(elQuiz);
+      } catch (e) { ro = null; }
+    }
     if (window.addEventListener) window.addEventListener('resize', measure);
 
-    /* ── 音效 ── */
-    var AC = null;
-    function ac() { if (AC) return AC; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } return AC; }
-    function tone(f, d, type, v, to) {
-      try {
-        var c = ac(); if (!c) return;
-        var o = c.createOscillator(), g = c.createGain();
-        o.type = type || 'sine'; o.frequency.value = f;
-        if (to) o.frequency.exponentialRampToValueAtTime(to, c.currentTime + d);
-        g.gain.value = v == null ? .08 : v;
-        g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d);
-        o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + d + .02);
-      } catch (e) {}
-    }
-    var sfx = {
-      card: function () { tone(660, .1, 'triangle', .08, 990); },
-      plant: function () { tone(420, .1, 'sine', .07, 620); },
-      shoot: function () { tone(880, .05, 'square', .04, 600); },
-      hit: function () { tone(180, .09, 'sawtooth', .06, 90); },
-      wrong: function () { tone(200, .16, 'sawtooth', .08, 100); },
-      win: function () { tone(523, .1, 'triangle', .08, 660); setTimeout(function () { tone(784, .2, 'triangle', .08, 990); }, 110); },
-      mow: function () { tone(320, .28, 'sawtooth', .09, 70); setTimeout(function () { tone(520, .22, 'square', .05, 180); }, 90); },
-      lose: function () { tone(300, .3, 'sine', .08, 120); }
-    };
+    /* ── 音效：交给 SfxKit（jsfxr 合成公式），本文件不再自己振荡 ── */
+    var sfx = (function () {
+      var K = (typeof window !== 'undefined' && window.SfxKit) || null;
+      if (!K) {
+        var noop = function () {};
+        return { card: noop, plant: noop, shoot: noop, hit: noop,
+                 wrong: noop, win: noop, mow: noop, lose: noop };
+      }
+      /* 预渲染推到挂载之后，别挡第一帧 */
+      setTimeout(function () { try { K.warm(); } catch (e) {} }, 900);
+      return {
+        card: function () { K.play('card'); },
+        plant: function () { K.play('plant'); },
+        shoot: function () { K.play('shoot'); },
+        hit: function () { K.play('hit'); },
+        wrong: function () { K.play('wrong'); },
+        win: function () { K.play('win'); },
+        mow: function () { K.play('mow'); },
+        lose: function () { K.play('lose'); }
+      };
+    })();
 
     function shuffle(a) {
       for (var i = a.length - 1; i > 0; i--) {
@@ -331,16 +339,24 @@ LG.register({
     }
 
     /* ── 草地 ── */
+    /* 底图：dsh-game-studio 的俯视无缝草地（MIT，2.8KB）。
+       铺在 pvGrass 上整块平铺、不改比例，格子只叠一层浅色差和细线——
+       这样"哪一格"由格线读，"这是草地"由底图读，两件事不打架。 */
+    var GRASS_URL = 'assets/grass.svg';
     function renderGrass() {
       elGrass.innerHTML = '';
+      elGrass.style.backgroundImage = 'url(' + GRASS_URL + ')';
+      elGrass.style.backgroundSize = '64px 64px';
+      elGrass.style.backgroundRepeat = 'repeat';
+      elGrass.style.backgroundColor = '#1b2a20';
       grid = [];
       for (var r = 0; r < LANES; r++) {
         grid[r] = [];
         for (var c = 0; c < COLS; c++) {
           var cell = document.createElement('div');
-          cell.style.cssText = 'border:1px solid #1c2531;display:flex;' +
-            'align-items:center;justify-content:center;cursor:pointer;' +
-            'background:' + ((r + c) % 2 ? '#121c26' : '#16212c');
+          cell.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
+            'cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);' +
+            'background:' + ((r + c) % 2 ? 'rgba(0,0,0,.13)' : 'transparent');
           cell.dataset.r = String(r); cell.dataset.c = String(c);
           cell.onclick = function () { plantAt(+this.dataset.r, +this.dataset.c); };
           grid[r][c] = null;
@@ -422,6 +438,9 @@ LG.register({
     function placeZombie(z) {
       z.el.style.left = (z.x * cw) + 'px';
       z.el.style.top = ((z.lane + .5) * ch) + 'px';
+      /* 尺寸也跟着格子走，场地一变高矮不会跟草地对不上 */
+      z.el.style.width = (ch * .55) + 'px';
+      z.el.style.height = (ch * .7) + 'px';
     }
     function killZombie(i) {
       var z = zombies[i];
@@ -468,6 +487,7 @@ LG.register({
     /* ── 帧循环 ── */
     function frame(ts) {
       if (done) { raf = 0; return; }
+      if (!ro) measure();
       var dt = Math.min(.05, (ts - (lastTs || ts)) / 1000); lastTs = ts;
 
       /* 生成僵尸：按当前波次的间隔 */
@@ -730,6 +750,7 @@ LG.register({
       destroy: function () {
         if (raf) cancelAnimationFrame(raf);
         timers.forEach(function (t) { try { clearTimeout(t); } catch (e) {} });
+        if (ro && ro.disconnect) { try { ro.disconnect(); } catch (e) {} }
         if (window.removeEventListener) window.removeEventListener('resize', measure);
       }
     };
