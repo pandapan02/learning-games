@@ -1,6 +1,10 @@
 /* 填字（crossword）· 自己拼版 —— 主应用和试验台共用 */
 
-.cwWrap{display:flex;flex-direction:column;gap:1vmin;padding:1vmin;box-sizing:border-box}
+/* 主站上游戏区只剩 400px 左右（菜单占了上半屏），
+   内容比这个高，所以自己滚动，别把字母盘裁掉 */
+.cwWrap{display:flex;flex-direction:column;gap:1vmin;padding:1vmin;box-sizing:border-box;
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch}
 
 .cwHead{display:flex;justify-content:space-between;align-items:center;
   font-size:2.9vmin;font-weight:800;color:#cfd8e3;padding:0 .4vmin}
@@ -54,7 +58,10 @@
 .cwPeekWord{color:#ffc857;font-size:3.4vmin;letter-spacing:.06em}
 
 /* ── 26 个字母盘 ── */
-.cwKeys{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+/* 字母盘铉在底部：滚动时随时能点 */
+.cwKeys{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;
+  position:sticky;bottom:0;z-index:3;background:#0d1117;
+  padding:4px 0 2px;box-shadow:0 -6px 10px rgba(6,8,12,.85)}
 .cwKey{padding:1.5vmin 0;border-radius:5px;background:#1a2431;border:1px solid #24303e;
   color:#e6edf5;font-size:3vmin;font-weight:800;font-family:ui-monospace,monospace;
   cursor:pointer;text-transform:lowercase}
