@@ -1,12 +1,15 @@
 /* ══════════ 玩法：单词守卫（PVZ 传送带模式）══════════
    核心循环（跟 PVZ 传送带一致）：
-     答题 / 拼词 → 答对推进传送带，出一张植物卡
+     快判题（看义选词 / 看词选义 / 缺一字母）→ 答对推进传送带，出一张植物卡
      玩家把卡放到草地格子 → 植物自己攻击
      僵尸自己往左走，碰到植物就啃；走到最左 = 一次突破
-     3 次突破失败；打掉 N 个僵尸通关
+     3 次突破失败；挡下 6 个通关
 
-   先用一套固定配置跑通，不做难度区分：
-     植物池射手 + 坚果墙各半，僵尸中速。
+   节奏原则：
+     不设题目计时；僵尸本身就是压力。
+     不会做可以跳过，跳过不出植物、直接下一题。
+     每路开局预置一株射手，保证答题全对时能通关。
+     僵尸间隔 5 秒，首波延后 2 秒，给摆卡留时间。
 
    美术：Canvas 不用，DOM + CSS 画几何植物与僵尸，
    不搬 PVZ 的角色形象（版权）。音效现场合成。
@@ -20,10 +23,10 @@ LG.register({
   subjects: ['en'],
 
   mount: function (root, ctx) {
-    var LANES = 3, COLS = 5, MAXBELT = 4, WIN_KILL = 8, MAXBREAK = 3;
+    var LANES = 3, COLS = 5, MAXBELT = 4, WIN_KILL = 6, MAXBREAK = 3;
 
     /* 固定配置（先跑通一个 demo，暂不做难度区分） */
-    var CFG = { pool: ['shooter','shooter','wall','wall'], zSpeed: .19, zHP: 3, spawn: 4.0 };
+    var CFG = { pool: ['shooter', 'shooter', 'shooter', 'wall'], zSpeed: .16, zHP: 3, spawn: 5.0 };
     var PLANT = {
       shooter: { name: '射手', hp: 3, cd: 1.1, color: '#3ddc97' },
       wall:    { name: '坚果', hp: 8, cd: 0,   color: '#c8a165' }
@@ -31,8 +34,8 @@ LG.register({
 
     var cfg = CFG;
     var grid = [], zombies = [], peas = [], belt = [], selected = -1;
-    var breaks = 0, killed = 0, spawnTimer = 0, seq = 0, answered = 0, right = 0;
-    var cur = null, opts = [], qtype = 'choice', solved = false, letters = [];
+    var breaks = 0, killed = 0, spawnTimer = -2, seq = 0, answered = 0, right = 0, skipped = 0;
+    var cur = null, opts = [], qtype = 'choice', solved = false, answerKey = '';
     var done = false, lastTs = 0, raf = 0, timers = [];
     var FW = 360, FH = 300, cw = FW / COLS, ch = FH / LANES;
 
@@ -114,18 +117,43 @@ LG.register({
         'color:' + p.color + ';cursor:pointer;user-select:none';
       return b;
     }
+    function optOf(text, ok, rightT, box) {
+      var b = document.createElement('div');
+      b.textContent = text;
+      b.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
+        'text-align:center;border-radius:1vmin;font-size:2.6vmin;font-weight:800;' +
+        'padding:1vmin;background:#1a2230;border:2px solid #2a3644;color:#eef3f9;' +
+        'cursor:pointer;user-select:none';
+      b.onclick = function () { answer(b, ok, rightT); };
+      box.appendChild(b);
+      return b;
+    }
+    function skipOf(box, rightT) {
+      var b = document.createElement('div');
+      b.textContent = '不会做，跳过';
+      b.style.cssText = 'grid-column:1/-1;margin-top:.4vmin;padding:.8vmin;' +
+        'text-align:center;border-radius:1vmin;font-size:2.2vmin;font-weight:700;' +
+        'background:#121a24;border:1px dashed #4a586a;color:#8794a7;' +
+        'cursor:pointer;user-select:none';
+      b.onclick = function () { answer(null, false, rightT, true); };
+      box.appendChild(b);
+    }
 
-    /* ── 出题：四选一 / 拼词 交替 ── */
+    /* ── 出题：快判题，不做完整拼词 ── */
     function nextQ() {
       if (done) return;
       var d = (ctx.dict || []).filter(function (w) { return w.trans && w.trans.length; });
       if (!d.length) { elQuiz.textContent = '没有词库'; return; }
       cur = d[Math.random() * d.length | 0];
       seq++;
-      qtype = seq % 2 === 1 ? 'choice' : 'spell';
       solved = false;
+      var mod = seq % 7;
+      qtype = (mod === 1 || mod === 5) ? 'reverse' : (mod === 3 ? 'cloze' : 'choice');
+      opts = [];
+
       if (qtype === 'choice') {
         var rightT = cur.trans[0];
+        answerKey = rightT;
         var others = d.filter(function (x) { return x.trans[0] !== rightT; });
         opts = [rightT];
         while (opts.length < 4 && others.length) {
@@ -138,57 +166,66 @@ LG.register({
             cur.name + '</div>' +
           '<div id="pvOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:1vmin;margin-top:1vmin"></div>';
         var box = elQuiz.querySelector('#pvOpts');
-        opts.forEach(function (o) {
-          var b = document.createElement('div');
-          b.textContent = o;
-          b.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
-            'text-align:center;border-radius:1vmin;font-size:2.6vmin;font-weight:800;' +
-            'padding:1vmin;background:#1a2230;border:2px solid #2a3644;color:#eef3f9;' +
-            'cursor:pointer;user-select:none';
-          b.onclick = function () { answer(b, o === rightT, rightT); };
-          box.appendChild(b);
-        });
-        elTip.textContent = '四选一 · 答对推进传送带';
+        opts.forEach(function (o) { optOf(o, o === rightT, rightT, box); });
+        skipOf(box, rightT);
+        elTip.textContent = '看词选义 · 不会做可跳过，无题目计时';
+        elTip.style.color = '#8794a7';
+      } else if (qtype === 'reverse') {
+        var rightW = cur.name;
+        answerKey = rightW;
+        var poolW = d.filter(function (x) { return x.name !== rightW; });
+        opts = [rightW];
+        while (opts.length < 4 && poolW.length) {
+          opts.push(poolW.splice(Math.random() * poolW.length | 0, 1)[0].name);
+        }
+        while (opts.length < 4) opts.push('—');
+        opts = shuffle(opts);
+        elQuiz.innerHTML =
+          '<div style="font-size:3.4vmin;font-weight:900;text-align:center;color:#eef3f9">' +
+            cur.trans[0] + '</div>' +
+          '<div id="pvOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:1vmin;margin-top:1vmin"></div>';
+        var boxR = elQuiz.querySelector('#pvOpts');
+        opts.forEach(function (o) { optOf(o, o === rightW, rightW, boxR); });
+        skipOf(boxR, rightW);
+        elTip.textContent = '看义选词 · 不会做可跳过，无题目计时';
+        elTip.style.color = '#8794a7';
       } else {
         var word = cur.name.toLowerCase().replace(/[^a-z]/g, '');
-        letters = shuffle(word.split(''));
+        if (word.length < 3) { seq++; nextQ(); return; }
+        var idx = word.length > 5 ? Math.floor(word.length / 2) : 0;
+        answerKey = word.charAt(idx);
+        var shown = word.slice(0, idx) + '_' + word.slice(idx + 1);
+        var letters = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(function (c) { return c !== answerKey; });
+        opts = [answerKey];
+        while (opts.length < 4 && letters.length) {
+          opts.push(letters.splice(Math.random() * letters.length | 0, 1)[0]);
+        }
+        opts = shuffle(opts);
         elQuiz.innerHTML =
           '<div style="font-size:3vmin;font-weight:900;text-align:center;color:#ffc857">' +
             cur.trans[0] + '</div>' +
-          '<div id="pvSpell" style="font-size:4vmin;font-weight:900;text-align:center;' +
-            'letter-spacing:.6vmin;color:#3ddc97;min-height:5vmin"></div>' +
-          '<div id="pvLetters" style="display:flex;flex-wrap:wrap;gap:.8vmin;' +
-            'justify-content:center;margin-top:.6vmin"></div>';
-        var lb = elQuiz.querySelector('#pvLetters');
-        var typed = '';
-        letters.forEach(function (c, i) {
-          var b = document.createElement('div');
-          b.textContent = c;
-          b.dataset.i = String(i);
-          b.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
-            'width:5vmin;height:5vmin;border-radius:1vmin;background:#1a2230;' +
-            'border:2px solid #2a3644;color:#eef3f9;font-size:3vmin;' +
-            'font-weight:900;cursor:pointer;user-select:none';
-          b.onclick = function () {
-            if (solved || b.dataset.used) return;
-            typed += c; b.dataset.used = '1'; b.style.opacity = '.25';
-            elQuiz.querySelector('#pvSpell').textContent = typed;
-            if (typed.length === word.length) {
-              if (typed === word) answer(null, true, word);
-              else {
-                answer(null, false, word);
-              }
-            }
-          };
-          lb.appendChild(b);
-        });
-        elTip.textContent = '拼词 · 按顺序点字母，答对推进传送带';
+          '<div style="font-size:5vmin;font-weight:900;text-align:center;letter-spacing:.8vmin;' +
+            'color:#3ddc97;min-height:6vmin">' + shown + '</div>' +
+          '<div id="pvOpts" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1vmin"></div>';
+        var boxC = elQuiz.querySelector('#pvOpts');
+        opts.forEach(function (o) { optOf(o, o === answerKey, word, boxC); });
+        skipOf(boxC, word);
+        elTip.textContent = '缺一个字母 · 长词只挖一个空，不会做可跳过';
+        elTip.style.color = '#8794a7';
       }
     }
 
-    function answer(el, ok, rightT) {
+    function answer(el, ok, rightT, skip) {
       if (solved || done) return;
-      solved = true; answered++;
+      solved = true;
+      if (skip) {
+        skipped++;
+        elTip.textContent = '已跳过：' + (cur ? cur.name : '') + ' · 下一题';
+        elTip.style.color = '#8794a7';
+        timers.push(setTimeout(nextQ, 300));
+        return;
+      }
+      answered++;
       if (ok) {
         right++;
         if (el) { el.style.borderColor = '#3ddc97'; el.style.background = 'rgba(61,220,151,.22)'; }
@@ -203,7 +240,7 @@ LG.register({
         elTip.textContent = '答错：' + rightT + '（没有植物进来）';
         elTip.style.color = '#ff5c6c';
       }
-      timers.push(setTimeout(nextQ, ok ? 500 : 950));
+      timers.push(setTimeout(nextQ, ok ? 450 : 900));
     }
 
     /* ── 传送带 ── */
@@ -252,10 +289,7 @@ LG.register({
       }
     }
     function cellEl(r, c) { return elGrass.children[r * COLS + c]; }
-    function plantAt(r, c) {
-      if (done || selected < 0) return;
-      if (grid[r][c]) return;
-      var t = belt[selected];
+    function putPlant(r, c, t) {
       var p = { type: t, hp: PLANT[t].hp, cd: PLANT[t].cd, lane: r, col: c, el: null };
       var inner = document.createElement('div');
       inner.textContent = PLANT[t].name;
@@ -263,14 +297,26 @@ LG.register({
         'align-items:center;justify-content:center;font-size:2vmin;font-weight:900;' +
         'background:' + PLANT[t].color + '33;border:2px solid ' + PLANT[t].color + ';' +
         'color:' + PLANT[t].color;
-      cellEl(r, c).appendChild(inner);
+      var cell = cellEl(r, c);
+      cell.innerHTML = '';
+      cell.appendChild(inner);
       p.el = inner;
       grid[r][c] = p;
+      return p;
+    }
+    function plantAt(r, c) {
+      if (done || selected < 0) return;
+      if (grid[r][c]) return;
+      var t = belt[selected];
+      putPlant(r, c, t);
       belt.splice(selected, 1); selected = -1;
       renderBelt();
       sfx.plant();
       elTip.textContent = PLANT[t].name + '已种下，会自动攻击';
       elTip.style.color = PLANT[t].color;
+    }
+    function seedStarters() {
+      for (var r = 0; r < LANES; r++) putPlant(r, 0, 'shooter');
     }
 
     /* ── 僵尸 ── */
@@ -386,7 +432,7 @@ LG.register({
     function renderStat() {
       elStat.innerHTML =
         '<span style="color:#3ddc97">已挡 ' + killed + '/' + WIN_KILL + '</span>' +
-        '<span style="color:#8794a7">传送带</span>' +
+        '<span style="color:#8794a7">跳过 ' + skipped + '</span>' +
         '<span style="color:#ff5c6c">突破 ' + breaks + '/' + MAXBREAK + '</span>';
     }
 
@@ -403,7 +449,7 @@ LG.register({
         '<div style="font-size:8vmin;font-weight:900;color:' + (win ? '#3ddc97' : '#ff5c6c') + '">' +
           (win ? '通关' : '失败') + '</div>' +
         '<div style="font-size:3vmin;color:#eef3f9">挡下 ' + killed + ' 个 · 突破 ' + breaks +
-          ' 次 · 答题 ' + right + '/' + answered + '</div>';
+          ' 次 · 答对 ' + right + '/' + answered + ' · 跳过 ' + skipped + '</div>';
       var again = document.createElement('div');
       again.textContent = '再来一局';
       again.style.cssText = 'padding:1.4vmin 5vmin;border-radius:1.2vmin;background:#1c2531;' +
@@ -411,9 +457,9 @@ LG.register({
       again.onclick = function () {
         elActors.innerHTML = ''; zombies = []; peas = [];
         grid = []; belt = []; selected = -1;
-        breaks = 0; killed = 0; spawnTimer = 0; answered = 0; right = 0; seq = 0;
+        breaks = 0; killed = 0; spawnTimer = -2; answered = 0; right = 0; skipped = 0; seq = 0;
         done = false; lastTs = 0;
-        renderGrass(); renderBelt(); renderStat(); nextQ();
+        renderGrass(); seedStarters(); renderBelt(); renderStat(); nextQ();
         box.remove();
         raf = requestAnimationFrame(frame);
       };
@@ -423,8 +469,8 @@ LG.register({
     }
 
     function start() {
-      renderGrass(); renderBelt(); renderStat(); nextQ();
-      belt = ['shooter', 'shooter']; renderBelt();
+      renderGrass(); seedStarters(); renderBelt(); renderStat(); nextQ();
+      spawnTimer = -2;
       raf = requestAnimationFrame(frame);
     }
 
@@ -437,7 +483,8 @@ LG.register({
         peas: peas.length,
         belt: belt.slice(), selected: selected,
         grid: grid.map(function (row) { return row.map(function (p) { return p ? p.type : null; }); }),
-        qtype: qtype, word: cur ? cur.name : '', right: right, answered: answered, done: done
+        qtype: qtype, word: cur ? cur.name : '', opts: opts.slice(),
+        answerKey: answerKey, right: right, answered: answered, skipped: skipped, done: done
       };
     }
 
