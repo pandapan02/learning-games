@@ -3,13 +3,15 @@
      快判题（看义选词 / 看词选义 / 缺一字母）→ 答对推进传送带，出一张植物卡
      玩家把卡放到草地格子 → 植物自己攻击
      僵尸自己往左走，碰到植物就啃；走到最左 = 一次突破
-     3 次突破失败；挡下 8 个通关
+     3 次突破失败；三波共 15 只，挡完通关
 
    节奏原则：
      不设题目计时；僵尸本身就是压力。
      不会做可以跳过，跳过不出植物、直接下一题。
-     开局两张射手卡，先分两路；答对再补第三路。
-     僵尸间隔 4.6 秒，首波延后 2 秒，给摆卡留时间。
+     植物靠答题递增：开局两张射手卡，答对继续补植物；
+     射手射速也随波次提升：1.1 → 0.95 → 0.80 秒。
+     僵尸也递增：每 5 只一档，血量 5 → 8 → 12，速度 .24 → .30 → .36，
+     出怪间隔 4.2 → 3.6 → 3.0 秒。
      僵尸从右侧场内进场，射手射程 2.8 格，不会隔屏秒杀。
 
    美术：先用文字/符号代替，不搬 PVZ 的角色形象（版权）。
@@ -24,11 +26,19 @@ LG.register({
   subjects: ['en'],
 
   mount: function (root, ctx) {
-    var LANES = 3, COLS = 5, MAXBELT = 4, WIN_KILL = 8, MAXBREAK = 3;
+    var LANES = 3, COLS = 5, MAXBELT = 4, MAXBREAK = 3;
+    var WAVE_SIZE = 5;
+    var WAVES = [
+      { hp: 5,  speed: .24, spawn: 4.2, label: '试探' },
+      { hp: 8,  speed: .30, spawn: 3.6, label: '加压' },
+      { hp: 12, speed: .36, spawn: 3.0, label: '强攻' }
+    ];
+    var WIN_KILL = WAVE_SIZE * WAVES.length;
     var RANGE = 2.8;
+    var SHOOTER_CD = [1.1, .95, .80];
 
-    /* 固定配置：僵尸从场内进场，射手有射程，不再隔屏秒杀 */
-    var CFG = { pool: ['shooter', 'shooter', 'shooter', 'wall'], zSpeed: .20, zHP: 4, spawn: 4.6 };
+    /* 植物靠答题越种越多；僵尸按波次变厚、变快、出得更密 */
+    var CFG = { pool: ['shooter', 'shooter', 'shooter', 'wall'] };
     var PLANT = {
       shooter: { name: '射手', hp: 3, cd: 1.1, color: '#3ddc97' },
       wall:    { name: '坚果', hp: 8, cd: 0,   color: '#c8a165' }
@@ -317,8 +327,17 @@ LG.register({
       elTip.textContent = PLANT[t].name + '已种下，会自动攻击';
       elTip.style.color = PLANT[t].color;
     }
+    /* ── 波次：每 5 只一档，越往后越强 ── */
+    function waveIndex() {
+      return Math.min(WAVES.length - 1, Math.floor(killed / WAVE_SIZE));
+    }
+    function waveInfo() {
+      return WAVES[waveIndex()];
+    }
+
     /* ── 僵尸 ── */
     function spawnZombie() {
+      var wv = waveInfo();
       var lane = Math.random() * LANES | 0;
       var el = document.createElement('div');
       el.innerHTML =
@@ -334,7 +353,7 @@ LG.register({
         'will-change:left;box-shadow:0 2px 6px rgba(0,0,0,.35)';
       elActors.appendChild(el);
       zombies.push({
-        el: el, lane: lane, x: COLS - .15, hp: cfg.zHP, max: cfg.zHP,
+        el: el, lane: lane, x: COLS - .15, hp: wv.hp, max: wv.hp, speed: wv.speed,
         eating: null, bar: el.querySelector('.hp')
       });
     }
@@ -349,8 +368,15 @@ LG.register({
       var z = zombies[i];
       if (z.el.parentNode) z.el.parentNode.removeChild(z.el);
       zombies.splice(i, 1);
+      var before = waveIndex();
       killed++;
       sfx.hit();
+      renderStat();
+      if (waveIndex() > before && killed < WIN_KILL) {
+        elTip.textContent = '第 ' + (waveIndex() + 1) + ' 波 · ' +
+          WAVES[waveIndex()].label + '：僵尸更厚、更快、更密';
+        elTip.style.color = '#ffc857';
+      }
       if (killed >= WIN_KILL) finish(true);
     }
     function shoot(plant) {
@@ -367,9 +393,9 @@ LG.register({
       if (done) { raf = 0; return; }
       var dt = Math.min(.05, (ts - (lastTs || ts)) / 1000); lastTs = ts;
 
-      /* 生成僵尸 */
+      /* 生成僵尸：按当前波次的间隔 */
       spawnTimer += dt;
-      if (spawnTimer >= cfg.spawn && killed + zombies.length < WIN_KILL) {
+      if (spawnTimer >= waveInfo().spawn && killed + zombies.length < WIN_KILL) {
         spawnTimer = 0; spawnZombie();
       }
 
@@ -383,7 +409,7 @@ LG.register({
             var hasTarget = zombies.some(function (z) {
               return z.lane === r && z.x > c && z.x <= c + RANGE;
             });
-            if (hasTarget) { shoot(p); p.cd = PLANT.shooter.cd; }
+            if (hasTarget) { shoot(p); p.cd = SHOOTER_CD[waveIndex()]; }
           }
         }
       }
@@ -426,7 +452,7 @@ LG.register({
             grid[zz.lane][col] = null;
           }
         } else {
-          zz.x -= dt * cfg.zSpeed;
+          zz.x -= dt * (zz.speed || .24);
         }
         placeZombie(zz);
         if (zz.x < -.3) {
@@ -444,7 +470,8 @@ LG.register({
 
     function renderStat() {
       elStat.innerHTML =
-        '<span style="color:#3ddc97">已挡 ' + killed + '/' + WIN_KILL + '</span>' +
+        '<span style="color:#ffc857">第 ' + (waveIndex() + 1) + '/' + WAVES.length +
+          ' 波 · 已挡 ' + killed + '/' + WIN_KILL + '</span>' +
         '<span style="color:#8794a7">跳过 ' + skipped + '</span>' +
         '<span style="color:#ff5c6c">突破 ' + breaks + '/' + MAXBREAK + '</span>';
     }
@@ -484,7 +511,7 @@ LG.register({
     function startBoard() {
       renderGrass(); renderBelt(); renderStat(); nextQ();
       belt = ['shooter', 'shooter']; renderBelt();
-      elTip.textContent = '先把两张射手卡分两路种下，答对再补第三路';
+      elTip.textContent = '三波 · 先种两路，答对补植物，越往后僵尸越强';
       elTip.style.color = '#ffc857';
     }
 
@@ -499,6 +526,8 @@ LG.register({
     function probe() {
       return {
         id: 'pvz', breaks: breaks, killed: killed,
+        wave: waveIndex() + 1, waveLabel: WAVES[waveIndex()].label,
+        waveHp: WAVES[waveIndex()].hp, waveSpeed: WAVES[waveIndex()].speed,
         zombies: zombies.map(function (z) { return { lane: z.lane, x: +z.x.toFixed(2), hp: z.hp }; }),
         peas: peas.length,
         belt: belt.slice(), selected: selected,
