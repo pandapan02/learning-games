@@ -1,80 +1,81 @@
-/* 填字（crossword）样式 —— 拖词版
-   主应用和试验台共用同一份 */
+/* 填字（crossword）· 自己拼版 —— 主应用和试验台共用 */
 
-.cwWrap{display:flex;flex-direction:column;gap:1.2vmin;padding:1.2vmin;box-sizing:border-box}
+.cwWrap{display:flex;flex-direction:column;gap:1vmin;padding:1vmin;box-sizing:border-box}
 
 .cwHead{display:flex;justify-content:space-between;align-items:center;
-  font-size:3vmin;font-weight:800;color:#cfd8e3;padding:0 .4vmin}
+  font-size:2.9vmin;font-weight:800;color:#cfd8e3;padding:0 .4vmin}
 
 /* ── 格子 ── */
 .cwGrid{display:grid;gap:2px;width:100%;margin:0 auto;
   touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .cwCell{position:relative;aspect-ratio:1/1;background:#161d27;
-  border:1px solid #222c38;border-radius:4px;box-sizing:border-box}
-.cwCell.cwBlank{background:transparent;border-color:transparent}
+  border:1px solid #222c38;border-radius:4px;box-sizing:border-box;cursor:pointer}
+.cwCell.cwBlank{background:transparent;border-color:transparent;cursor:default}
 
-.cwNum{position:absolute;left:2px;top:0;z-index:2;font-size:2.1vmin;line-height:1.1;
+.cwNum{position:absolute;left:2px;top:0;z-index:2;font-size:2vmin;line-height:1.1;
   color:#5c6a7d;font-style:normal;pointer-events:none}
 .cwLetter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:3.4vmin;font-weight:800;color:#e6edf5;
-  padding-top:1vmin;text-transform:lowercase}
+  font-size:3.3vmin;font-weight:800;color:#e6edf5;
+  padding-top:.8vmin;text-transform:lowercase}
 
-.cwCell.cwSel{background:#16283a;border-color:#2b6a9c}
-.cwCell.cwFilled{background:#12251c;border-color:#1d3b2a}
-.cwCell.cwFilled .cwLetter{color:#3ddc97}
-.cwCell.cwMiss{animation:cwMiss .5s}
-@keyframes cwMiss{
+/* 当前词 / 当前格 */
+.cwCell.cwWordCur{background:#1b2836;border-color:#2b4a63}
+.cwCell.cwCur{background:#24476b;border-color:#4a90c8;
+  box-shadow:0 0 0 2px rgba(91,184,255,.45) inset}
+.cwCell.cwSeed{background:#1a2330;border-color:#3a4a5c}
+.cwCell.cwSeed .cwLetter{color:#ffc857}
+.cwCell.cwOk{background:#12251c;border-color:#1d3b2a}
+.cwCell.cwOk .cwLetter{color:#3ddc97}
+.cwCell.cwBad{animation:cwBad .5s}
+@keyframes cwBad{
   0%,100%{background:#161d27}
   50%{background:#3a1620;border-color:#c0405a}
 }
 
 /* ── 线索 ── */
-.cwClues{display:flex;gap:2.4vmin;flex-wrap:wrap;font-size:2.5vmin}
+.cwClues{display:flex;gap:2.4vmin;flex-wrap:wrap;font-size:2.4vmin}
 .cwClueGroup{flex:1 1 40%;min-width:0}
-.cwClueGroup b{display:block;color:#8794a7;font-size:2.3vmin;margin-bottom:.6vmin}
-.cwClue{display:flex;gap:.7vmin;align-items:baseline;padding:.5vmin .3vmin;
-  border-radius:4px;cursor:pointer;line-height:1.35}
+.cwClueGroup b{display:block;color:#8794a7;font-size:2.2vmin;margin-bottom:.5vmin}
+.cwClue{display:flex;gap:.7vmin;align-items:baseline;padding:.4vmin .3vmin;
+  border-radius:4px;cursor:pointer;line-height:1.3}
 .cwClue:active{background:#1c2531}
 .cwNo{color:#ffc857;font-weight:800;min-width:2.2vmin}
 .cwMean{color:#cfd8e3;flex:1;min-width:0}
 .cwLen{color:#5c6a7d;white-space:nowrap}
 
-/* ── 词卡池 ── */
-.cwPoolWrap{margin-top:.4vmin}
-.cwPoolTitle{font-size:2.3vmin;color:#8794a7;margin-bottom:1vmin}
-.cwPool{display:flex;flex-wrap:wrap;gap:1.2vmin}
-.cwWordCard{flex:0 0 auto;padding:1.2vmin 2vmin;border-radius:8px;
-  background:#1a2431;border:2px solid #24303e;color:#e6edf5;
-  font-size:3vmin;font-weight:800;letter-spacing:.02em;
-  cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;
-  transition:transform .1s,background .1s,border-color .1s}
-.cwWordCard.cwWordSel{background:#16283a;border-color:#2b6a9c;transform:scale(1.06)}
-.cwWordCard.cwWordBad{border-color:#c0405a;background:#3a1620}
-.cwWordCard.cwWordUsed{opacity:.3;background:#12251c;border-color:#1d3b2a;
-  color:#3ddc97;cursor:default;transform:none}
+/* ── 当前词 + 看一眼 ── */
+.cwBar{display:flex;align-items:center;gap:1.6vmin;min-height:5vmin}
+.cwCurWord{flex:1;min-width:0;font-size:2.4vmin;color:#8794a7;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cwPeek{flex:0 0 auto;padding:1vmin 2vmin;border-radius:8px;
+  background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;
+  font-size:2.4vmin;font-weight:700;cursor:pointer}
+.cwPeek:active{background:#243040}
+.cwPeekWord{color:#ffc857;font-size:3.4vmin;letter-spacing:.06em}
 
-/* 拖动时跟着手指的幽灵 */
-.cwGhost{position:fixed;z-index:9999;pointer-events:none;
-  padding:6px 12px;border-radius:8px;background:#2b6a9c;color:#fff;
-  font-size:16px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+/* ── 26 个字母盘 ── */
+.cwKeys{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.cwKey{padding:1.5vmin 0;border-radius:5px;background:#1a2431;border:1px solid #24303e;
+  color:#e6edf5;font-size:3vmin;font-weight:800;font-family:ui-monospace,monospace;
+  cursor:pointer;text-transform:lowercase}
+.cwKey:active{background:#2b6a9c;border-color:#4a90c8}
+.cwKeyDel{background:#1c2531;color:#ff8fa0;font-size:2.6vmin}
 
-.cwTip{min-height:4vmin;text-align:center;font-size:2.8vmin;font-weight:700;color:#8794a7}
+.cwTip{min-height:3.8vmin;text-align:center;font-size:2.7vmin;font-weight:700;color:#8794a7}
 .cwTip.ok{color:#3ddc97}
 .cwTip.bad{color:#ff8fa0}
 
-.cwGrid.cwDone,.cwPool.cwDone{opacity:.55}
+.cwGrid.cwDone,.cwKeys.cwDone{opacity:.5}
 
-/* 难度选择 */
+/* ── 难度选择 ── */
 .cwPick{aspect-ratio:auto !important;display:flex;flex-direction:column;gap:.6vmin;
   align-items:center;justify-content:center;padding:4vmin 1vmin;
   background:#161d27;border:2px solid #222c38;border-radius:12px;cursor:pointer}
 .cwPick b{font-size:3.6vmin;color:#e6edf5}
-.cwPick span{font-size:2.3vmin;color:#8794a7}
-.cwPickSub{color:#5c6a7d !important;font-size:2vmin !important;text-align:center}
+.cwPick span{font-size:2.2vmin;color:#8794a7}
+.cwPickSub{color:#5c6a7d !important;font-size:1.95vmin !important;text-align:center;line-height:1.3}
 .cwPick:active{background:#1c2531}
 
-/* 简单/进阶：先露出的首字母 */
-.cwCell.cwSeed{background:#1a2330;border-color:#3a4a5c}
-.cwCell.cwSeed .cwLetter{color:#ffc857}
-
-.cwAgain{display:inline-block;margin-top:1.4vmin;padding:1vmin 2.4vmin;border-radius:8px;background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;font-size:2.6vmin;font-weight:700;cursor:pointer}
+.cwAgain{display:inline-block;margin-top:1.2vmin;padding:1vmin 2.4vmin;
+  border-radius:8px;background:#1c2531;border:1px solid #2a3644;
+  color:#cfd8e3;font-size:2.6vmin;font-weight:700;cursor:pointer}
