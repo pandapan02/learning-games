@@ -1,0 +1,507 @@
+/* ══════════ 玩法：单词守卫（PVZ 传送带模式 · 像素皮肤版）══════════
+   规则与 demo/pvz.js 完全一致，只替换美术表现：
+   - 植物：OpenGameArt / NettySvit / Plant and Mushroom Enemies / CC0
+   - 僵尸：OpenGameArt / ashuuya / 128x128 2D Zombies Spritesheet / CC0
+   素材只放几张小 PNG，不引入整包，微信小游戏 4MB 包体不受影响。
+*/
+LG.register({
+  id: 'pvz-pixel',
+  kind: 'game',
+  name: '🌱 单词守卫（像素皮肤）',
+  goal: '答题换植物，把僵尸挡在草地左边',
+  desc: '传送带模式：答对出题拿植物，摆好位置让植物自动打，3 次突破就输',
+  subjects: ['en'],
+
+  mount: function (root, ctx) {
+    var LANES = 3, COLS = 5, MAXBELT = 4, WIN_KILL = 6, MAXBREAK = 3;
+
+    var CFG = { pool: ['shooter', 'shooter', 'shooter', 'wall'], zSpeed: .16, zHP: 3, spawn: 5.0 };
+    var ASSET = {
+      plant: './assets/pvz-pixel/plant_enemies.png',
+      zombieA: './assets/pvz-pixel/zombieA_walk.png',
+      zombieB: './assets/pvz-pixel/zombieB_walk.png'
+    };
+    var PLANT = {
+      shooter: { name: '射手', hp: 3, cd: 1.1, color: '#3ddc97', sx: 144, sy: 144 },
+      wall:    { name: '坚果', hp: 8, cd: 0,   color: '#c8a165', sx: 0,   sy: 0 }
+    };
+
+    var cfg = CFG;
+    var grid = [], zombies = [], peas = [], belt = [], selected = -1;
+    var breaks = 0, killed = 0, spawnTimer = -2, seq = 0, answered = 0, right = 0, skipped = 0;
+    var cur = null, opts = [], qtype = 'choice', solved = false, answerKey = '';
+    var done = false, lastTs = 0, raf = 0, timers = [];
+    var FW = 360, FH = 300, cw = FW / COLS, ch = FH / LANES;
+
+    root.innerHTML =
+      '<div id="pvWrap" style="display:flex;flex-direction:column;height:100%;width:100%;' +
+        'gap:1vmin;position:relative">' +
+        '<div id="pvStat" style="flex:0 0 auto;display:flex;justify-content:space-between;' +
+          'font-size:2.4vmin;font-weight:900;color:#eef3f9"></div>' +
+        '<div id="pvQuiz" style="flex:0 0 auto;min-height:15vmin"></div>' +
+        '<div id="pvField" style="flex:1 1 auto;position:relative;min-height:24vmin;' +
+          'border:2px solid #2a3644;border-radius:1.4vmin;overflow:hidden;' +
+          'background:repeating-linear-gradient(90deg,#173f2a 0 6%,#1a4a31 6% 12%),' +
+          'repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 12%,transparent 12% 24%)">' +
+          '<div id="pvGrass" style="position:absolute;inset:0;display:grid;' +
+            'grid-template-columns:repeat(' + COLS + ',1fr);' +
+            'grid-template-rows:repeat(' + LANES + ',1fr)"></div>' +
+          '<div id="pvActors" style="position:absolute;inset:0;pointer-events:none"></div>' +
+        '</div>' +
+        '<div id="pvBelt" style="flex:0 0 auto;display:flex;gap:1vmin;justify-content:center;' +
+          'min-height:9vmin;padding:1vmin;background:#0d1420;border:2px solid #2a3644;' +
+          'border-radius:1.4vmin"></div>' +
+        '<div id="pvTip" style="flex:0 0 auto;height:4vmin;font-size:2.5vmin;' +
+          'text-align:center;color:#8794a7"></div>' +
+      '</div>';
+
+    var elStat = root.querySelector('#pvStat');
+    var elQuiz = root.querySelector('#pvQuiz');
+    var elField = root.querySelector('#pvField');
+    var elGrass = root.querySelector('#pvGrass');
+    var elActors = root.querySelector('#pvActors');
+    var elBelt = root.querySelector('#pvBelt');
+    var elTip = root.querySelector('#pvTip');
+
+    function measure() {
+      var r = elField.getBoundingClientRect ? elField.getBoundingClientRect() : null;
+      FW = (r && r.width) || FW; FH = (r && r.height) || FH;
+      cw = FW / COLS; ch = FH / LANES;
+    }
+    measure();
+    if (window.addEventListener) window.addEventListener('resize', measure);
+
+    /* ── 音效 ── */
+    var AC = null;
+    function ac() { if (AC) return AC; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } return AC; }
+    function tone(f, d, type, v, to) {
+      try {
+        var c = ac(); if (!c) return;
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = type || 'sine'; o.frequency.value = f;
+        if (to) o.frequency.exponentialRampToValueAtTime(to, c.currentTime + d);
+        g.gain.value = v == null ? .08 : v;
+        g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d);
+        o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + d + .02);
+      } catch (e) {}
+    }
+    var sfx = {
+      card: function () { tone(660, .1, 'triangle', .08, 990); },
+      plant: function () { tone(420, .1, 'sine', .07, 620); },
+      shoot: function () { tone(880, .05, 'square', .04, 600); },
+      hit: function () { tone(180, .09, 'sawtooth', .06, 90); },
+      wrong: function () { tone(200, .16, 'sawtooth', .08, 100); },
+      win: function () { tone(523, .1, 'triangle', .08, 660); setTimeout(function () { tone(784, .2, 'triangle', .08, 990); }, 110); },
+      lose: function () { tone(300, .3, 'sine', .08, 120); }
+    };
+
+    function shuffle(a) {
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.random() * (i + 1) | 0;
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    /* ── 像素素材 ── */
+    function plantSprite(t, size) {
+      var p = PLANT[t];
+      var el = document.createElement('div');
+      el.title = p.name;
+      el.style.cssText =
+        'width:48px;height:48px;flex:0 0 auto;' +
+        'background-image:url("' + ASSET.plant + '");' +
+        'background-size:576px 384px;' +
+        'background-position:-' + p.sx + 'px -' + p.sy + 'px;' +
+        'image-rendering:pixelated;transform:scale(' + (size / 48) + ');' +
+        'transform-origin:center';
+      return el;
+    }
+    function zombieFrame(z) {
+      return Math.floor(z.anim * 8) % 4;
+    }
+    function cardOf(t) {
+      var p = PLANT[t];
+      var b = document.createElement('div');
+      b.style.cssText = 'flex:1;height:100%;display:flex;align-items:center;justify-content:center;' +
+        'border-radius:1vmin;background:' + p.color + '22;border:2px solid ' + p.color + ';' +
+        'cursor:pointer;user-select:none';
+      b.appendChild(plantSprite(t, 34));
+      return b;
+    }
+    function optOf(text, ok, rightT, box) {
+      var b = document.createElement('div');
+      b.textContent = text;
+      b.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
+        'text-align:center;border-radius:1vmin;font-size:2.6vmin;font-weight:800;' +
+        'padding:1vmin;background:#1a2230;border:2px solid #2a3644;color:#eef3f9;' +
+        'cursor:pointer;user-select:none';
+      b.onclick = function () { answer(b, ok, rightT); };
+      box.appendChild(b);
+      return b;
+    }
+    function skipOf(box, rightT) {
+      var b = document.createElement('div');
+      b.textContent = '不会做，跳过';
+      b.style.cssText = 'grid-column:1/-1;margin-top:.4vmin;padding:.8vmin;' +
+        'text-align:center;border-radius:1vmin;font-size:2.2vmin;font-weight:700;' +
+        'background:#121a24;border:1px dashed #4a586a;color:#8794a7;' +
+        'cursor:pointer;user-select:none';
+      b.onclick = function () { answer(null, false, rightT, true); };
+      box.appendChild(b);
+    }
+
+    /* ── 出题：快判题，不做完整拼词 ── */
+    function nextQ() {
+      if (done) return;
+      var d = (ctx.dict || []).filter(function (w) { return w.trans && w.trans.length; });
+      if (!d.length) { elQuiz.textContent = '没有词库'; return; }
+      cur = d[Math.random() * d.length | 0];
+      seq++;
+      solved = false;
+      var mod = seq % 7;
+      qtype = (mod === 1 || mod === 5) ? 'reverse' : (mod === 3 ? 'cloze' : 'choice');
+      opts = [];
+
+      if (qtype === 'choice') {
+        var rightT = cur.trans[0];
+        answerKey = rightT;
+        var others = d.filter(function (x) { return x.trans[0] !== rightT; });
+        opts = [rightT];
+        while (opts.length < 4 && others.length) {
+          opts.push(others.splice(Math.random() * others.length | 0, 1)[0].trans[0]);
+        }
+        while (opts.length < 4) opts.push('—');
+        opts = shuffle(opts);
+        elQuiz.innerHTML =
+          '<div style="font-size:3.4vmin;font-weight:900;text-align:center;color:#eef3f9">' +
+            cur.name + '</div>' +
+          '<div id="pvOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:1vmin;margin-top:1vmin"></div>';
+        var box = elQuiz.querySelector('#pvOpts');
+        opts.forEach(function (o) { optOf(o, o === rightT, rightT, box); });
+        skipOf(box, rightT);
+        elTip.textContent = '看词选义 · 不会做可跳过，无题目计时';
+        elTip.style.color = '#8794a7';
+      } else if (qtype === 'reverse') {
+        var rightW = cur.name;
+        answerKey = rightW;
+        var poolW = d.filter(function (x) { return x.name !== rightW; });
+        opts = [rightW];
+        while (opts.length < 4 && poolW.length) {
+          opts.push(poolW.splice(Math.random() * poolW.length | 0, 1)[0].name);
+        }
+        while (opts.length < 4) opts.push('—');
+        opts = shuffle(opts);
+        elQuiz.innerHTML =
+          '<div style="font-size:3.4vmin;font-weight:900;text-align:center;color:#eef3f9">' +
+            cur.trans[0] + '</div>' +
+          '<div id="pvOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:1vmin;margin-top:1vmin"></div>';
+        var boxR = elQuiz.querySelector('#pvOpts');
+        opts.forEach(function (o) { optOf(o, o === rightW, rightW, boxR); });
+        skipOf(boxR, rightW);
+        elTip.textContent = '看义选词 · 不会做可跳过，无题目计时';
+        elTip.style.color = '#8794a7';
+      } else {
+        var word = cur.name.toLowerCase().replace(/[^a-z]/g, '');
+        if (word.length < 3) { seq++; nextQ(); return; }
+        var idx = word.length > 5 ? Math.floor(word.length / 2) : 0;
+        answerKey = word.charAt(idx);
+        var shown = word.slice(0, idx) + '_' + word.slice(idx + 1);
+        var letters = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(function (c) { return c !== answerKey; });
+        opts = [answerKey];
+        while (opts.length < 4 && letters.length) {
+          opts.push(letters.splice(Math.random() * letters.length | 0, 1)[0]);
+        }
+        opts = shuffle(opts);
+        elQuiz.innerHTML =
+          '<div style="font-size:3vmin;font-weight:900;text-align:center;color:#ffc857">' +
+            cur.trans[0] + '</div>' +
+          '<div style="font-size:5vmin;font-weight:900;text-align:center;letter-spacing:.8vmin;' +
+            'color:#3ddc97;min-height:6vmin">' + shown + '</div>' +
+          '<div id="pvOpts" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1vmin"></div>';
+        var boxC = elQuiz.querySelector('#pvOpts');
+        opts.forEach(function (o) { optOf(o, o === answerKey, word, boxC); });
+        skipOf(boxC, word);
+        elTip.textContent = '缺一个字母 · 长词只挖一个空，不会做可跳过';
+        elTip.style.color = '#8794a7';
+      }
+    }
+
+    function answer(el, ok, rightT, skip) {
+      if (solved || done) return;
+      solved = true;
+      if (skip) {
+        skipped++;
+        elTip.textContent = '已跳过：' + (cur ? cur.name : '') + ' · 下一题';
+        elTip.style.color = '#8794a7';
+        timers.push(setTimeout(nextQ, 300));
+        return;
+      }
+      answered++;
+      if (ok) {
+        right++;
+        if (el) { el.style.borderColor = '#3ddc97'; el.style.background = 'rgba(61,220,151,.22)'; }
+        ctx.onResult(cur.name, true, 2);
+        pushCard();
+        sfx.card();
+        elTip.textContent = '答对！传送带送出一张植物';
+        elTip.style.color = '#3ddc97';
+      } else {
+        ctx.onResult(cur.name, false, 0);
+        sfx.wrong();
+        elTip.textContent = '答错：' + rightT + '（没有植物进来）';
+        elTip.style.color = '#ff5c6c';
+      }
+      timers.push(setTimeout(nextQ, ok ? 450 : 900));
+    }
+
+    /* ── 传送带 ── */
+    function pushCard() {
+      var t = cfg.pool[Math.random() * cfg.pool.length | 0];
+      if (belt.length >= MAXBELT) belt.shift();
+      belt.push(t);
+      renderBelt();
+    }
+    function renderBelt() {
+      elBelt.innerHTML = '';
+      belt.forEach(function (t, i) {
+        var b = cardOf(t);
+        if (i === selected) b.style.boxShadow = '0 0 0 2px #ffc857';
+        b.onclick = function () {
+          selected = selected === i ? -1 : i;
+          renderBelt();
+          elTip.textContent = selected >= 0 ? '已拿「' + PLANT[belt[i]].name + '」，点草地格子放下' : '取消选中';
+          elTip.style.color = '#8794a7';
+        };
+        elBelt.appendChild(b);
+      });
+      if (!belt.length) {
+        elBelt.textContent = '传送带空 · 答对题目拿植物';
+        elBelt.style.fontSize = '2.4vmin';
+        elBelt.style.color = '#8794a7';
+      }
+    }
+
+    /* ── 草地 ── */
+    function renderGrass() {
+      elGrass.innerHTML = '';
+      grid = [];
+      for (var r = 0; r < LANES; r++) {
+        grid[r] = [];
+        for (var c = 0; c < COLS; c++) {
+          var cell = document.createElement('div');
+          cell.style.cssText = 'border:1px solid rgba(8,24,14,.55);display:flex;' +
+            'align-items:center;justify-content:center;cursor:pointer;' +
+            'background:' + ((r + c) % 2 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.03)');
+          cell.dataset.r = String(r); cell.dataset.c = String(c);
+          cell.onclick = function () { plantAt(+this.dataset.r, +this.dataset.c); };
+          grid[r][c] = null;
+          elGrass.appendChild(cell);
+        }
+      }
+    }
+    function cellEl(r, c) { return elGrass.children[r * COLS + c]; }
+    function putPlant(r, c, t) {
+      var p = { type: t, hp: PLANT[t].hp, cd: PLANT[t].cd, lane: r, col: c, el: null };
+      var sprite = plantSprite(t, Math.min(cw, ch) * .66);
+      var cell = cellEl(r, c);
+      cell.innerHTML = '';
+      cell.appendChild(sprite);
+      p.el = sprite;
+      grid[r][c] = p;
+      return p;
+    }
+    function plantAt(r, c) {
+      if (done || selected < 0) return;
+      if (grid[r][c]) return;
+      var t = belt[selected];
+      putPlant(r, c, t);
+      belt.splice(selected, 1); selected = -1;
+      renderBelt();
+      sfx.plant();
+      elTip.textContent = PLANT[t].name + '已种下，会自动攻击';
+      elTip.style.color = PLANT[t].color;
+    }
+    function seedStarters() {
+      for (var r = 0; r < LANES; r++) putPlant(r, 0, 'shooter');
+    }
+
+    /* ── 僵尸 ── */
+    function spawnZombie() {
+      var lane = Math.random() * LANES | 0;
+      var useB = Math.random() < .5;
+      var el = document.createElement('div');
+      var h = ch * 1.08, w = h * (71 / 138);
+      el.style.cssText = 'position:absolute;width:' + w + 'px;height:' + h + 'px;' +
+        'transform:translate(-50%,-50%);image-rendering:pixelated;' +
+        'background-image:url("' + (useB ? ASSET.zombieB : ASSET.zombieA) + '");' +
+        'background-size:400% 100%;background-position:0% 0;' +
+        'filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))';
+      elActors.appendChild(el);
+      zombies.push({ el: el, lane: lane, x: COLS + .4, hp: cfg.zHP, max: cfg.zHP, anim: Math.random() * 2 });
+    }
+    function placeZombie(z) {
+      z.el.style.left = (z.x * cw) + 'px';
+      z.el.style.top = ((z.lane + .5) * ch) + 'px';
+      z.el.style.backgroundPosition = (-zombieFrame(z) * 100 / 3) + '% 0';
+    }
+    function killZombie(i) {
+      var z = zombies[i];
+      if (z.el.parentNode) z.el.parentNode.removeChild(z.el);
+      zombies.splice(i, 1);
+      killed++;
+      sfx.hit();
+      if (killed >= WIN_KILL) finish(true);
+    }
+    function shoot(plant) {
+      var el = document.createElement('div');
+      el.style.cssText = 'position:absolute;width:8px;height:8px;border-radius:0;' +
+        'background:#8bd450;border:1px solid #2f6b4f;transform:translate(-50%,-50%)';
+      elActors.appendChild(el);
+      peas.push({ el: el, lane: plant.lane, x: plant.col + .5 });
+      sfx.shoot();
+    }
+
+    /* ── 帧循环 ── */
+    function frame(ts) {
+      if (done) { raf = 0; return; }
+      var dt = Math.min(.05, (ts - (lastTs || ts)) / 1000); lastTs = ts;
+
+      spawnTimer += dt;
+      if (spawnTimer >= cfg.spawn && killed + zombies.length < WIN_KILL) {
+        spawnTimer = 0; spawnZombie();
+      }
+
+      for (var r = 0; r < LANES; r++) {
+        for (var c = 0; c < COLS; c++) {
+          var p = grid[r][c];
+          if (!p || p.type !== 'shooter') continue;
+          p.cd -= dt;
+          if (p.cd <= 0) {
+            var hasTarget = zombies.some(function (z) { return z.lane === r && z.x > c; });
+            if (hasTarget) { shoot(p); p.cd = PLANT.shooter.cd; }
+          }
+        }
+      }
+
+      for (var i = peas.length - 1; i >= 0; i--) {
+        var pea = peas[i];
+        pea.x += dt * 3.2;
+        var hit = -1;
+        for (var j = 0; j < zombies.length; j++) {
+          var z = zombies[j];
+          if (z.lane === pea.lane && Math.abs(z.x - pea.x) < .45) { hit = j; break; }
+        }
+        if (pea.x > COLS + 1) hit = -2;
+        if (hit !== -1) {
+          if (hit >= 0) {
+            zombies[hit].hp--;
+            if (zombies[hit].hp <= 0) killZombie(hit);
+          }
+          if (pea.el.parentNode) pea.el.parentNode.removeChild(pea.el);
+          peas.splice(i, 1);
+        } else {
+          pea.el.style.left = (pea.x * cw) + 'px';
+          pea.el.style.top = ((pea.lane + .5) * ch) + 'px';
+        }
+      }
+
+      for (var k = zombies.length - 1; k >= 0; k--) {
+        var zz = zombies[k];
+        zz.anim += dt;
+        var col = Math.floor(zz.x);
+        var target = null;
+        if (col >= 0 && col < COLS && grid[zz.lane][col]) target = grid[zz.lane][col];
+        if (target) {
+          target.hp -= dt * 1.5;
+          if (target.el) target.el.style.opacity = String(.4 + .6 * (target.hp / PLANT[target.type].hp));
+          if (target.hp <= 0) {
+            if (target.el.parentNode) target.el.parentNode.removeChild(target.el);
+            grid[zz.lane][col] = null;
+          }
+        } else {
+          zz.x -= dt * cfg.zSpeed;
+        }
+        placeZombie(zz);
+        if (zz.x < -.3) {
+          if (zz.el.parentNode) zz.el.parentNode.removeChild(zz.el);
+          zombies.splice(k, 1);
+          breaks++;
+          renderStat();
+          sfx.wrong();
+          if (breaks >= MAXBREAK) { finish(false); return; }
+        }
+      }
+
+      raf = requestAnimationFrame(frame);
+    }
+
+    function renderStat() {
+      elStat.innerHTML =
+        '<span style="color:#3ddc97">已挡 ' + killed + '/' + WIN_KILL + '</span>' +
+        '<span style="color:#8794a7">跳过 ' + skipped + '</span>' +
+        '<span style="color:#ff5c6c">突破 ' + breaks + '/' + MAXBREAK + '</span>';
+    }
+
+    function finish(win) {
+      if (done) return;
+      done = true;
+      win ? sfx.win() : sfx.lose();
+      if (ctx.stage) ctx.stage('像素守卫 ' + (win ? '通关' : '失败') + ' ' + killed + '/' + WIN_KILL);
+      var box = document.createElement('div');
+      box.style.cssText = 'position:absolute;inset:0;z-index:40;display:flex;' +
+        'flex-direction:column;align-items:center;justify-content:center;gap:1.8vmin;' +
+        'background:rgba(8,11,17,.95);text-align:center;border-radius:1.4vmin';
+      box.innerHTML =
+        '<div style="font-size:8vmin;font-weight:900;color:' + (win ? '#3ddc97' : '#ff5c6c') + '">' +
+          (win ? '通关' : '失败') + '</div>' +
+        '<div style="font-size:3vmin;color:#eef3f9">挡下 ' + killed + ' 个 · 突破 ' + breaks +
+          ' 次 · 答对 ' + right + '/' + answered + ' · 跳过 ' + skipped + '</div>';
+      var again = document.createElement('div');
+      again.textContent = '再来一局';
+      again.style.cssText = 'padding:1.4vmin 5vmin;border-radius:1.2vmin;background:#1c2531;' +
+        'border:2px solid #2a3644;color:#cfd8e3;font-size:3vmin;font-weight:900;cursor:pointer';
+      again.onclick = function () {
+        elActors.innerHTML = ''; zombies = []; peas = [];
+        grid = []; belt = []; selected = -1;
+        breaks = 0; killed = 0; spawnTimer = -2; answered = 0; right = 0; skipped = 0; seq = 0;
+        done = false; lastTs = 0;
+        renderGrass(); seedStarters(); renderBelt(); renderStat(); nextQ();
+        box.remove();
+        raf = requestAnimationFrame(frame);
+      };
+      box.appendChild(again);
+      root.appendChild(box);
+      ctx.finish('像素守卫 ' + (win ? '通关' : '失败') + ' 挡下 ' + killed + '/' + WIN_KILL);
+    }
+
+    function start() {
+      renderGrass(); seedStarters(); renderBelt(); renderStat(); nextQ();
+      spawnTimer = -2;
+      raf = requestAnimationFrame(frame);
+    }
+
+    start();
+
+    function probe() {
+      return {
+        id: 'pvz-pixel', breaks: breaks, killed: killed,
+        zombies: zombies.map(function (z) { return { lane: z.lane, x: +z.x.toFixed(2), hp: z.hp, frame: zombieFrame(z) }; }),
+        peas: peas.length,
+        belt: belt.slice(), selected: selected,
+        grid: grid.map(function (row) { return row.map(function (p) { return p ? p.type : null; }); }),
+        qtype: qtype, word: cur ? cur.name : '', opts: opts.slice(),
+        answerKey: answerKey, right: right, answered: answered, skipped: skipped, done: done
+      };
+    }
+
+    return {
+      probe: probe,
+      destroy: function () {
+        if (raf) cancelAnimationFrame(raf);
+        timers.forEach(function (t) { try { clearTimeout(t); } catch (e) {} });
+        if (window.removeEventListener) window.removeEventListener('resize', measure);
+      }
+    };
+  }
+});

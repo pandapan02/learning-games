@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>试玩 · 单词守卫（像素皮肤版）</title>
+<style>
+  html,body{margin:0;height:100%}
+  body{background:#0b0f14;color:#e6edf5;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;flex-direction:column}
+  header{padding:10px 14px;border-bottom:1px solid #1c2531;
+    display:flex;flex-direction:column;gap:6px}
+  header .t{font-size:14px;font-weight:700}
+  header .s{font-size:12px;color:#8794a7;line-height:1.5}
+  header .s b{color:#3ddc97}
+  #host{flex:1;display:flex;flex-direction:column;min-height:0;
+    max-width:520px;width:100%;margin:0 auto;padding:8px 12px}
+  footer{padding:10px 14px;border-top:1px solid #1c2531;font-size:12px;color:#6b7a8d;
+    display:flex;justify-content:space-between;align-items:center;gap:10px}
+  #again{background:#1c2531;color:#cfd8e3;border:1px solid #2a3644;border-radius:8px;
+    padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  #again:active{background:#243040}
+  #log{color:#3ddc97;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="t">🌱 单词守卫 · 像素皮肤版 · 试玩</div>
+  <div class="s">
+    <b>规则不变</b>：快判题换植物 → 传送带拿卡 → 点草地放下 → 植物自动打。
+    不设题目计时，不会做可跳过；每路开局预置射手，挡下 6 个僵尸通关，3 次突破失败。
+    <br>美术：OpenGameArt CC0 像素素材（NettySvit 植物 / ashuuya 僵尸）。本页只用于对比试玩。
+  </div>
+</header>
+
+<div id="host"></div>
+
+<footer>
+  <span id="log">准备开始</span>
+  <button id="again">重开这一局</button>
+</footer>
+
+<script>
+/* ── 最小壳 ── */
+var LG = { games: [], register: function (def) { LG.games.push(def); } };
+var srsStub = {
+  all: function () { return {}; },
+  get: function () { return null; },
+  queue: function (d, n) { return (d || []).slice(0, n || 15); }
+};
+</script>
+<script src="./pvz-pixel.js"></script>
+
+<script>
+(function () {
+  var host = document.getElementById('host');
+  var log  = document.getElementById('log');
+  var btn  = document.getElementById('again');
+  var dict = [];
+  var inst = null;
+
+  function mount() {
+    if (inst && inst.destroy) { try { inst.destroy(); } catch (e) {} }
+    inst = null;
+    host.innerHTML = '';
+    log.textContent = '开始';
+    var def = LG.games[0];
+    if (!def) { host.textContent = '玩法没加载到'; return; }
+    try {
+      inst = def.mount(host, {
+        dict: dict, cfg: {}, srs: srsStub,
+        onResult: function (word, ok, grade) {
+          log.textContent = '记录 ' + word + (ok ? ' ✅' : ' ❌');
+        },
+        stage: function (label) { log.textContent = label; },
+        finish: function (summary) { log.textContent = '结算：' + summary; },
+        openDict: function () {}
+      });
+    } catch (e) {
+      host.innerHTML = '<div style="padding:20px;color:#ff8fa0;font-size:13px">' +
+        '跑不起来：' + (e && e.message ? e.message : e) + '</div>';
+      log.textContent = '出错：' + (e && e.message ? e.message : e);
+    }
+    window.__pvzPixel = inst;
+  }
+
+  fetch('../dict/g4-u1to9.json')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      dict = Array.isArray(d) ? d : (d.words || []);
+      mount();
+    })
+    .catch(function (e) { log.textContent = '词库加载失败：' + e; });
+
+  btn.onclick = mount;
+})();
+</script>
+</body>
+</html>
