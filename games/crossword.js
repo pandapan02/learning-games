@@ -1,49 +1,51 @@
-/* ══════════ 玩法 14：填字（crossword）══════════
-   题面只有中文释义 + 字母数，纯填，不用例句。
+/* ══════════ 玩法 14：填字猜谜（拖词版）══════════
+   上一版是「一格一格敲字母」，对小学生太难了。
+   这一版把单词本身给出来，改成【把词放到对应的格子里】：
 
-   格子怎么排的（这是这个玩法的核心）：
-     1. 从同一个单元/词库里挑若干纯字母词
-     2. 第一个词横着放
-     3. 后面的词去找「已有字母」和「自己字母」相同的格子，竖着交叉放进去
-        放的条件：交叉处字母必须一致；不交叉的格子四周不能贴着别的字母
-        （否则会无意中拼出另一个词）
-     4. 一轮下来放不进去的词就丢掉，只留有交叉的
-     5. 最后把上下左右的空白行列全部裁掉
+     下面一排词卡（打乱），上面是交叉的格子
+     看线索的中文 → 认出哪个英文是它 → 放到那一行/那一列
 
-   交叉带来的东西：填错一个字母，另一行当场就不成词。
-   这个反馈是题目结构给的，不是判错给的。
+   难点从「拼写」变成「中英对应」，拼写不再拦人。
+   交叉还在：放错位置进不去，学生得自己按中文线索找对行。
 
-   没有失败：填错只是标红让你改，什么时候填完什么时候结束。
+   两种操作都支持：
+     点词卡 → 再点那一行的开头
+     按住词卡拖到格子上松手
+   手机上一次点选比拖稳，所以点选是主路径，拖动是顺手加的。
+
+   没有失败：放错只闪红、不扣命，放完就结算。
 */
 LG.register({
   id: 'crossword',
-  kind: 'word',   // 填完就结算，没有失败
+  kind: 'word',
   name: '填字猜谜', icon: '✏️',
-  goal: '看中文意思把英文填进格子，横竖要能对上',
+  goal: '看中文意思，把英文词放到对应的那一行或那一列',
   subjects: ['en'],
-  desc: '给中文和字母数，横竖交叉填英文；填错一个字母，另一行就对不上了',
+  desc: '给中文线索和一堆英文词卡，把词放到对的格子里；横竖交叉，放错进不去',
   mount: function (root, ctx) {
-    var NEED = 6;          /* 想放几个词 */
-    var MIN_WORDS = 4;     /* 少于这个数就重排 */
-    var TRY = 30;          /* 最多重试几轮 */
+    var NEED = 6;
+    var MIN_WORDS = 4;
+    var TRY = 30;
 
-    var puzzle = null;     /* { W, H, cells, words } */
+    var puzzle = null;
     var missCount = 0;
     var done = false;
     var t0 = 0;
     var timer = null;
-    var inputEls = {};
+    var selWord = null;
+    var selSlot = null;
+    var cellEls = {};
+    var wordEls = {};
+    var dragged = false;
+    var ghost = null;
 
-    /* ══════════ 一、排格子 ══════════ */
+    /* ══════════ 一、排格子（沿用已验证的算法）══════════ */
 
     function canPlace(map, word, r0, c0, dr, dc) {
       var n = word.length;
       var crossings = 0;
-
-      /* 词头前一个、词尾后一个格子必须是空的，否则会连成更长的词 */
       if (map[r0 - dr + ',' + (c0 - dc)] !== undefined) return -1;
       if (map[(r0 + dr * n) + ',' + (c0 + dc * n)] !== undefined) return -1;
-
       for (var k = 0; k < n; k++) {
         var r = r0 + dr * k, c = c0 + dc * k;
         var cur = map[r + ',' + c];
@@ -51,7 +53,6 @@ LG.register({
           if (cur !== word.charAt(k)) return -1;
           crossings++;
         } else {
-          /* 不交叉的格子：左右/上下不能贴字母 */
           var pr = dc, pc = dr;
           if (map[(r + pr) + ',' + (c + pc)] !== undefined) return -1;
           if (map[(r - pr) + ',' + (c - pc)] !== undefined) return -1;
@@ -61,8 +62,8 @@ LG.register({
     }
 
     function layout(words) {
-      var MAXSIDE = 10;        /* 排出来不超过 10×10，手机上才看得清 */
-      var map = {};            /* "r,c" -> 字母 */
+      var MAXSIDE = 10;
+      var map = {};
       var placed = [];
       var b = { minR: 0, maxR: 0, minC: 0, maxC: 0 };
 
@@ -74,32 +75,24 @@ LG.register({
       for (var i = 1; i < words.length; i++) {
         var word = words[i];
         var best = null;
-
         for (var p = 0; p < placed.length; p++) {
           var pw = placed[p];
-          var dr = pw.dr ? 0 : 1;      /* 跟已有的垂直 */
+          var dr = pw.dr ? 0 : 1;
           var dc = pw.dr ? 1 : 0;
           for (var a = 0; a < pw.w.length; a++) {
             for (var b2 = 0; b2 < word.length; b2++) {
               if (pw.w.charAt(a) !== word.charAt(b2)) continue;
-              /* 让 word 的第 b2 个字母落在 pw 的第 a 个字母上 */
-              var baseR = pw.r + pw.dr * a;
-              var baseC = pw.c + pw.dc * a;
-              var r0 = baseR - dr * b2;
-              var c0 = baseC - dc * b2;
+              var r0 = pw.r + pw.dr * a - dr * b2;
+              var c0 = pw.c + pw.dc * a - dc * b2;
               var n = canPlace(map, word, r0, c0, dr, dc);
               if (n <= 0) continue;
-
               var nMinR = Math.min(b.minR, r0);
               var nMaxR = Math.max(b.maxR, r0 + dr * (word.length - 1));
               var nMinC = Math.min(b.minC, c0);
               var nMaxC = Math.max(b.maxC, c0 + dc * (word.length - 1));
-              var h = nMaxR - nMinR + 1;
-              var wd = nMaxC - nMinC + 1;
+              var h = nMaxR - nMinR + 1, wd = nMaxC - nMinC + 1;
               if (h > MAXSIDE || wd > MAXSIDE) continue;
               var area = h * wd;
-
-              /* 面积优先：紧凑比多一处交叉重要，否则词会越走越远 */
               if (!best || area < best.area || (area === best.area && n > best.n)) {
                 best = { r: r0, c: c0, dr: dr, dc: dc, n: n, area: area,
                          minR: nMinR, maxR: nMaxR, minC: nMinC, maxC: nMaxC };
@@ -107,7 +100,6 @@ LG.register({
             }
           }
         }
-
         if (best) {
           for (var m = 0; m < word.length; m++) {
             map[(best.r + best.dr * m) + ',' + (best.c + best.dc * m)] = word.charAt(m);
@@ -116,12 +108,10 @@ LG.register({
           b.minR = best.minR; b.maxR = best.maxR;
           b.minC = best.minC; b.maxC = best.maxC;
         }
-        /* 放不进 10×10 就丢掉——只留有交叉且装得下的 */
       }
 
       if (placed.length < MIN_WORDS) return null;
 
-      /* ── 去掉空白：算出实际边界再整体平移 ── */
       var minR = 1e9, maxR = -1e9, minC = 1e9, maxC = -1e9;
       for (var key in map) {
         var p2 = key.split(',');
@@ -146,7 +136,6 @@ LG.register({
         }
       });
 
-      /* ── 编号：从左上往右下扫，哪个格子是单词开头就给号 ── */
       var num = 0;
       var nums = {};
       for (var r = 0; r < H; r++) {
@@ -162,7 +151,6 @@ LG.register({
           }
         }
       }
-
       return { W: W, H: H, cells: cells, nums: nums, words: placed };
     }
 
@@ -173,9 +161,7 @@ LG.register({
       });
       if (pool.length < MIN_WORDS) return null;
 
-      var bestP = null, bestScore = -1;
-      var byWordCache = null;
-
+      var bestP = null, bestScore = -1, byWord = null;
       for (var t = 0; t < TRY; t++) {
         var bag = pool.slice();
         for (var i = bag.length - 1; i > 0; i--) {
@@ -184,14 +170,11 @@ LG.register({
         }
         bag.sort(function (a, b) { return b.name.length - a.name.length; });
 
-        /* 长词最多 2 个当骨架；其余用短词，否则 10×10 装不下几个词 */
+        /* 长词最多 2 个，其余用短词，否则 10×10 装不下几个 */
         var picked = [], longs = 0;
         for (var bi = 0; bi < bag.length && picked.length < NEED; bi++) {
           var L = bag[bi].name.length;
-          if (L >= 7) {
-            if (longs >= 2) continue;
-            longs++;
-          }
+          if (L >= 7) { if (longs >= 2) continue; longs++; }
           picked.push(bag[bi]);
         }
         var words = picked.map(function (w) { return w.name.toLowerCase(); });
@@ -201,36 +184,36 @@ LG.register({
         var p = layout(uniq);
         if (!p) continue;
 
-        /* 词数优先，同词数看填充率（有字的格子占比越高越好看） */
         var filled = 0;
         for (var kk in p.cells) filled++;
         var score = p.words.length * 1000 + (filled / (p.W * p.H));
-
         if (score > bestScore) {
           bestScore = score;
           bestP = p;
-          byWordCache = {};
-          bag.forEach(function (w) { byWordCache[w.name.toLowerCase()] = w.trans[0]; });
+          byWord = {};
+          bag.forEach(function (w) { byWord[w.name.toLowerCase()] = w.trans[0]; });
         }
       }
-
       if (!bestP) return null;
-      bestP.words.forEach(function (it) { it.trans = byWordCache[it.w] || ''; });
+      bestP.words.forEach(function (it) { it.trans = byWord[it.w] || ''; });
       return bestP;
     }
 
-    /* ══════════ 二、画格子 ══════════ */
+    /* ══════════ 二、画 ══════════ */
 
     root.innerHTML =
       '<div class="cwWrap">' +
         '<div class="cwHead"><span id="cwTag"></span><span id="cwTime"></span></div>' +
         '<div id="cwGrid" class="cwGrid"></div>' +
         '<div id="cwClues" class="cwClues"></div>' +
+        '<div class="cwPoolWrap"><div class="cwPoolTitle">把词放到对应的格子里 ↓</div>' +
+          '<div id="cwPool" class="cwPool"></div></div>' +
         '<div id="cwTip" class="cwTip"></div>' +
       '</div>';
 
     var gridEl = root.querySelector('#cwGrid');
     var clueEl = root.querySelector('#cwClues');
+    var poolEl = root.querySelector('#cwPool');
     var tipEl = root.querySelector('#cwTip');
     var tagEl = root.querySelector('#cwTag');
     var timeEl = root.querySelector('#cwTime');
@@ -242,11 +225,12 @@ LG.register({
       timer = setTimeout(tick, 500);
     }
 
+    function slotKey(it) { return it.r + ',' + it.c; }
+
     function paintTag() {
-      var okCount = 0;
-      puzzle.words.forEach(function (it) { if (it.ok) okCount++; });
-      tagEl.textContent = '✏️ 填对 ' + okCount + '/' + puzzle.words.length +
-        (missCount ? '　改 ' + missCount + ' 次' : '');
+      var ok = puzzle.words.filter(function (w) { return w.ok; }).length;
+      tagEl.textContent = '✏️ 放好 ' + ok + '/' + puzzle.words.length +
+        (missCount ? '　放错 ' + missCount + ' 次' : '');
     }
 
     function render() {
@@ -261,118 +245,233 @@ LG.register({
           } else {
             html += '<div class="cwCell" data-k="' + r + ',' + c + '">' +
               (num ? '<i class="cwNum">' + num + '</i>' : '') +
-              '<input class="cwIn" maxlength="1" autocomplete="off" ' +
-              'autocorrect="off" autocapitalize="off" spellcheck="false"></div>';
+              '<b class="cwLetter"></b></div>';
           }
         }
       }
       gridEl.innerHTML = html;
 
-      inputEls = {};
-      Array.prototype.forEach.call(gridEl.querySelectorAll('.cwIn'), function (inp) {
-        var key = inp.parentNode.dataset.k;
-        inputEls[key] = inp;
-        inp.addEventListener('input', function () {
-          var v = inp.value.replace(/[^A-Za-z]/g, '').slice(-1).toLowerCase();
-          inp.value = v;
-          checkWords();
-        });
-        inp.addEventListener('keydown', function (e) {
-          if (e.key === 'Backspace' && !inp.value) {
-            /* 空格退格：回到前一个格子 */
-            e.preventDefault();
-            var prev = inp.parentNode.previousElementSibling;
-            while (prev && !prev.querySelector('.cwIn')) prev = prev.previousElementSibling;
-            var pi = prev && prev.querySelector('.cwIn');
-            if (pi) { pi.focus(); pi.value = ''; checkWords(); }
-          }
-        });
+      cellEls = {};
+      Array.prototype.forEach.call(gridEl.querySelectorAll('.cwCell[data-k]'), function (el) {
+        cellEls[el.dataset.k] = el;
+        el.onclick = function () { tapCell(el.dataset.k); };
       });
 
-      /* 线索：横向一批、纵向一批，各自按编号排 */
-      function clueList(dir, title) {
+      function group(dir, title) {
         var list = puzzle.words.filter(function (it) { return it.dr === dir; });
         list.sort(function (a, b) {
-          return (puzzle.nums[a.r + ',' + a.c] || 0) - (puzzle.nums[b.r + ',' + b.c] || 0);
+          return (puzzle.nums[slotKey(a)] || 0) - (puzzle.nums[slotKey(b)] || 0);
         });
         if (!list.length) return '';
         return '<div class="cwClueGroup"><b>' + title + '</b>' + list.map(function (it) {
-          var no = puzzle.nums[it.r + ',' + it.c] || '·';
-          return '<div class="cwClue" data-k="' + it.r + ',' + it.c + '">' +
+          var no = puzzle.nums[slotKey(it)] || '·';
+          return '<div class="cwClue" data-no="' + no + '">' +
             '<span class="cwNo">' + no + '</span>' +
             '<span class="cwMean">' + it.trans + '</span>' +
             '<span class="cwLen">' + it.w.length + ' 字母</span></div>';
         }).join('') + '</div>';
       }
-      clueEl.innerHTML = clueList(0, '横向 →') + clueList(1, '纵向 ↓');
+      clueEl.innerHTML = group(0, '横向 →') + group(1, '纵向 ↓');
 
-      /* 点线索 → 光标跳到那个词第一格 */
       Array.prototype.forEach.call(clueEl.querySelectorAll('.cwClue'), function (el) {
         el.onclick = function () {
-          var first = inputEls[el.dataset.k];
-          if (first) first.focus();
+          var no = el.dataset.no;
+          var it = puzzle.words.filter(function (w) {
+            return String(puzzle.nums[slotKey(w)]) === no && !w.ok;
+          })[0];
+          if (it) { selSlot = it; paintSel(); }
+        };
+      });
+
+      /* 词卡：打乱，只给英文 */
+      var cards = puzzle.words.map(function (it) { return it.w; });
+      for (var i = cards.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = cards[i]; cards[i] = cards[j]; cards[j] = t;
+      }
+      poolEl.innerHTML = cards.map(function (w) {
+        return '<div class="cwWordCard" data-w="' + w + '">' + w + '</div>';
+      }).join('');
+
+      wordEls = {};
+      Array.prototype.forEach.call(poolEl.querySelectorAll('.cwWordCard'), function (el) {
+        wordEls[el.dataset.w] = el;
+        el.addEventListener('pointerdown', function (e) {
+          startDrag(e, el.dataset.w);
+        });
+        el.onclick = function () {
+          if (dragged) { dragged = false; return; }
+          tapWord(el.dataset.w);
         };
       });
     }
 
-    /* ══════════ 三、判对错 ══════════ */
+    /* ══════════ 三、选中与放置 ══════════ */
 
-    function checkWords() {
-      if (done) return;
-      var allOk = true;
-
-      puzzle.words.forEach(function (it) {
-        if (it.ok) return;
-        var letters = it.cellList.map(function (k) {
-          var el = inputEls[k];
-          return el ? el.value.toLowerCase() : '';
-        });
-        if (letters.indexOf('') >= 0) { allOk = false; return; }
-
-        var filled = letters.join('');
-        if (filled === it.w) {
-          it.ok = true;
-          it.cellList.forEach(function (k) {
-            var el = inputEls[k];
-            if (el) { el.classList.add('cwOk'); el.readOnly = true; }
-          });
-          ctx.onResult(it.w, true, it.w.length >= 6 ? 2 : 1);
-          tipEl.textContent = it.w + '　' + it.trans;
-          tipEl.className = 'cwTip ok';
-        } else {
-          allOk = false;
-          missCount++;
-          it.cellList.forEach(function (k) {
-            var el = inputEls[k];
-            if (el && !el.readOnly) {
-              el.classList.add('cwBad');
-              setTimeout(function () { el.classList.remove('cwBad'); }, 500);
-            }
-          });
-        }
+    function paintSel() {
+      Array.prototype.forEach.call(gridEl.querySelectorAll('.cwCell'), function (el) {
+        el.classList.remove('cwSel');
       });
-
-      paintTag();
-      if (allOk) finish();
+      Array.prototype.forEach.call(poolEl.querySelectorAll('.cwWordCard'), function (el) {
+        el.classList.remove('cwWordSel');
+      });
+      if (selSlot) {
+        selSlot.cellList.forEach(function (k) {
+          if (cellEls[k]) cellEls[k].classList.add('cwSel');
+        });
+      }
+      if (selWord && wordEls[selWord]) wordEls[selWord].classList.add('cwWordSel');
     }
 
+    function tapCell(k) {
+      if (done) return;
+      var cands = puzzle.words.filter(function (it) {
+        return slotKey(it) === k && !it.ok;
+      });
+      if (!cands.length) return;
+      selSlot = cands[0];
+      paintSel();
+      if (selWord) { tryPlace(selWord); return; }
+      tipEl.textContent = '选中了这一行，再点下面的词卡';
+      tipEl.className = 'cwTip';
+    }
+
+    function tapWord(w) {
+      if (done) return;
+      var it = puzzle.words.filter(function (x) { return x.w === w && !x.ok; })[0];
+      if (!it) return;
+      selWord = w;
+      paintSel();
+      if (selSlot) { tryPlace(w); return; }
+      tipEl.textContent = '选了「' + w + '」→ 点它该去的那一格';
+      tipEl.className = 'cwTip';
+    }
+
+    function tryPlace(w) {
+      if (!selSlot) return;
+      var slot = selSlot;
+
+      if (slot.w !== w) {
+        missCount++;
+        slot.cellList.forEach(function (k) {
+          var el = cellEls[k];
+          if (el) {
+            el.classList.add('cwMiss');
+            setTimeout(function () { el.classList.remove('cwMiss'); }, 520);
+          }
+        });
+        if (wordEls[w]) {
+          wordEls[w].classList.add('cwWordBad');
+          setTimeout(function () {
+            if (wordEls[w]) wordEls[w].classList.remove('cwWordBad');
+          }, 520);
+        }
+        tipEl.textContent = '这个位置不是「' + w + '」，再看看中文线索';
+        tipEl.className = 'cwTip bad';
+        selWord = null;
+        paintSel();
+        paintTag();
+        return;
+      }
+
+      slot.ok = true;
+      slot.w.split('').forEach(function (ch, i) {
+        var el = cellEls[slot.cellList[i]];
+        if (el) {
+          el.classList.add('cwFilled');
+          var b = el.querySelector('.cwLetter');
+          if (b) b.textContent = ch;
+        }
+      });
+      if (wordEls[w]) wordEls[w].classList.add('cwWordUsed');
+      ctx.onResult(w, true, w.length >= 6 ? 2 : 1);
+      tipEl.textContent = w + '　' + slot.trans;
+      tipEl.className = 'cwTip ok';
+      selWord = null;
+      selSlot = null;
+      paintSel();
+      paintTag();
+
+      if (puzzle.words.every(function (x) { return x.ok; })) finish();
+    }
+
+    /* ══════════ 四、拖动 ══════════ */
+
+    function startDrag(e, w) {
+      if (done) return;
+      var it = puzzle.words.filter(function (x) { return x.w === w && !x.ok; })[0];
+      if (!it) return;
+
+      dragged = false;
+      var sx = e.clientX, sy = e.clientY;
+
+      function onMove(ev) {
+        if (ev.cancelable) ev.preventDefault();
+        if (!dragged) {
+          if (Math.abs(ev.clientX - sx) < 8 && Math.abs(ev.clientY - sy) < 8) return;
+          dragged = true;
+          selWord = w;
+          ghost = document.createElement('div');
+          ghost.className = 'cwGhost';
+          ghost.textContent = w;
+          document.body.appendChild(ghost);
+          paintSel();
+        }
+        ghost.style.left = (ev.clientX - 30) + 'px';
+        ghost.style.top = (ev.clientY - 18) + 'px';
+      }
+
+      function onUp(ev) {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+        ghost = null;
+        if (!dragged) { return; }
+
+        var target = document.elementFromPoint(ev.clientX, ev.clientY);
+        var cell = target && target.closest ? target.closest('.cwCell[data-k]') : null;
+        if (cell) {
+          var k = cell.dataset.k;
+          var cands = puzzle.words.filter(function (x) {
+            return slotKey(x) === k && !x.ok;
+          });
+          if (cands.length) {
+            selSlot = cands[0];
+          } else {
+            var owner = puzzle.words.filter(function (x) {
+              return !x.ok && x.cellList.indexOf(k) >= 0;
+            })[0];
+            if (owner) selSlot = owner;
+          }
+          if (selSlot) tryPlace(w);
+        }
+        setTimeout(function () { dragged = false; }, 60);
+      }
+
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+    }
+
+    /* ══════════ 收尾 ══════════ */
     function finish() {
       done = true;
       if (timer) clearTimeout(timer);
       var sec = Math.floor((Date.now() - t0) / 1000);
       gridEl.classList.add('cwDone');
-      tipEl.textContent = '全部填对　' + sec + ' 秒' + (missCount ? '　改过 ' + missCount + ' 次' : '');
+      poolEl.classList.add('cwDone');
+      tipEl.textContent = '全部放对　' + sec + ' 秒' +
+        (missCount ? '　放错 ' + missCount + ' 次' : '　一次没错');
       tipEl.className = 'cwTip ok';
       if (ctx.stage) ctx.stage('填字猜谜 ' + puzzle.words.length + ' 个词');
       ctx.finish('✏️ 填字猜谜 ' + puzzle.words.length + ' 个词全对' +
-        (missCount ? '　改过 ' + missCount + ' 次' : '　一次没错'));
+        (missCount ? '　放错 ' + missCount + ' 次' : '　一次没错'));
     }
 
     /* ══════════ 开局 ══════════ */
     puzzle = makePuzzle();
     if (!puzzle) {
       root.querySelector('#cwGrid').innerHTML =
-        '<div style="padding:6vmin;color:#ffb74d">词库里凑不出能交叉的组合，换一个单元试试</div>';
+        '<div style="padding:6vmin;color:#ffb74d">词库里凑不出能交叉的组合</div>';
       return { destroy: function () {} };
     }
     puzzle.words.forEach(function (it) { it.ok = false; });
@@ -385,8 +484,8 @@ LG.register({
       destroy: function () {
         done = true;
         if (timer) clearTimeout(timer);
+        if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
       },
-      /* 只读状态：自测用，能拿到每格答案和每个词 */
       probe: function () {
         return {
           W: puzzle.W, H: puzzle.H,
