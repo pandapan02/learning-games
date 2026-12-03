@@ -1,19 +1,13 @@
-/* ══════════ 玩法 14：填字猜谜（拖词版）══════════
-   上一版是「一格一格敲字母」，对小学生太难了。
-   这一版把单词本身给出来，改成【把词放到对应的格子里】：
+/* ══════════ 玩法 14：填字猜谜（拖词版 · 三层难度）══════════
+   给中文线索 + 一堆英文词卡，把词放到交叉的格子里。不是敲字母。
 
-     下面一排词卡（打乱），上面是交叉的格子
-     看线索的中文 → 认出哪个英文是它 → 放到那一行/那一列
+   三层（同一套命名：简单 / 进阶 / 挑战）
+     简单   4 个词  网格 ≤7×7   **每个词先露首字母**
+     进阶   6 个词  网格 ≤10×10 **每个词先露首字母**
+     挑战   8 个词  网格 ≤11×11 不露首字母，且词卡里混 2 张不属于本题的干扰词
 
-   难点从「拼写」变成「中英对应」，拼写不再拦人。
-   交叉还在：放错位置进不去，学生得自己按中文线索找对行。
-
-   两种操作都支持：
-     点词卡 → 再点那一行的开头
-     按住词卡拖到格子上松手
-   手机上一次点选比拖稳，所以点选是主路径，拖动是顺手加的。
-
-   没有失败：放错只闪红、不扣命，放完就结算。
+   简单和进阶只差词数和格子大小，都靠「露首字母」把门槛压下来；
+   真正拔高的只有挑战：不给首字母，还塞两张放不进去的卡。
 */
 LG.register({
   id: 'crossword',
@@ -23,11 +17,17 @@ LG.register({
   subjects: ['en'],
   desc: '给中文线索和一堆英文词卡，把词放到对的格子里；横竖交叉，放错进不去',
   mount: function (root, ctx) {
-    var NEED = 6;
-    var MIN_WORDS = 4;
+    var LEVELS = [
+      { name: '简单', need: 4, maxSide: 7,  seed: 1, decoy: 0, tip: '4 个词 · 露首字母' },
+      { name: '进阶', need: 6, maxSide: 10, seed: 1, decoy: 0, tip: '6 个词 · 露首字母' },
+      { name: '挑战', need: 8, maxSide: 11, seed: 0, decoy: 2, tip: '最多 8 个词 · 无提示 + 干扰卡' }
+    ];
+    var MIN_WORDS = 3;
     var TRY = 30;
 
+    var lv = null;
     var puzzle = null;
+    var decoys = [];
     var missCount = 0;
     var done = false;
     var t0 = 0;
@@ -39,7 +39,7 @@ LG.register({
     var dragged = false;
     var ghost = null;
 
-    /* ══════════ 一、排格子（沿用已验证的算法）══════════ */
+    /* ══════════ 一、排格子 ══════════ */
 
     function canPlace(map, word, r0, c0, dr, dc) {
       var n = word.length;
@@ -61,8 +61,7 @@ LG.register({
       return crossings;
     }
 
-    function layout(words) {
-      var MAXSIDE = 10;
+    function layout(words, MAXSIDE) {
       var map = {};
       var placed = [];
       var b = { minR: 0, maxR: 0, minC: 0, maxC: 0 };
@@ -155,11 +154,12 @@ LG.register({
     }
 
     function makePuzzle() {
+      /* 词长不能超过这一层的格子边长：简单层只有 7×7，塞不进 playground */
       var pool = (ctx.dict || []).filter(function (w) {
         return w && typeof w.name === 'string' && /^[A-Za-z]{3,10}$/.test(w.name) &&
-          w.trans && w.trans[0];
+          w.trans && w.trans[0] && w.name.length <= lv.maxSide;
       });
-      if (pool.length < MIN_WORDS) return null;
+      if (pool.length < lv.need) return null;
 
       var bestP = null, bestScore = -1, byWord = null;
       for (var t = 0; t < TRY; t++) {
@@ -170,9 +170,9 @@ LG.register({
         }
         bag.sort(function (a, b) { return b.name.length - a.name.length; });
 
-        /* 长词最多 2 个，其余用短词，否则 10×10 装不下几个 */
+        /* 长词最多 2 个，其余用短词，否则格子装不下几个 */
         var picked = [], longs = 0;
-        for (var bi = 0; bi < bag.length && picked.length < NEED; bi++) {
+        for (var bi = 0; bi < bag.length && picked.length < lv.need; bi++) {
           var L = bag[bi].name.length;
           if (L >= 7) { if (longs >= 2) continue; longs++; }
           picked.push(bag[bi]);
@@ -181,7 +181,7 @@ LG.register({
         var seen = {}, uniq = [];
         words.forEach(function (w) { if (!seen[w]) { seen[w] = 1; uniq.push(w); } });
 
-        var p = layout(uniq);
+        var p = layout(uniq, lv.maxSide);
         if (!p) continue;
 
         var filled = 0;
@@ -196,6 +196,23 @@ LG.register({
       }
       if (!bestP) return null;
       bestP.words.forEach(function (it) { it.trans = byWord[it.w] || ''; });
+
+      /* 挑战层：再挑几个不属于本题的词当干扰卡 */
+      decoys = [];
+      if (lv.decoy > 0) {
+        var used = {};
+        bestP.words.forEach(function (it) { used[it.w] = 1; });
+        var spare = pool.filter(function (w) {
+          return !used[w.name.toLowerCase()] &&
+            bestP.words.every(function (it) { return it.w.length !== w.name.length ||
+              it.w !== w.name.toLowerCase(); });
+        });
+        for (var d = 0; d < lv.decoy && spare.length; d++) {
+          var pickIdx = Math.floor(Math.random() * spare.length);
+          decoys.push(spare[pickIdx].name.toLowerCase());
+          spare.splice(pickIdx, 1);
+        }
+      }
       return bestP;
     }
 
@@ -229,7 +246,7 @@ LG.register({
 
     function paintTag() {
       var ok = puzzle.words.filter(function (w) { return w.ok; }).length;
-      tagEl.textContent = '✏️ 放好 ' + ok + '/' + puzzle.words.length +
+      tagEl.textContent = '✏️ ' + lv.name + '　放好 ' + ok + '/' + puzzle.words.length +
         (missCount ? '　放错 ' + missCount + ' 次' : '');
     }
 
@@ -257,6 +274,17 @@ LG.register({
         el.onclick = function () { tapCell(el.dataset.k); };
       });
 
+      /* 简单 / 进阶：每个词先露出首字母 */
+      if (lv.seed) {
+        puzzle.words.forEach(function (it) {
+          var el = cellEls[it.cellList[0]];
+          if (!el) return;
+          el.classList.add('cwSeed');
+          var b = el.querySelector('.cwLetter');
+          if (b) b.textContent = it.w.charAt(0);
+        });
+      }
+
       function group(dir, title) {
         var list = puzzle.words.filter(function (it) { return it.dr === dir; });
         list.sort(function (a, b) {
@@ -265,10 +293,11 @@ LG.register({
         if (!list.length) return '';
         return '<div class="cwClueGroup"><b>' + title + '</b>' + list.map(function (it) {
           var no = puzzle.nums[slotKey(it)] || '·';
+          var hint = lv.seed ? '（' + it.w.charAt(0) + '…）' : '';
           return '<div class="cwClue" data-no="' + no + '">' +
             '<span class="cwNo">' + no + '</span>' +
             '<span class="cwMean">' + it.trans + '</span>' +
-            '<span class="cwLen">' + it.w.length + ' 字母</span></div>';
+            '<span class="cwLen">' + it.w.length + ' 字母' + hint + '</span></div>';
         }).join('') + '</div>';
       }
       clueEl.innerHTML = group(0, '横向 →') + group(1, '纵向 ↓');
@@ -283,22 +312,20 @@ LG.register({
         };
       });
 
-      /* 词卡：打乱，只给英文 */
-      var cards = puzzle.words.map(function (it) { return it.w; });
-      for (var i = cards.length - 1; i > 0; i--) {
+      /* 词卡：答案 + 干扰卡，一起打乱 */
+      var all = puzzle.words.map(function (it) { return it.w; }).concat(decoys);
+      for (var i = all.length - 1; i > 0; i--) {
         var j = Math.floor(Math.random() * (i + 1));
-        var t = cards[i]; cards[i] = cards[j]; cards[j] = t;
+        var t = all[i]; all[i] = all[j]; all[j] = t;
       }
-      poolEl.innerHTML = cards.map(function (w) {
+      poolEl.innerHTML = all.map(function (w) {
         return '<div class="cwWordCard" data-w="' + w + '">' + w + '</div>';
       }).join('');
 
       wordEls = {};
       Array.prototype.forEach.call(poolEl.querySelectorAll('.cwWordCard'), function (el) {
         wordEls[el.dataset.w] = el;
-        el.addEventListener('pointerdown', function (e) {
-          startDrag(e, el.dataset.w);
-        });
+        el.addEventListener('pointerdown', function (e) { startDrag(e, el.dataset.w); });
         el.onclick = function () {
           if (dragged) { dragged = false; return; }
           tapWord(el.dataset.w);
@@ -339,7 +366,13 @@ LG.register({
     function tapWord(w) {
       if (done) return;
       var it = puzzle.words.filter(function (x) { return x.w === w && !x.ok; })[0];
-      if (!it) return;
+      if (!it) {
+        if (decoys.indexOf(w) >= 0) {
+          tipEl.textContent = '「' + w + '」不在这一局的答案里';
+          tipEl.className = 'cwTip bad';
+        }
+        return;
+      }
       selWord = w;
       paintSel();
       if (selSlot) { tryPlace(w); return; }
@@ -368,7 +401,9 @@ LG.register({
         }
         tipEl.textContent = '这个位置不是「' + w + '」，再看看中文线索';
         tipEl.className = 'cwTip bad';
+        /* 两个都清掉：否则下次点词卡会拿旧格位立刻重试一次 */
         selWord = null;
+        selSlot = null;
         paintSel();
         paintTag();
         return;
@@ -379,6 +414,7 @@ LG.register({
         var el = cellEls[slot.cellList[i]];
         if (el) {
           el.classList.add('cwFilled');
+          el.classList.remove('cwSeed');
           var b = el.querySelector('.cwLetter');
           if (b) b.textContent = ch;
         }
@@ -426,7 +462,7 @@ LG.register({
         window.removeEventListener('pointerup', onUp);
         if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
         ghost = null;
-        if (!dragged) { return; }
+        if (!dragged) return;
 
         var target = document.elementFromPoint(ev.clientX, ev.clientY);
         var cell = target && target.closest ? target.closest('.cwCell[data-k]') : null;
@@ -452,33 +488,66 @@ LG.register({
       window.addEventListener('pointerup', onUp);
     }
 
-    /* ══════════ 收尾 ══════════ */
     function finish() {
       done = true;
       if (timer) clearTimeout(timer);
       var sec = Math.floor((Date.now() - t0) / 1000);
       gridEl.classList.add('cwDone');
       poolEl.classList.add('cwDone');
-      tipEl.textContent = '全部放对　' + sec + ' 秒' +
-        (missCount ? '　放错 ' + missCount + ' 次' : '　一次没错');
+      tipEl.innerHTML = '全部放对　' + sec + ' 秒' +
+        (missCount ? '　放错 ' + missCount + ' 次' : '　一次没错') +
+        '<div class=cwAgain>换个难度再来</div>';
       tipEl.className = 'cwTip ok';
-      if (ctx.stage) ctx.stage('填字猜谜 ' + puzzle.words.length + ' 个词');
-      ctx.finish('✏️ 填字猜谜 ' + puzzle.words.length + ' 个词全对' +
+      var ag2 = tipEl.querySelector('.cwAgain');
+      if (ag2) ag2.onclick = function () { done = true; showPick(); };
+      if (ctx.stage) ctx.stage('填字猜谜 ' + lv.name);
+      ctx.finish('✏️ 填字猜谜 ' + lv.name + ' ' + puzzle.words.length + ' 个词全对' +
         (missCount ? '　放错 ' + missCount + ' 次' : '　一次没错'));
     }
 
-    /* ══════════ 开局 ══════════ */
-    puzzle = makePuzzle();
-    if (!puzzle) {
-      root.querySelector('#cwGrid').innerHTML =
-        '<div style="padding:6vmin;color:#ffb74d">词库里凑不出能交叉的组合</div>';
-      return { destroy: function () {} };
+    /* ══════════ 开局：选难度 ══════════ */
+    function showPick() {
+      gridEl.style.gridTemplateColumns = 'repeat(3,1fr)';
+      gridEl.innerHTML = LEVELS.map(function (L) {
+        return '<div class="cwPick" data-lv="' + L.name + '">' +
+          '<b>' + L.name + '</b>' +
+          '<span>' + L.need + ' 个词</span>' +
+          '<span class="cwPickSub">' + L.tip + '</span></div>';
+      }).join('');
+      Array.prototype.forEach.call(gridEl.querySelectorAll('.cwPick'), function (el) {
+        el.onclick = function () {
+          var L = LEVELS.filter(function (x) { return x.name === el.dataset.lv; })[0];
+          start(L);
+        };
+      });
+      tagEl.textContent = '选难度';
     }
-    puzzle.words.forEach(function (it) { it.ok = false; });
-    render();
-    paintTag();
-    t0 = Date.now();
-    tick();
+
+    function start(L) {
+      lv = L;
+      done = false; missCount = 0; selWord = null; selSlot = null;
+      decoys = [];
+      gridEl.className = 'cwGrid';
+      gridEl.style.gridTemplateColumns = '';
+      clueEl.innerHTML = '';
+      poolEl.innerHTML = '';
+      tipEl.textContent = '';
+      tipEl.className = 'cwTip';
+
+      puzzle = makePuzzle();
+      if (!puzzle) {
+        gridEl.innerHTML = '<div style="padding:6vmin;color:#ffb74d">' +
+          '词库里凑不出 ' + L.need + ' 个词的交叉组合，换个难度试试</div>';
+        return;
+      }
+      puzzle.words.forEach(function (it) { it.ok = false; });
+      render();
+      paintTag();
+      t0 = Date.now();
+      tick();
+    }
+
+    showPick();
 
     return {
       destroy: function () {
@@ -487,9 +556,12 @@ LG.register({
         if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
       },
       probe: function () {
+        if (!puzzle) return { level: null, words: [], decoys: decoys };
         return {
+          level: lv ? lv.name : null,
           W: puzzle.W, H: puzzle.H,
           cells: puzzle.cells,
+          decoys: decoys,
           miss: missCount,
           words: puzzle.words.map(function (it) {
             return { w: it.w, trans: it.trans, r: it.r, c: it.c, dr: it.dr, ok: !!it.ok };
