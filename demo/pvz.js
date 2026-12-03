@@ -14,6 +14,15 @@
      出怪间隔 4.2 → 3.6 → 3.0 秒。
      僵尸从右侧场内进场，射手射程 2.8 格，不会隔屏秒杀。
 
+   答错不连坐（败者扶持，借自 Draft Showdown）：
+     答错之后，下一题自动划掉一个错项。惩罚换成补偿，差生不会越答越难。
+     仍然不出植物——补偿的是「看清楚」，不是「白送一张卡」。
+
+   结算要说清输在哪（Rovio L3 归因）：
+     结束页不只报数字，要能回答三件事——
+       漏了哪几个词（带释义）、错在哪类题、卡有没有没种下去。
+     通关页同样列错词，避免「通关了就忘」。
+
    美术：先用文字/符号代替，不搬 PVZ 的角色形象（版权）。
    音效现场合成。
 */
@@ -47,6 +56,8 @@ LG.register({
     var cfg = CFG;
     var grid = [], zombies = [], peas = [], belt = [], selected = -1;
     var breaks = 0, killed = 0, spawnTimer = -2, seq = 0, answered = 0, right = 0, skipped = 0;
+    /* 归因记录：错过的词、突破发生在第几波、有几张卡没种下去 */
+    var wrongList = [], skipList = [], breakWaves = [], dropped = 0, hintQueued = false;
     var cur = null, opts = [], qtype = 'choice', solved = false, answerKey = '';
     var done = false, lastTs = 0, raf = 0, timers = [];
     var FW = 360, FH = 300, cw = FW / COLS, ch = FH / LANES;
@@ -132,6 +143,7 @@ LG.register({
     function optOf(text, ok, rightT, box) {
       var b = document.createElement('div');
       b.textContent = text;
+      b.dataset.ok = ok ? '1' : '0';
       b.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
         'text-align:center;border-radius:1vmin;font-size:2.6vmin;font-weight:800;' +
         'padding:1vmin;background:#1a2230;border:2px solid #2a3644;color:#eef3f9;' +
@@ -149,6 +161,24 @@ LG.register({
         'cursor:pointer;user-select:none';
       b.onclick = function () { answer(null, false, rightT, true); };
       box.appendChild(b);
+    }
+    /* 答错补偿：上一题错了，这一题替他划掉一个错项（不给答案，只缩小范围） */
+    function applyHintIfAny(box) {
+      if (!hintQueued) return;
+      hintQueued = false;
+      var cands = [];
+      for (var i = 0; i < box.children.length; i++) {
+        var ch = box.children[i];
+        if (ch.dataset && ch.dataset.ok === '0') cands.push(ch);
+      }
+      if (!cands.length) return;
+      var pick = cands[Math.random() * cands.length | 0];
+      pick.dataset.ok = '9';
+      pick.onclick = null;
+      pick.style.opacity = '.28';
+      pick.style.textDecoration = 'line-through';
+      pick.style.pointerEvents = 'none';
+      elTip.textContent += ' · 上一题错了，这题已划掉一个错项';
     }
 
     /* ── 出题：快判题，不做完整拼词 ── */
@@ -182,6 +212,7 @@ LG.register({
         skipOf(box, rightT);
         elTip.textContent = '看词选义 · 不会做可跳过，无题目计时';
         elTip.style.color = '#8794a7';
+        applyHintIfAny(box);
       } else if (qtype === 'reverse') {
         var rightW = cur.name;
         answerKey = rightW;
@@ -201,6 +232,7 @@ LG.register({
         skipOf(boxR, rightW);
         elTip.textContent = '看义选词 · 不会做可跳过，无题目计时';
         elTip.style.color = '#8794a7';
+        applyHintIfAny(boxR);
       } else {
         var word = cur.name.toLowerCase().replace(/[^a-z]/g, '');
         if (word.length < 3) { seq++; nextQ(); return; }
@@ -224,6 +256,7 @@ LG.register({
         skipOf(boxC, word);
         elTip.textContent = '缺一个字母 · 长词只挖一个空，不会做可跳过';
         elTip.style.color = '#8794a7';
+        applyHintIfAny(boxC);
       }
     }
 
@@ -232,7 +265,9 @@ LG.register({
       solved = true;
       if (skip) {
         skipped++;
-        elTip.textContent = '已跳过：' + (cur ? cur.name : '') + ' · 下一题';
+        skipList.push({ n: cur ? cur.name : '', t: cur ? cur.trans[0] : '', q: qtype });
+        hintQueued = true;
+        elTip.textContent = '已跳过：' + (cur ? cur.name : '') + ' · 下一题给你划掉一个错项';
         elTip.style.color = '#8794a7';
         timers.push(setTimeout(nextQ, 300));
         return;
@@ -249,7 +284,9 @@ LG.register({
       } else {
         ctx.onResult(cur.name, false, 0);
         sfx.wrong();
-        elTip.textContent = '答错：' + rightT + '（没有植物进来）';
+        wrongList.push({ n: cur.name, t: cur.trans[0], q: qtype });
+        hintQueued = true;
+        elTip.textContent = '答错：' + rightT + '（没有植物进来，下一题帮你划掉一个错项）';
         elTip.style.color = '#ff5c6c';
       }
       timers.push(setTimeout(nextQ, ok ? 450 : 900));
@@ -258,7 +295,7 @@ LG.register({
     /* ── 传送带 ── */
     function pushCard() {
       var t = cfg.pool[Math.random() * cfg.pool.length | 0];
-      if (belt.length >= MAXBELT) belt.shift();
+      if (belt.length >= MAXBELT) { belt.shift(); dropped++; }
       belt.push(t);
       renderBelt();
     }
@@ -459,6 +496,7 @@ LG.register({
           if (zz.el.parentNode) zz.el.parentNode.removeChild(zz.el);
           zombies.splice(k, 1);
           breaks++;
+          breakWaves.push(waveIndex() + 1);
           renderStat();
           sfx.wrong();
           if (breaks >= MAXBREAK) { finish(false); return; }
@@ -476,6 +514,49 @@ LG.register({
         '<span style="color:#ff5c6c">突破 ' + breaks + '/' + MAXBREAK + '</span>';
     }
 
+    /* ── 结算归因（Rovio L3）：说清输在哪、漏了哪些词 ── */
+    var QNAME = { choice: '看词选义', reverse: '看义选词', cloze: '缺一个字母' };
+    function modeWave() {
+      if (!breakWaves.length) return 0;
+      var cnt = {}, best = breakWaves[0], bc = 0;
+      breakWaves.forEach(function (w) {
+        cnt[w] = (cnt[w] || 0) + 1;
+        if (cnt[w] > bc) { bc = cnt[w]; best = w; }
+      });
+      return best;
+    }
+    function worstQtype() {
+      var cnt = {}, best = '', bc = 0;
+      wrongList.concat(skipList).forEach(function (x) {
+        if (!x.q) return;
+        cnt[x.q] = (cnt[x.q] || 0) + 1;
+        if (cnt[x.q] > bc) { bc = cnt[x.q]; best = x.q; }
+      });
+      return bc ? { q: best, n: bc } : null;
+    }
+    function finishReasons() {
+      var out = [];
+      if (breaks > 0) out.push('第 ' + modeWave() + ' 波被突破 ' + breaks + ' 次');
+      var miss = wrongList.length + skipList.length;
+      if (miss) {
+        out.push('漏了 ' + miss + ' 题（答错 ' + wrongList.length + ' · 跳过 ' + skipList.length + '）');
+      } else {
+        out.push('一个词都没漏，卡也没浪费');
+      }
+      if (dropped) out.push(dropped + ' 张卡因传送带满了被挤掉，下次早点种');
+      var wq = worstQtype();
+      if (wq && wq.n >= 2) out.push('最容易错：' + QNAME[wq.q] + '（' + wq.n + ' 题）');
+      return out;
+    }
+    function missWordRows() {
+      var seen = {}, all = [];
+      wrongList.concat(skipList).forEach(function (x) {
+        if (!x.n || seen[x.n]) return;
+        seen[x.n] = 1; all.push(x);
+      });
+      return all;
+    }
+
     function finish(win) {
       if (done) return;
       done = true;
@@ -483,21 +564,57 @@ LG.register({
       if (ctx.stage) ctx.stage('单词守卫 ' + (win ? '通关' : '失败') + ' ' + killed + '/' + WIN_KILL);
       var box = document.createElement('div');
       box.style.cssText = 'position:absolute;inset:0;z-index:40;display:flex;' +
-        'flex-direction:column;align-items:center;justify-content:center;gap:1.8vmin;' +
-        'background:rgba(8,11,17,.95);text-align:center;border-radius:1.4vmin';
+        'flex-direction:column;align-items:center;justify-content:center;gap:1.2vmin;' +
+        'padding:2vmin;box-sizing:border-box;overflow:auto;' +
+        'background:rgba(8,11,17,.96);text-align:center;border-radius:1.4vmin';
+
+      var reasonHTML = finishReasons().map(function (t) {
+        return '<div style="color:#ffc857;font-size:2.3vmin;font-weight:800">' + t + '</div>';
+      }).join('');
+
+      var words = missWordRows();
+      var listHTML = '';
+      if (words.length) {
+        var shown = words.slice(0, 8).map(function (x) {
+          return '<div style="display:flex;justify-content:space-between;gap:2.4vmin;' +
+            'padding:.35vmin 0;border-bottom:1px solid #1c2531">' +
+            '<b style="color:#ff8fa0">' + x.n + '</b>' +
+            '<span style="color:#b9cdc1">' + (x.t || '') + '</span></div>';
+        }).join('');
+        if (words.length > 8) {
+          shown += '<div style="color:#8794a7;padding:.5vmin 0">还有 ' +
+            (words.length - 8) + ' 个没列出</div>';
+        }
+        listHTML =
+          '<div style="font-size:2.2vmin;color:#8794a7;margin-top:.6vmin">' +
+            (win ? '这局你认错了 ' + words.length + ' 个词，再看一眼' : '没记住的词，就这几个') +
+          '</div>' +
+          '<div style="width:88%;max-height:20vmin;overflow:auto;font-size:2.3vmin;' +
+            'text-align:left;background:#101820;border:1px solid #1c2531;' +
+            'border-radius:1vmin;padding:.8vmin 1.4vmin">' + shown + '</div>';
+      } else {
+        listHTML = '<div style="font-size:2.4vmin;color:#3ddc97;font-weight:800">' +
+          '全程零失误</div>';
+      }
+
       box.innerHTML =
-        '<div style="font-size:8vmin;font-weight:900;color:' + (win ? '#3ddc97' : '#ff5c6c') + '">' +
-          (win ? '通关' : '失败') + '</div>' +
-        '<div style="font-size:3vmin;color:#eef3f9">挡下 ' + killed + ' 个 · 突破 ' + breaks +
-          ' 次 · 答对 ' + right + '/' + answered + ' · 跳过 ' + skipped + '</div>';
+        '<div style="font-size:7vmin;font-weight:900;line-height:1;color:' +
+          (win ? '#3ddc97' : '#ff5c6c') + '">' + (win ? '通关' : '失败') + '</div>' +
+        '<div style="font-size:2.5vmin;color:#eef3f9">挡下 ' + killed + ' 个 · 突破 ' + breaks +
+          ' 次 · 答对 ' + right + '/' + answered + ' · 跳过 ' + skipped + '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:.4vmin">' + reasonHTML + '</div>' +
+        listHTML;
+
       var again = document.createElement('div');
       again.textContent = '再来一局';
-      again.style.cssText = 'padding:1.4vmin 5vmin;border-radius:1.2vmin;background:#1c2531;' +
-        'border:2px solid #2a3644;color:#cfd8e3;font-size:3vmin;font-weight:900;cursor:pointer';
+      again.style.cssText = 'margin-top:1vmin;padding:1.2vmin 5vmin;border-radius:1.2vmin;' +
+        'background:#1c2531;border:2px solid #2a3644;color:#cfd8e3;font-size:2.8vmin;' +
+        'font-weight:900;cursor:pointer';
       again.onclick = function () {
         elActors.innerHTML = ''; zombies = []; peas = [];
         grid = []; belt = []; selected = -1;
         breaks = 0; killed = 0; spawnTimer = -2; answered = 0; right = 0; skipped = 0; seq = 0;
+        wrongList = []; skipList = []; breakWaves = []; dropped = 0; hintQueued = false;
         done = false; lastTs = 0;
         startBoard();
         box.remove();
@@ -533,7 +650,11 @@ LG.register({
         belt: belt.slice(), selected: selected,
         grid: grid.map(function (row) { return row.map(function (p) { return p ? p.type : null; }); }),
         qtype: qtype, word: cur ? cur.name : '', opts: opts.slice(),
-        answerKey: answerKey, right: right, answered: answered, skipped: skipped, done: done
+        answerKey: answerKey, right: right, answered: answered, skipped: skipped, done: done,
+        hintQueued: hintQueued, dropped: dropped,
+        wrongWords: wrongList.map(function (x) { return x.n; }),
+        skipWords: skipList.map(function (x) { return x.n; }),
+        breakWaves: breakWaves.slice()
       };
     }
 
