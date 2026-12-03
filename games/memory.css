@@ -15,6 +15,7 @@
 .mmPick b{display:block;font-size:4.4vmin;color:#e6edf5}
 .mmPick span{display:block;font-size:2.4vmin;color:#8794a7;margin-top:.8vmin}
 .mmPick:active{background:#1c2531}
+.mmPickSub{color:#5c6a7d !important;font-size:2.1vmin !important;margin-top:.4vmin}
 
 /* 牌：背面画斜纹，翻开显示文字 */
 .mmCard{position:relative;aspect-ratio:3/4;border-radius:10px;cursor:pointer;
@@ -36,3 +37,5 @@
 
 .mmTip{min-height:4vmin;text-align:center;font-size:2.8vmin;font-weight:700;color:#8794a7}
 .mmTip.ok{color:#3ddc97}
+
+.mmAgain{display:inline-block;margin-top:1.4vmin;padding:1vmin 2.4vmin;border-radius:8px;background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;font-size:2.6vmin;font-weight:700;cursor:pointer}
