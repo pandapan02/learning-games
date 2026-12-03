@@ -61,7 +61,12 @@ textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px
   #petBadge{flex:0 0 auto}
   #petLv{font-size:11px}
   #goal{font-size:13px;min-height:18px;padding:0 10px 4px}
-  #menu{padding:0 10px 6px;gap:6px;row-gap:6px;flex-wrap:wrap;overflow-x:visible}
+  /* 手机端也保持「一行横向滚动」，不换行。
+     换行的话 15 个玩法会吃掉 350px（占屏 41%），棋盘类玩法整个被压扁，
+     填字的字母盘甚至直接掉到屏幕外。 */
+  #menu{padding:0 10px 6px;gap:6px;overflow-x:auto;overflow-y:hidden;
+    flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #menu::-webkit-scrollbar{display:none}
   .gtab{font-size:13px;padding:7px 11px;min-height:44px;border-radius:8px;border-width:1.5px}
   #bar{font-size:11px;padding:6px 10px}
   #root{padding:0 8px}
