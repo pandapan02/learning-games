@@ -42,7 +42,7 @@ LG.register({
   subjects: ['en'],
 
   mount: function (root, ctx) {
-    var LANES = 3, COLS = 5, MAXBELT = 4, MAXBREAK = LANES;
+    var LANES = 3, COLS = 5, MAXBELT = 4;
     var WAVE_SIZE = 5;
     var WAVES = [
       { hp: 5,  speed: .24, spawn: 4.2, label: '试探' },
@@ -694,7 +694,7 @@ LG.register({
     function startBoard() {
       renderGrass(); renderBelt(); renderStat(); nextQ();
       belt = ['wall', 'wall']; renderBelt();
-      elTip.textContent = '开局两张坚果先顶着，射手要答题换；每路一台保底';
+      elTip.textContent = '开局两张坚果先顶着，射手要答题换；右侧三个点就是三路的保底';
       elTip.style.color = '#ffc857';
     }
 
