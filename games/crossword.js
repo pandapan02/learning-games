@@ -14,7 +14,8 @@
      挑战   最多 8 词 ≤11×11 不露首字母 不能偷看
 
    简单和进阶都露首字母，差别只在词数和格子；只有挑战撤掉首字母。
-   「偷看」是学生主动要的提示：显示原词 1 秒后消失，用一次记一次。
+   「看一眼」显示原词 1 秒后消失。**不限次数**，只记看了几次——
+   给定次数会让学生省着用、不敢点，反而拉低了学习效率。
 
    没有失败：填错只闪红、可继续改，填完就结算。
 */
@@ -27,12 +28,12 @@ LG.register({
   desc: '给中文线索，自己拼出英文填进格子；填错一个字母，另一行就对不上了',
   mount: function (root, ctx) {
     var LEVELS = [
-      { name: '简单', need: 4, maxSide: 7,  seed: 1, peek: 3,
-        tip: '4 个词 · 露首字母 · 可偷看 3 次' },
+      { name: '简单', need: 4, maxSide: 7,  seed: 1, peek: 1,
+        tip: '4 个词 · 露首字母 · 可看一眼' },
       { name: '进阶', need: 6, maxSide: 10, seed: 1, peek: 1,
-        tip: '6 个词 · 露首字母 · 可偷看 1 次' },
+        tip: '6 个词 · 露首字母 · 可看一眼' },
       { name: '挑战', need: 8, maxSide: 11, seed: 0, peek: 0,
-        tip: '最多 8 个词 · 无首字母 · 不能偷看' }
+        tip: '最多 8 个词 · 无首字母 · 不能看' }
     ];
     var MIN_WORDS = 3;
     var TRY = 30;
@@ -41,7 +42,6 @@ LG.register({
     var lv = null;
     var puzzle = null;
     var missCount = 0;
-    var peekLeft = 0;
     var peekUsed = 0;
     var done = false;
     var t0 = 0;
@@ -246,7 +246,7 @@ LG.register({
       var ok = puzzle.words.filter(function (w) { return w.ok; }).length;
       tagEl.textContent = '✏️ ' + lv.name + '　填对 ' + ok + '/' + puzzle.words.length +
         (missCount ? '　改 ' + missCount + ' 次' : '') +
-        (peekUsed ? '　偷看 ' + peekUsed + ' 次' : '');
+        (peekUsed ? '　看了 ' + peekUsed + ' 次' : '');
     }
 
     function render() {
@@ -530,16 +530,20 @@ LG.register({
     /* ══════════ 五、偷看 ══════════ */
 
     function paintPeek() {
-      if (lv.peek > 0) {
-        peekEl.textContent = '看一眼（剩 ' + peekLeft + '）';
-        peekEl.disabled = peekLeft <= 0 || !curSlot;
-        peekEl.style.opacity = (peekLeft <= 0 || !curSlot) ? '.45' : '1';
-      }
+      if (!lv || lv.peek <= 0) return;
+      /* 不限额，永远可点 */
+      peekEl.textContent = '看一眼';
+      peekEl.disabled = false;
+      peekEl.style.opacity = '1';
     }
 
     function doPeek() {
-      if (done || peekLeft <= 0 || !curSlot) return;
-      peekLeft--;
+      if (done) return;
+      if (!curSlot) {
+        tipEl.textContent = '先点一行或一列，再看';
+        tipEl.className = 'cwTip';
+        return;
+      }
       peekUsed++;
       var slot = curSlot;
       var word = slot.w;
@@ -565,7 +569,7 @@ LG.register({
       keysEl.classList.add('cwDone');
       tipEl.innerHTML = '全部填对　' + sec + ' 秒' +
         (missCount ? '　改过 ' + missCount + ' 次' : '　一次没错') +
-        (peekUsed ? '　偷看 ' + peekUsed + ' 次' : '') +
+        (peekUsed ? '　看了 ' + peekUsed + ' 次' : '') +
         '<div class="cwAgain">换个难度再来</div>';
       tipEl.className = 'cwTip ok';
       var ag = tipEl.querySelector('.cwAgain');
@@ -601,7 +605,10 @@ LG.register({
 
     function start(L) {
       lv = L;
-      done = false; missCount = 0; peekUsed = 0; peekLeft = L.peek;
+      done = false; missCount = 0; peekUsed = 0;
+      /* 挑战不给「看一眼」；不管排不排得出题，先把按钮状态定下来 */
+      peekEl.style.display = L.peek > 0 ? '' : 'none';
+      peekEl.disabled = false;
       curSlot = null; curPos = 0;
       gridEl.className = 'cwGrid';
       gridEl.style.gridTemplateColumns = '';
@@ -643,7 +650,7 @@ LG.register({
           cells: puzzle.cells,
           typed: typed,
           miss: missCount,
-          peekLeft: peekLeft, peekUsed: peekUsed,
+          peekUsed: peekUsed,
           words: puzzle.words.map(function (it) {
             return { w: it.w, trans: it.trans, r: it.r, c: it.c, dr: it.dr,
                      no: puzzle.nums[slotKey(it)] || 0,
