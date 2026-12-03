@@ -47,9 +47,9 @@
 .cwBar{display:flex;align-items:center;gap:1.6vmin;min-height:5vmin}
 .cwCurWord{flex:1;min-width:0;font-size:2.4vmin;color:#8794a7;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cwPeek{flex:0 0 auto;padding:1vmin 2vmin;border-radius:8px;
+.cwPeek{flex:0 0 auto;padding:1.6vmin 3vmin;border-radius:10px;min-height:6vmin;min-width:22vmin;
   background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;
-  font-size:2.4vmin;font-weight:700;cursor:pointer}
+  font-size:2.6vmin;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .cwPeek:active{background:#243040}
 .cwPeekWord{color:#ffc857;font-size:3.4vmin;letter-spacing:.06em}
 
