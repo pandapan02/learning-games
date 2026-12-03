@@ -1,35 +1,40 @@
-/* ══════════ 玩法 15：翻盖（记忆配对）══════════
-   从「找配对」分出来的另一条路：
-     找配对  全部摊开，考的是「认」
-     翻盖    背面朝上，考的是「记位置」
+/* ══════════ 玩法 15：翻盖记忆 ══════════
+   背面朝上，一次翻两张，中英配上就留着。没有命数，只看翻牌次数。
 
-   位置固定（CSS grid 排，不抖动、不塌缩）；
-   牌数是偶数，6 张 = 3 组，12 张 = 6 组；
-   每张牌要么英文、要么中文，配对的两张是一组。
+   三层难度（同一套命名：简单 / 进阶 / 挑战）
+     简单   6 张（3 组）  开局亮 2 秒  目标 ≤ 9 次
+     进阶   12 张（6 组） 开局亮 2 秒  目标 ≤ 20 次
+     挑战   16 张（8 组） 不给预览     目标 ≤ 28 次
 
-   没有失败：翻错只翻回去，不扣命。
-   计分只看【翻牌次数】——越少说明记得越准，这是记忆游戏的老指标。
+   简单和进阶是接近的难度，都靠「亮 2 秒」把门槛压下来；
+   真正拔高的只有挑战——连预览都不给。
 */
 LG.register({
   id: 'memory',
-  kind: 'word',   // 没有失败，配完就结算
+  kind: 'word',
   name: '翻盖记忆', icon: '🃏',
   goal: '记住牌的位置，用最少的翻牌次数把中英配成对',
   subjects: ['en'],
   desc: '背面朝上的牌，一次翻两张，中英配上就留着；记住位置能少翻好几次',
   mount: function (root, ctx) {
-    var SIZES = [6, 12];      // 牌数，都是偶数
-    var COLS = { 6: 3, 12: 4 };  // 6 张排 3×2，12 张排 4×3
+    var LEVELS = [
+      { name: '简单', n: 6,  preview: 2000, target: 9,  tip: '3 组 · 先亮 2 秒' },
+      { name: '进阶', n: 12,  preview: 2000, target: 20, tip: '6 组 · 先亮 2 秒' },
+      { name: '挑战', n: 16,  preview: 0,    target: 28, tip: '8 组 · 不给预览' }
+    ];
+    var COLS = { 6: 3, 12: 4, 16: 4 };
 
-    var cards = [];       // [{ pairId, text, side, open, done, el }]
-    var picked = [];      // 当前翻开的牌（最多两张）
-    var flips = 0;        // 翻牌次数 ← 这就是挑战指标
+    var lv = null;
+    var cards = [];
+    var picked = [];
+    var flips = 0;
     var matched = 0;
-    var lock = false;
+    var lock = true;          /* 预览期间锁住，不能点 */
+    var previewing = false;
     var done = false;
     var t0 = 0;
     var timer = null;
-    var board = null, elTag = null, elTime = null;
+    var board = null, elTag = null, elTime = null, elTip = null;
 
     root.innerHTML =
       '<div class="mmWrap">' +
@@ -41,6 +46,7 @@ LG.register({
     board = root.querySelector('#mmBoard');
     elTag = root.querySelector('#mmTag');
     elTime = root.querySelector('#mmTime');
+    elTip = root.querySelector('#mmTip');
 
     function shuffle(a) {
       for (var i = a.length - 1; i > 0; i--) {
@@ -50,28 +56,33 @@ LG.register({
     }
 
     function tick() {
-      if (done) return;
+      if (done || previewing) return;
       var s = Math.floor((Date.now() - t0) / 1000);
       elTime.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
       timer = setTimeout(tick, 500);
     }
 
     function paintTag() {
-      elTag.textContent = '🃏 配上 ' + matched + '/' + (cards.length / 2) +
-        '　翻牌 ' + flips + ' 次';
+      var total = cards.length / 2 || (lv ? lv.n / 2 : 0);
+      elTag.textContent = '🃏 ' + (lv ? lv.name + '　' : '') +
+        '配上 ' + matched + '/' + total + '　翻牌 ' + flips +
+        (lv ? ' / 目标 ' + lv.target : '');
     }
 
-    function start(n) {
-      done = false; lock = false; flips = 0; matched = 0; picked = [];
-      cards = [];
+    function start(lvObj) {
+      lv = lvObj;
+      done = false; previewing = false; lock = true;
+      flips = 0; matched = 0; picked = []; cards = [];
 
       var pool = (ctx.dict || []).filter(function (w) {
         return w && typeof w.name === 'string' && /^[A-Za-z]{2,12}$/.test(w.name) &&
           w.trans && w.trans[0];
       });
-      var need = n / 2;
-      if (pool.length < need) return false;
-
+      var need = lv.n / 2;
+      if (pool.length < need) {
+        elTip.textContent = '词库不够，凑不出 ' + lv.n + ' 张牌';
+        return;
+      }
       shuffle(pool);
       for (var i = 0; i < need; i++) {
         cards.push({ pairId: i, text: pool[i].name, side: 'en', open: false, done: false });
@@ -79,25 +90,44 @@ LG.register({
       }
       shuffle(cards);
 
-      board.style.gridTemplateColumns = 'repeat(' + COLS[n] + ',1fr)';
+      board.className = 'mmBoard';
+      board.style.gridTemplateColumns = 'repeat(' + COLS[lv.n] + ',1fr)';
       board.innerHTML = cards.map(function (c, i) {
-        return '<div class="mmCard" data-i="' + i + '">' +
-          '<span class="mmFace"></span></div>';
+        return '<div class="mmCard" data-i="' + i + '"><span class="mmFace"></span></div>';
       }).join('');
       Array.prototype.forEach.call(board.children, function (el, i) {
         cards[i].el = el;
         el.onclick = function () { tap(i); };
       });
 
-      t0 = Date.now();
+      elTime.textContent = '0:00';
       paintTag();
-      tick();
-      return true;
-    }
 
-    function faceText(c) {
-      if (c.open || c.done) return c.text;
-      return '';                       /* 背面：CSS 画花纹 */
+      if (lv.preview > 0) {
+        /* 开局亮一下，给第一次玩的人一个起点 */
+        previewing = true;
+        cards.forEach(function (c) {
+          c.open = true;
+          paintCard(c);
+        });
+        elTip.textContent = '看一眼，' + (lv.preview / 1000) + ' 秒后翻回去';
+        elTip.className = 'mmTip';
+        setTimeout(function () {
+          cards.forEach(function (c) {
+            c.open = false;
+            paintCard(c);
+          });
+          previewing = false;
+          lock = false;
+          elTip.textContent = '';
+          t0 = Date.now();
+          tick();
+        }, lv.preview);
+      } else {
+        lock = false;
+        t0 = Date.now();
+        tick();
+      }
     }
 
     function paintCard(c) {
@@ -106,7 +136,7 @@ LG.register({
       var face = el.firstChild;
       if (c.done) {
         el.classList.add('done');
-        el.classList.remove('open');
+        el.classList.remove('open', 'bad');
         face.textContent = c.text;
       } else if (c.open) {
         el.classList.add('open');
@@ -119,7 +149,7 @@ LG.register({
     }
 
     function tap(i) {
-      if (lock || done) return;
+      if (lock || done || previewing) return;
       var c = cards[i];
       if (!c || c.done || c.open) return;
 
@@ -133,9 +163,7 @@ LG.register({
 
       var a = picked[0], b = picked[1];
       if (a.pairId === b.pairId && a.side !== b.side) {
-        /* 配对成功 */
         a.done = b.done = true;
-        c.open = true;
         paintCard(a); paintCard(b);
         matched++;
         picked = [];
@@ -146,10 +174,8 @@ LG.register({
         return;
       }
 
-      /* 不配对：翻回去。这里故意不显示正确答案，
-         翻盖考的是「记」，一给答案就变成认了。 */
+      /* 不配对：翻回去。故意不显示答案，翻盖考的是「记」 */
       lock = true;
-      paintCard(a); paintCard(b);
       b.el.classList.add('bad');
       timer = setTimeout(function () {
         a.open = b.open = false;
@@ -161,32 +187,39 @@ LG.register({
 
     function finish() {
       done = true;
+      if (timer) clearTimeout(timer);
       var sec = Math.floor((Date.now() - t0) / 1000);
       board.style.opacity = '.55';
-      root.querySelector('#mmTip').textContent =
-        '全部配上　翻牌 ' + flips + ' 次　用时 ' + sec + ' 秒';
-      root.querySelector('#mmTip').className = 'mmTip ok';
-      if (ctx.stage) ctx.stage('翻盖记忆　翻牌 ' + flips + ' 次');
-      ctx.finish('🃏 翻盖记忆 ' + (cards.length / 2) + ' 组全配　翻牌 ' + flips + ' 次');
+      var hit = flips <= lv.target;
+      elTip.innerHTML = '全部配上　翻牌 ' + flips + ' 次（目标 ≤ ' + lv.target + '）' +
+        (hit ? '　记得很准' : '　再来一次会更少') + '　用时 ' + sec + ' 秒' +
+        '<div class=mmAgain>换个难度再来</div>';
+      elTip.className = 'mmTip ok';
+      var ag = elTip.querySelector('.mmAgain');
+      if (ag) ag.onclick = function () { done = true; showPick(); };
+      if (ctx.stage) ctx.stage('翻盖记忆 ' + lv.name + '　翻牌 ' + flips + ' 次');
+      ctx.finish('🃏 翻盖记忆 ' + lv.name + ' ' + (cards.length / 2) + ' 组　翻牌 ' +
+        flips + ' 次' + (hit ? '　达标' : ''));
     }
 
-    /* ── 开局：选 6 张还是 12 张 ── */
+    /* ── 开局选难度 ── */
     function showPick() {
-      board.style.gridTemplateColumns = 'repeat(2,1fr)';
-      board.innerHTML = SIZES.map(function (n) {
-        return '<div class="mmPick" data-n="' + n + '">' +
-          '<b>' + n + ' 张</b><span>' + (n / 2) + ' 组 · ' +
-          (n === 6 ? '热身' : '一局练习') + '</span></div>';
-      }).join('');
       board.className = 'mmBoard mmBoardPick';
+      board.style.gridTemplateColumns = 'repeat(3,1fr)';
+      board.innerHTML = LEVELS.map(function (L) {
+        return '<div class="mmPick" data-n="' + L.n + '">' +
+          '<b>' + L.name + '</b>' +
+          '<span>' + L.n + ' 张</span>' +
+          '<span class="mmPickSub">' + L.tip + '</span></div>';
+      }).join('');
       Array.prototype.forEach.call(board.children, function (el) {
         el.onclick = function () {
-          var n = parseInt(el.dataset.n, 10) || 12;
-          board.className = 'mmBoard';
-          start(n);
+          var n = parseInt(el.dataset.n, 10);
+          var L = LEVELS.filter(function (x) { return x.n === n; })[0];
+          start(L);
         };
       });
-      elTag.textContent = '选一种';
+      elTag.textContent = '选难度';
     }
     showPick();
 
@@ -195,12 +228,13 @@ LG.register({
         done = true;
         if (timer) clearTimeout(timer);
       },
-      /* 只读状态：自测和真机排查用 */
       probe: function () {
         return {
+          level: lv ? lv.name : null,
           flips: flips,
           matched: matched,
-          total: cards.length / 2,
+          target: lv ? lv.target : 0,
+          total: cards.length ? cards.length / 2 : 0,
           cards: cards.map(function (c) {
             return { pairId: c.pairId, side: c.side, text: c.text, done: c.done };
           })
