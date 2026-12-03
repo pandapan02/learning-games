@@ -9,7 +9,8 @@
    节奏原则：
      不设题目计时；僵尸本身就是压力。
      不会做可以跳过，跳过不出植物、直接下一题。
-     开局只给两张坚果（防御），射手必须答题换——攻击力不白送，答对约四分之三是射手。
+     开局给一张射手 + 一张坚果：先能反抗，再慢慢补。射手必须答题换——攻击力不白送；
+     出货权重随波次移动：第一档 7:1（几乎全射手），第二档 3:1，第三档 5:3（僵尸厚了，墙才有用）。
      植物靠答题递增，射手射速也随波次提升：1.1 → 0.95 → 0.80 秒。
      僵尸也递增：每 5 只一档，血量 5 → 8 → 12，速度 .24 → .30 → .36，
      出怪间隔 4.2 → 3.6 → 3.0 秒。
@@ -53,15 +54,21 @@ LG.register({
     var RANGE = 2.8;
     var SHOOTER_CD = [1.1, .95, .80];
 
-    /* 答对多数给射手，偶尔给坚果：攻击力只能自己挣，但"种墙挡一下还是攒射手"
-       留成一个要自己判断的选择。开局两张坚果是启动用的，之后靠答题补。 */
-    var CFG = { pool: ['shooter', 'shooter', 'shooter', 'wall'] };
+    /* 出货权重跟着波次走：开局要有反抗力，所以前一档几乎全是射手；
+       僵尸越厚，坚果越有用，所以第三档把墙的比例提上来。
+       （这是"优先级权重"：不是随机比例固定，是随难度移动） */
+    var POOL_BY_WAVE = [
+      ['shooter', 'shooter', 'shooter', 'shooter', 'shooter', 'shooter', 'shooter', 'wall'], /* 7:1 */
+      ['shooter', 'shooter', 'shooter', 'shooter', 'shooter', 'shooter', 'wall', 'wall'],    /* 3:1 */
+      ['shooter', 'shooter', 'shooter', 'shooter', 'shooter', 'wall', 'wall', 'wall']        /* 5:3 */
+    ];
+    var CFG = { pool: POOL_BY_WAVE[0] };
     var PLANT = {
       shooter: { name: '射手', hp: 3, cd: 1.1, color: '#3ddc97' },
       wall:    { name: '坚果', hp: 8, cd: 0,   color: '#c8a165' }
     };
 
-    var cfg = CFG;
+    var cfg = CFG; /* 保留别名：万一有地方按 cfg 取配置 */
     var grid = [], zombies = [], peas = [], belt = [], selected = -1;
     var breaks = 0, killed = 0, spawnTimer = -2, seq = 0, answered = 0, right = 0, skipped = 0;
     /* 归因记录：错过的词、突破发生在第几波、有几张卡没种下去 */
@@ -313,7 +320,8 @@ LG.register({
 
     /* ── 传送带 ── */
     function pushCard() {
-      var t = cfg.pool[Math.random() * cfg.pool.length | 0];
+      var pool = POOL_BY_WAVE[waveIndex()] || POOL_BY_WAVE[0];
+      var t = pool[Math.random() * pool.length | 0];
       if (belt.length >= MAXBELT) { belt.shift(); dropped++; }
       belt.push(t);
       renderBelt();
@@ -713,8 +721,8 @@ LG.register({
 
     function startBoard() {
       renderGrass(); renderBelt(); renderStat(); nextQ();
-      belt = ['wall', 'wall']; renderBelt();
-      elTip.textContent = '开局两张坚果先顶着，射手要答题换；右侧三个点就是三路的保底';
+      belt = ['shooter', 'wall']; renderBelt();
+      elTip.textContent = '开局一射手一坚果；右边三个点=三路保底';
       elTip.style.color = '#ffc857';
     }
 
