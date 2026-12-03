@@ -63,3 +63,18 @@
 .cwTip.bad{color:#ff8fa0}
 
 .cwGrid.cwDone,.cwPool.cwDone{opacity:.55}
+
+/* 难度选择 */
+.cwPick{aspect-ratio:auto !important;display:flex;flex-direction:column;gap:.6vmin;
+  align-items:center;justify-content:center;padding:4vmin 1vmin;
+  background:#161d27;border:2px solid #222c38;border-radius:12px;cursor:pointer}
+.cwPick b{font-size:3.6vmin;color:#e6edf5}
+.cwPick span{font-size:2.3vmin;color:#8794a7}
+.cwPickSub{color:#5c6a7d !important;font-size:2vmin !important;text-align:center}
+.cwPick:active{background:#1c2531}
+
+/* 简单/进阶：先露出的首字母 */
+.cwCell.cwSeed{background:#1a2330;border-color:#3a4a5c}
+.cwCell.cwSeed .cwLetter{color:#ffc857}
+
+.cwAgain{display:inline-block;margin-top:1.4vmin;padding:1vmin 2.4vmin;border-radius:8px;background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;font-size:2.6vmin;font-weight:700;cursor:pointer}
