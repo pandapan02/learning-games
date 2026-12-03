@@ -9,10 +9,10 @@
   body{background:#0b0f14;color:#e6edf5;
     font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
     display:flex;flex-direction:column}
-  header{padding:10px 14px;border-bottom:1px solid #1c2531;
-    display:flex;flex-direction:column;gap:6px}
-  header .t{font-size:14px;font-weight:700}
-  header .s{font-size:12px;color:#8794a7;line-height:1.5}
+  header{padding:8px 14px;border-bottom:1px solid #1c2531;
+    display:flex;flex-direction:column;gap:4px}
+  header .t{font-size:13.5px;font-weight:700}
+  header .s{font-size:11.5px;color:#8794a7;line-height:1.45}
   header .s b{color:#3ddc97}
   #host{flex:1;display:flex;flex-direction:column;min-height:0;
     max-width:520px;width:100%;margin:0 auto;padding:8px 12px}
@@ -29,11 +29,10 @@
 <header>
   <div class="t">🌱 单词守卫 · 文字版 · 试玩</div>
   <div class="s">
-    <b>文字标识</b>：射手 / 坚果 / 僵尸 → 答题换植物 → 从传送带拿卡 → 点草地放下 → 植物自动打。
-    不设题目计时，不会做可跳过；三波共 15 只，每 5 只升一档：血量 5→8→12、速度 .24→.30→.36、出怪更密。
-    植物也递增：开局两张射手卡，答对继续补；射手射速 1.1→0.95→0.80 秒。僵尸从右侧场内进场，射手射程 2.8 格。
-    <br><b>答错不连坐</b>：答错或跳过之后，下一题自动划掉一个错项（不给答案，只缩小范围），仍然不出植物。
-    <br><b>结算说清输在哪</b>：结束页列出没记住的词（带释义）、错得最多的题型、第几波被突破、有几张卡没种下去。
+    <b>文字标识</b>：射手 / 坚果 / 僵尸。答对出卡 → 拖到草地 → 自动打；不设计时，不会做可跳过。
+    开局只给两张坚果，射手要自己答题换（答对必出射手）；三波 15 只，每 5 只升一档：血 5→8→12、速 .24→.30→.36、出怪更密。
+    <b>一命通</b>：每路一台保底，被突破一次就清空那一路；同一路第二次被突破即输。
+    答错或跳过，下一题自动划掉一个错项（不给答案）；结束时列出没记住的词。
   </div>
 </header>
 

@@ -3,16 +3,23 @@
      快判题（看义选词 / 看词选义 / 缺一字母）→ 答对推进传送带，出一张植物卡
      玩家把卡放到草地格子 → 植物自己攻击
      僵尸自己往左走，碰到植物就啃；走到最左 = 一次突破
-     3 次突破失败；三波共 15 只，挡完通关
+     一命通：某一路保底用光后再被突破，僵尸进屋，立刻失败
+     三波共 15 只，处理完通关
 
    节奏原则：
      不设题目计时；僵尸本身就是压力。
      不会做可以跳过，跳过不出植物、直接下一题。
-     植物靠答题递增：开局两张射手卡，答对继续补植物；
-     射手射速也随波次提升：1.1 → 0.95 → 0.80 秒。
+     开局只给两张坚果（防御），射手必须答题换——攻击力不白送，答对必出射手。
+     植物靠答题递增，射手射速也随波次提升：1.1 → 0.95 → 0.80 秒。
      僵尸也递增：每 5 只一档，血量 5 → 8 → 12，速度 .24 → .30 → .36，
      出怪间隔 4.2 → 3.6 → 3.0 秒。
      僵尸从右侧场内进场，射手射程 2.8 格，不会隔屏秒杀。
+
+   保底（每路一台割草机，共 3 台）：
+     某一路被突破时，清空那一路所有僵尸，那一台的保底作废。
+     同一路第二次被突破就没有保底了，直接判负。
+     保底清掉的僵尸计入「处理数」，所以被清过也能推进波次、也能通关，
+     但结算会写清「挡下几只 · 保底清掉几只」。
 
    答错不连坐（败者扶持，借自 Draft Showdown）：
      答错之后，下一题自动划掉一个错项。惩罚换成补偿，差生不会越答越难。
@@ -35,7 +42,7 @@ LG.register({
   subjects: ['en'],
 
   mount: function (root, ctx) {
-    var LANES = 3, COLS = 5, MAXBELT = 4, MAXBREAK = 3;
+    var LANES = 3, COLS = 5, MAXBELT = 4, MAXBREAK = LANES;
     var WAVE_SIZE = 5;
     var WAVES = [
       { hp: 5,  speed: .24, spawn: 4.2, label: '试探' },
@@ -46,8 +53,9 @@ LG.register({
     var RANGE = 2.8;
     var SHOOTER_CD = [1.1, .95, .80];
 
-    /* 植物靠答题越种越多；僵尸按波次变厚、变快、出得更密 */
-    var CFG = { pool: ['shooter', 'shooter', 'shooter', 'wall'] };
+    /* 答对必出射手：攻击力只能自己挣；坚果只在开局发两张，中途不再给。
+       这样「全对」一定通得过，也一定拿得到攻击力，成长是可预期的。 */
+    var CFG = { pool: ['shooter'] };
     var PLANT = {
       shooter: { name: '射手', hp: 3, cd: 1.1, color: '#3ddc97' },
       wall:    { name: '坚果', hp: 8, cd: 0,   color: '#c8a165' }
@@ -58,6 +66,8 @@ LG.register({
     var breaks = 0, killed = 0, spawnTimer = -2, seq = 0, answered = 0, right = 0, skipped = 0;
     /* 归因记录：错过的词、突破发生在第几波、有几张卡没种下去 */
     var wrongList = [], skipList = [], breakWaves = [], dropped = 0, hintQueued = false;
+    /* 保底：每路一台割草机，被突破一次清空那一路；用光了这路再被突破就输 */
+    var mowers = [true, true, true], mowed = 0, fatalLane = 0;
     var cur = null, opts = [], qtype = 'choice', solved = false, answerKey = '';
     var done = false, lastTs = 0, raf = 0, timers = [];
     var FW = 360, FH = 300, cw = FW / COLS, ch = FH / LANES;
@@ -120,6 +130,7 @@ LG.register({
       hit: function () { tone(180, .09, 'sawtooth', .06, 90); },
       wrong: function () { tone(200, .16, 'sawtooth', .08, 100); },
       win: function () { tone(523, .1, 'triangle', .08, 660); setTimeout(function () { tone(784, .2, 'triangle', .08, 990); }, 110); },
+      mow: function () { tone(320, .28, 'sawtooth', .09, 70); setTimeout(function () { tone(520, .22, 'square', .05, 180); }, 90); },
       lose: function () { tone(300, .3, 'sine', .08, 120); }
     };
 
@@ -365,17 +376,28 @@ LG.register({
       elTip.style.color = PLANT[t].color;
     }
     /* ── 波次：每 5 只一档，越往后越强 ── */
+    /* 已经处理掉的只数 = 打死的 + 被割草机清掉的；波次与通关都按它算 */
+    function handled() { return killed + mowed; }
     function waveIndex() {
-      return Math.min(WAVES.length - 1, Math.floor(killed / WAVE_SIZE));
+      return Math.min(WAVES.length - 1, Math.floor(handled() / WAVE_SIZE));
     }
     function waveInfo() {
       return WAVES[waveIndex()];
     }
 
     /* ── 僵尸 ── */
+    /* 分路不连续：连续两只不出在同一路，避免一命通下被随机数连破同一路 */
+    var lastLane = -1;
+    function pickLane() {
+      var cand = [];
+      for (var i = 0; i < LANES; i++) if (i !== lastLane) cand.push(i);
+      var l = cand[Math.random() * cand.length | 0];
+      lastLane = l;
+      return l;
+    }
     function spawnZombie() {
       var wv = waveInfo();
-      var lane = Math.random() * LANES | 0;
+      var lane = pickLane();
       var el = document.createElement('div');
       el.innerHTML =
         '<div style="font-size:2.1vmin;font-weight:900;line-height:1.05">僵尸</div>' +
@@ -409,12 +431,12 @@ LG.register({
       killed++;
       sfx.hit();
       renderStat();
-      if (waveIndex() > before && killed < WIN_KILL) {
+      if (waveIndex() > before && handled() < WIN_KILL) {
         elTip.textContent = '第 ' + (waveIndex() + 1) + ' 波 · ' +
           WAVES[waveIndex()].label + '：僵尸更厚、更快、更密';
         elTip.style.color = '#ffc857';
       }
-      if (killed >= WIN_KILL) finish(true);
+      if (handled() >= WIN_KILL) finish(true);
     }
     function shoot(plant) {
       var el = document.createElement('div');
@@ -425,6 +447,24 @@ LG.register({
       sfx.shoot();
     }
 
+    /* ── 保底：每路一台割草机，被突破一次就把这一路清空 ── */
+    function mowLane(lane, laneNo) {
+      for (var i = zombies.length - 1; i >= 0; i--) {
+        if (zombies[i].lane !== lane) continue;
+        if (zombies[i].el.parentNode) zombies[i].el.parentNode.removeChild(zombies[i].el);
+        zombies.splice(i, 1);
+        mowed++;
+      }
+      mowers[lane] = false;
+      sfx.mow();
+      renderStat();
+      if (handled() >= WIN_KILL) { finish(true); return; }
+      var left = 0;
+      for (var m = 0; m < LANES; m++) if (mowers[m]) left++;
+      elTip.textContent = '第 ' + laneNo + ' 路保底启动：这一路清空（还剩 ' + left + ' 路有保底）';
+      elTip.style.color = '#ffc857';
+    }
+
     /* ── 帧循环 ── */
     function frame(ts) {
       if (done) { raf = 0; return; }
@@ -432,7 +472,7 @@ LG.register({
 
       /* 生成僵尸：按当前波次的间隔 */
       spawnTimer += dt;
-      if (spawnTimer >= waveInfo().spawn && killed + zombies.length < WIN_KILL) {
+      if (spawnTimer >= waveInfo().spawn && handled() + zombies.length < WIN_KILL) {
         spawnTimer = 0; spawnZombie();
       }
 
@@ -493,25 +533,43 @@ LG.register({
         }
         placeZombie(zz);
         if (zz.x < -.3) {
-          if (zz.el.parentNode) zz.el.parentNode.removeChild(zz.el);
-          zombies.splice(k, 1);
+          var laneNo = zz.lane + 1;
           breaks++;
           breakWaves.push(waveIndex() + 1);
+          if (mowers[zz.lane]) {
+            /* 有保底：连同这一只，把整路清空（mowLane 内部计 mowed） */
+            mowLane(zz.lane, laneNo);
+            if (done) return;
+            break;
+          }
+          if (zz.el.parentNode) zz.el.parentNode.removeChild(zz.el);
+          zombies.splice(k, 1);
+          fatalLane = laneNo;
           renderStat();
-          sfx.wrong();
-          if (breaks >= MAXBREAK) { finish(false); return; }
+          elTip.textContent = '第 ' + laneNo + ' 路保底已经用掉，僵尸进屋';
+          elTip.style.color = '#ff5c6c';
+          finish(false);
+          return;
         }
       }
 
       raf = requestAnimationFrame(frame);
     }
 
+    function mowerDots() {
+      var out = '';
+      for (var i = 0; i < LANES; i++) {
+        out += '<span style="color:' + (mowers[i] ? '#3ddc97' : '#3a4a58') + '">' +
+          (mowers[i] ? '●' : '○') + '</span>' + (i < LANES - 1 ? ' ' : '');
+      }
+      return out;
+    }
     function renderStat() {
       elStat.innerHTML =
         '<span style="color:#ffc857">第 ' + (waveIndex() + 1) + '/' + WAVES.length +
-          ' 波 · 已挡 ' + killed + '/' + WIN_KILL + '</span>' +
-        '<span style="color:#8794a7">跳过 ' + skipped + '</span>' +
-        '<span style="color:#ff5c6c">突破 ' + breaks + '/' + MAXBREAK + '</span>';
+          ' 波 · 已挡 ' + handled() + '/' + WIN_KILL + '</span>' +
+        '<span style="color:#8794a7">保底 ' + mowerDots() + '</span>' +
+        '<span style="color:#8794a7">跳过 ' + skipped + '</span>';
     }
 
     /* ── 结算归因（Rovio L3）：说清输在哪、漏了哪些词 ── */
@@ -534,9 +592,16 @@ LG.register({
       });
       return bc ? { q: best, n: bc } : null;
     }
+    function mowersUsed() {
+      var n = 0;
+      for (var i = 0; i < LANES; i++) if (!mowers[i]) n++;
+      return n;
+    }
     function finishReasons() {
       var out = [];
+      if (fatalLane) out.push('第 ' + fatalLane + ' 路保底用光了，僵尸进屋');
       if (breaks > 0) out.push('第 ' + modeWave() + ' 波被突破 ' + breaks + ' 次');
+      if (mowed) out.push('保底清掉 ' + mowed + ' 只，用掉 ' + mowersUsed() + ' 路割草机');
       var miss = wrongList.length + skipList.length;
       if (miss) {
         out.push('漏了 ' + miss + ' 题（答错 ' + wrongList.length + ' · 跳过 ' + skipList.length + '）');
@@ -600,8 +665,8 @@ LG.register({
       box.innerHTML =
         '<div style="font-size:7vmin;font-weight:900;line-height:1;color:' +
           (win ? '#3ddc97' : '#ff5c6c') + '">' + (win ? '通关' : '失败') + '</div>' +
-        '<div style="font-size:2.5vmin;color:#eef3f9">挡下 ' + killed + ' 个 · 突破 ' + breaks +
-          ' 次 · 答对 ' + right + '/' + answered + ' · 跳过 ' + skipped + '</div>' +
+        '<div style="font-size:2.5vmin;color:#eef3f9">挡下 ' + killed + ' 个 · 保底清 ' + mowed +
+          ' 只 · 答对 ' + right + '/' + answered + ' · 跳过 ' + skipped + '</div>' +
         '<div style="display:flex;flex-direction:column;gap:.4vmin">' + reasonHTML + '</div>' +
         listHTML;
 
@@ -615,6 +680,7 @@ LG.register({
         grid = []; belt = []; selected = -1;
         breaks = 0; killed = 0; spawnTimer = -2; answered = 0; right = 0; skipped = 0; seq = 0;
         wrongList = []; skipList = []; breakWaves = []; dropped = 0; hintQueued = false;
+        mowers = [true, true, true]; mowed = 0; fatalLane = 0; lastLane = -1;
         done = false; lastTs = 0;
         startBoard();
         box.remove();
@@ -627,8 +693,8 @@ LG.register({
 
     function startBoard() {
       renderGrass(); renderBelt(); renderStat(); nextQ();
-      belt = ['shooter', 'shooter']; renderBelt();
-      elTip.textContent = '三波 · 先种两路，答对补植物，越往后僵尸越强';
+      belt = ['wall', 'wall']; renderBelt();
+      elTip.textContent = '开局两张坚果先顶着，射手要答题换；每路一台保底';
       elTip.style.color = '#ffc857';
     }
 
@@ -652,6 +718,7 @@ LG.register({
         qtype: qtype, word: cur ? cur.name : '', opts: opts.slice(),
         answerKey: answerKey, right: right, answered: answered, skipped: skipped, done: done,
         hintQueued: hintQueued, dropped: dropped,
+        mowers: mowers.slice(), mowed: mowed, fatalLane: fatalLane, handled: handled(),
         wrongWords: wrongList.map(function (x) { return x.n; }),
         skipWords: skipList.map(function (x) { return x.n; }),
         breakWaves: breakWaves.slice()
