@@ -2,25 +2,25 @@
 
 /* 主站上游戏区只剩 400px 左右（菜单占了上半屏），
    内容比这个高，所以自己滚动，别把字母盘裁掉 */
-.cwWrap{display:flex;flex-direction:column;gap:1vmin;padding:1vmin;box-sizing:border-box;
+.cwWrap{display:flex;flex-direction:column;gap:clamp(3px,1vmin,7px);padding:clamp(3px,1vmin,7px);box-sizing:border-box;
   flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch}
 
 .cwHead{display:flex;justify-content:space-between;align-items:center;
-  font-size:2.9vmin;font-weight:800;color:#cfd8e3;padding:0 .4vmin}
+  font-size:clamp(8.7px,2.9vmin,20.3px);font-weight:800;color:#cfd8e3;padding:0 clamp(1.2px,0.4vmin,2.8px)}
 
 /* ── 格子 ── */
-.cwGrid{display:grid;gap:2px;width:100%;margin:0 auto;
+.cwGrid{display:grid;gap:2px;width:min(100%,54vh);margin:0 auto;
   touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .cwCell{position:relative;aspect-ratio:1/1;background:#161d27;
   border:1px solid #222c38;border-radius:4px;box-sizing:border-box;cursor:pointer}
 .cwCell.cwBlank{background:transparent;border-color:transparent;cursor:default}
 
-.cwNum{position:absolute;left:2px;top:0;z-index:2;font-size:2vmin;line-height:1.1;
+.cwNum{position:absolute;left:2px;top:0;z-index:2;font-size:clamp(6px,2vmin,14px);line-height:1.1;
   color:#5c6a7d;font-style:normal;pointer-events:none}
 .cwLetter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:3.3vmin;font-weight:800;color:#e6edf5;
-  padding-top:.8vmin;text-transform:lowercase}
+  font-size:clamp(9.9px,3.3vmin,23.1px);font-weight:800;color:#e6edf5;
+  padding-top:clamp(2.4px,0.8vmin,5.6px);text-transform:lowercase}
 
 /* 当前词 / 当前格 */
 .cwCell.cwWordCur{background:#1b2836;border-color:#2b4a63}
@@ -37,52 +37,52 @@
 }
 
 /* ── 线索 ── */
-.cwClues{display:flex;gap:2.4vmin;flex-wrap:wrap;font-size:2.4vmin}
+.cwClues{display:flex;gap:clamp(7.2px,2.4vmin,16.8px);flex-wrap:wrap;font-size:clamp(7.2px,2.4vmin,16.8px)}
 .cwClueGroup{flex:1 1 40%;min-width:0}
-.cwClueGroup b{display:block;color:#8794a7;font-size:2.2vmin;margin-bottom:.5vmin}
-.cwClue{display:flex;gap:.7vmin;align-items:baseline;padding:.4vmin .3vmin;
+.cwClueGroup b{display:block;color:#8794a7;font-size:clamp(6.6px,2.2vmin,15.4px);margin-bottom:clamp(1.5px,0.5vmin,3.5px)}
+.cwClue{display:flex;gap:clamp(2.1px,0.7vmin,4.9px);align-items:baseline;padding:clamp(1.2px,0.4vmin,2.8px) clamp(0.9px,0.3vmin,2.1px);
   border-radius:4px;cursor:pointer;line-height:1.3}
 .cwClue:active{background:#1c2531}
-.cwNo{color:#ffc857;font-weight:800;min-width:2.2vmin}
+.cwNo{color:#ffc857;font-weight:800;min-width:clamp(6.6px,2.2vmin,15.4px)}
 .cwMean{color:#cfd8e3;flex:1;min-width:0}
 .cwLen{color:#5c6a7d;white-space:nowrap}
 
 /* ── 当前词 + 看一眼 ── */
-.cwBar{display:flex;align-items:center;gap:1.6vmin;min-height:5vmin}
-.cwCurWord{flex:1;min-width:0;font-size:2.4vmin;color:#8794a7;
+.cwBar{display:flex;align-items:center;gap:clamp(4.8px,1.6vmin,11.2px);min-height:clamp(15px,5vmin,35px)}
+.cwCurWord{flex:1;min-width:0;font-size:clamp(7.2px,2.4vmin,16.8px);color:#8794a7;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cwPeek{flex:0 0 auto;padding:1.6vmin 3vmin;border-radius:10px;min-height:6vmin;min-width:22vmin;
+.cwPeek{flex:0 0 auto;padding:clamp(4.8px,1.6vmin,11.2px) clamp(9px,3vmin,21px);border-radius:10px;min-height:clamp(18px,6vmin,42px);min-width:clamp(66px,22vmin,154px);
   background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;
-  font-size:2.6vmin;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  font-size:clamp(7.8px,2.6vmin,18.2px);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .cwPeek:active{background:#243040}
-.cwPeekWord{color:#ffc857;font-size:3.4vmin;letter-spacing:.06em}
+.cwPeekWord{color:#ffc857;font-size:clamp(10.2px,3.4vmin,23.8px);letter-spacing:.06em}
 
 /* ── 26 个字母盘 ── */
 /* 字母盘铉在底部：滚动时随时能点 */
 .cwKeys{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;
   position:sticky;bottom:0;z-index:3;background:#0d1117;
   padding:4px 0 2px;box-shadow:0 -6px 10px rgba(6,8,12,.85)}
-.cwKey{padding:1.5vmin 0;border-radius:5px;background:#1a2431;border:1px solid #24303e;
-  color:#e6edf5;font-size:3vmin;font-weight:800;font-family:ui-monospace,monospace;
+.cwKey{padding:clamp(4px,1.5vmin,8px) 0;border-radius:5px;background:#1a2431;border:1px solid #24303e;
+  color:#e6edf5;font-size:clamp(9px,3vmin,18px);font-weight:800;font-family:ui-monospace,monospace;
   cursor:pointer;text-transform:lowercase}
 .cwKey:active{background:#2b6a9c;border-color:#4a90c8}
-.cwKeyDel{background:#1c2531;color:#ff8fa0;font-size:2.6vmin}
+.cwKeyDel{background:#1c2531;color:#ff8fa0;font-size:clamp(7.8px,2.6vmin,18.2px)}
 
-.cwTip{min-height:3.8vmin;text-align:center;font-size:2.7vmin;font-weight:700;color:#8794a7}
+.cwTip{min-height:clamp(11.4px,3.8vmin,26.6px);text-align:center;font-size:clamp(8.1px,2.7vmin,18.9px);font-weight:700;color:#8794a7}
 .cwTip.ok{color:#3ddc97}
 .cwTip.bad{color:#ff8fa0}
 
 .cwGrid.cwDone,.cwKeys.cwDone{opacity:.5}
 
 /* ── 难度选择 ── */
-.cwPick{aspect-ratio:auto !important;display:flex;flex-direction:column;gap:.6vmin;
-  align-items:center;justify-content:center;padding:4vmin 1vmin;
+.cwPick{aspect-ratio:auto !important;display:flex;flex-direction:column;gap:clamp(1.8px,0.6vmin,4.2px);
+  align-items:center;justify-content:center;padding:clamp(12px,4vmin,28px) clamp(3px,1vmin,7px);
   background:#161d27;border:2px solid #222c38;border-radius:12px;cursor:pointer}
-.cwPick b{font-size:3.6vmin;color:#e6edf5}
-.cwPick span{font-size:2.2vmin;color:#8794a7}
-.cwPickSub{color:#5c6a7d !important;font-size:1.95vmin !important;text-align:center;line-height:1.3}
+.cwPick b{font-size:clamp(10.8px,3.6vmin,25.2px);color:#e6edf5}
+.cwPick span{font-size:clamp(6.6px,2.2vmin,15.4px);color:#8794a7}
+.cwPickSub{color:#5c6a7d !important;font-size:clamp(5.8px,1.95vmin,13.7px) !important;text-align:center;line-height:1.3}
 .cwPick:active{background:#1c2531}
 
-.cwAgain{display:inline-block;margin-top:1.2vmin;padding:1vmin 2.4vmin;
+.cwAgain{display:inline-block;margin-top:clamp(3.6px,1.2vmin,8.4px);padding:clamp(3px,1vmin,7px) clamp(7.2px,2.4vmin,16.8px);
   border-radius:8px;background:#1c2531;border:1px solid #2a3644;
-  color:#cfd8e3;font-size:2.6vmin;font-weight:700;cursor:pointer}
+  color:#cfd8e3;font-size:clamp(7.8px,2.6vmin,18.2px);font-weight:700;cursor:pointer}
