@@ -80,6 +80,12 @@ LG.assetBase = '../runner-assets/';
 <script src="../games/crossword.js"></script>
 <script src="../games/matchup.js"></script>
 
+<!-- 单词守卫（PVZ 传送带模式）：还在 demo/ 里改，没进 games/。
+     audio.js 必须在 pvz.js 之前——pvz 里的音效是委托给 SfxKit 的，
+     没有它就静音跑（有 noop 兜底），不报错但没声音。 -->
+<script src="./audio.js"></script>
+<script src="./pvz.js"></script>
+
 <script>
 (function () {
   var host = document.getElementById('host');

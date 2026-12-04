@@ -39,7 +39,7 @@ LG.register({
   kind: 'game',
   name: '🌱 单词守卫',
   goal: '答题换植物，把僵尸挡在草地左边',
-  desc: '传送带模式：答对出题拿植物，摆好位置让植物自动打，3 次突破就输',
+  desc: '传送带模式：答对出题拿植物，摆好位置让植物自动打；每路一台保底，同一路被突破两次才输',
   subjects: ['en'],
 
   mount: function (root, ctx) {
