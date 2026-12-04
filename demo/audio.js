@@ -267,8 +267,66 @@
     }
   };
 
-  /* ── 播放 ── */
-  var AC = null, cache = {};
+  /* ══════════ 播放：两条路分开走 ══════════
+     原因是微信内置浏览器（X5 / WKWebView）：
+       · 非微信：AudioContext + AudioBuffer，最省，零编码
+       · 微信  ：<audio> 标签 + WAV 的 data URI
+                 iOS 微信里 AudioContext 常见的表现是「能建出来但不响」，
+                 而且必须在用户手势里才能解锁。<audio> 配合 WeixinJSBridge 的
+                 getNetworkType 是实际验证过能响的路子。
+                 （思路参照 yunduo0106/word-snake，但那边是内嵌 base64 死数据、
+                   占它单文件 60% 体积；我们这里是把合成结果实时编码成 WAV，
+                   不占主包，按需生成。）
+
+     关键一点：编码 WAV 不需要 AudioContext —— render() 本来就产 Float32Array，
+     自己拼 44 字节头就行，所以微信下连 AudioContext 都不用碰。 */
+  var WX = (function () {
+    try {
+      return typeof navigator !== 'undefined' &&
+        /MicroMessenger|wxwork/i.test(navigator.userAgent || '');
+    } catch (e) { return false; }
+  })();
+
+  /* Float32Array → 16bit PCM 单声道 WAV（44 字节头 + 数据） */
+  function toWav(data, rate) {
+    var n = data.length, bytes = 44 + n * 2;
+    var ab = new ArrayBuffer(bytes), v = new DataView(ab);
+    function str(o, s) {
+      for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+    }
+    str(0, 'RIFF'); v.setUint32(4, bytes - 8, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);            /* PCM */
+    v.setUint16(22, 1, true);            /* 单声道 */
+    v.setUint32(24, rate, true);
+    v.setUint32(28, rate * 2, true);     /* byteRate */
+    v.setUint16(32, 2, true);            /* blockAlign */
+    v.setUint16(34, 16, true);           /* 16 位 */
+    str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) {
+      var s = data[i];
+      if (s > 1) s = 1; else if (s < -1) s = -1;
+      v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return ab;
+  }
+
+  /* base64：分块喂 btoa，避免一次 apply 几十万个参数把栈顶爆 */
+  function b64(bytes) {
+    if (typeof btoa === 'function') {
+      var s = '', CH = 0x8000;
+      for (var i = 0; i < bytes.length; i += CH) {
+        var part = bytes.subarray ? bytes.subarray(i, i + CH) : bytes.slice(i, i + CH);
+        s += String.fromCharCode.apply(null, part);
+      }
+      return btoa(s);
+    }
+    if (typeof Buffer !== 'undefined') return Buffer.from(bytes).toString('base64');
+    return '';
+  }
+
+  var AC = null, cache = {}, uriCache = {}, els = {}, unlocked = false;
+
   function ctx() {
     if (AC) return AC;
     try {
@@ -278,10 +336,73 @@
     return AC;
   }
 
+  /* 某个音效的 data URI，懒生成后缓存（mow 最长 0.47s ≈ 55KB） */
+  function dataUri(name) {
+    if (uriCache[name]) return uriCache[name];
+    var data = SfxKit.buffer(name);
+    if (!data || !data.length) return '';
+    try {
+      uriCache[name] = 'data:audio/wav;base64,' + b64(new Uint8Array(toWav(data, RATE)));
+      return uriCache[name];
+    } catch (e) { return ''; }
+  }
+
+  function silentUri() {
+    if (uriCache.__silent) return uriCache.__silent;
+    try {
+      var z = new Float32Array(2205);   /* 50ms 静音，只用来解锁 */
+      uriCache.__silent = 'data:audio/wav;base64,' + b64(new Uint8Array(toWav(z, RATE)));
+      return uriCache.__silent;
+    } catch (e) { return ''; }
+  }
+
+  function playWx(name) {
+    var a = els[name];
+    if (!a) {
+      try { a = new Audio(); } catch (e) { return false; }
+      a.preload = 'auto';
+      els[name] = a;
+    }
+    var uri = dataUri(name);
+    if (!uri) return false;
+    try {
+      if (a.src !== uri) a.src = uri;
+      a.volume = SfxKit.volume;
+      try { a.currentTime = 0; } catch (e2) {}
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+      return true;
+    } catch (e3) { return false; }
+  }
+
+  /* 微信首次解锁：必须在用户手势里调。getNetworkType 的回调里播一次静音才算真解锁。 */
+  function unlockWx() {
+    if (!WX || unlocked) return;
+    unlocked = true;
+    var kick = function () {
+      var u = silentUri();
+      if (!u) return;
+      var a = els.__boot;
+      if (!a) { try { a = new Audio(); } catch (e) { return; } els.__boot = a; }
+      a.src = u; a.volume = 0.01;
+      try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e2) {}
+    };
+    try {
+      if (typeof window !== 'undefined' && window.WeixinJSBridge && window.WeixinJSBridge.invoke) {
+        window.WeixinJSBridge.invoke('getNetworkType', {}, kick);
+      } else if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('WeixinJSBridgeReady', kick, false);
+      }
+    } catch (e) {}
+  }
+
   var SfxKit = {
     sounds: SOUNDS,
     volume: 0.9,
+    isWeChat: WX,
     render: render,
+    toWav: toWav,
+    unlock: unlockWx,
     /* 渲染但不播（给验证脚本和"预渲染"用） */
     buffer: function (name) {
       var ps = SOUNDS[name];
@@ -289,7 +410,19 @@
       if (!cache[name]) cache[name] = render(ps);
       return cache[name];
     },
+    /* 给验证脚本用：看一眼真编出来的 WAV */
+    wav: function (name) {
+      var data = SfxKit.buffer(name);
+      return data && data.length ? toWav(data, RATE) : null;
+    },
     play: function (name) {
+      if (!SOUNDS[name]) return;
+      if (WX) {
+        /* 微信：走 <audio>。顺手解锁一次——play 总是由点击触发，本身就是手势。 */
+        if (!unlocked && playWx(name)) { unlocked = true; return; }
+        if (playWx(name)) return;
+        /* 极少数环境 <audio> 也不行，再退回 WebAudio 试一把 */
+      }
       var c = ctx();
       if (!c) return;
       try {
@@ -305,7 +438,8 @@
         src.start();
       } catch (e) {}
     },
-    /* 预渲染全部，避免第一次播的时候卡一下 */
+    /* 预渲染全部，避免第一次播的时候卡一下。
+       微信下只渲染 Float32Array，不预编码（编码是懒的，省掉 150KB 字符串常驻）。 */
     warm: function () {
       for (var k in SOUNDS) if (Object.prototype.hasOwnProperty.call(SOUNDS, k)) SfxKit.buffer(k);
     }

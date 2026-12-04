@@ -81,22 +81,22 @@ LG.register({
 
     /* ── DOM ── */
     root.innerHTML =
-      '<div id="pvWrap" style="display:flex;flex-direction:column;height:100%;width:100%;' +
-        'gap:1vmin;position:relative">' +
+      '<div id="pvWrap" style="--u:3.9px;display:flex;flex-direction:column;height:100%;width:100%;' +
+        'gap:calc(1*var(--u));position:relative">' +
         '<div id="pvStat" style="flex:0 0 auto;display:flex;justify-content:space-between;' +
-          'font-size:2.4vmin;font-weight:900;color:#eef3f9"></div>' +
-        '<div id="pvQuiz" style="flex:0 0 auto;min-height:15vmin"></div>' +
-        '<div id="pvField" style="flex:1 1 auto;position:relative;min-height:24vmin;' +
-          'border:2px solid #2a3644;border-radius:1.4vmin;overflow:hidden;background:#101820">' +
+          'font-size:calc(2.4*var(--u));font-weight:900;color:#eef3f9"></div>' +
+        '<div id="pvQuiz" style="flex:0 0 auto;min-height:calc(15*var(--u))"></div>' +
+        '<div id="pvField" style="flex:1 1 auto;position:relative;min-height:calc(24*var(--u));' +
+          'border:2px solid #2a3644;border-radius:calc(1.4*var(--u));overflow:hidden;background:#101820">' +
           '<div id="pvGrass" style="position:absolute;inset:0;display:grid;' +
             'grid-template-columns:repeat(' + COLS + ',1fr);' +
             'grid-template-rows:repeat(' + LANES + ',1fr)"></div>' +
           '<div id="pvActors" style="position:absolute;inset:0;pointer-events:none"></div>' +
         '</div>' +
-        '<div id="pvBelt" style="flex:0 0 auto;display:flex;gap:1vmin;justify-content:center;' +
-          'min-height:9vmin;padding:1vmin;background:#0d1420;border:2px solid #2a3644;' +
-          'border-radius:1.4vmin"></div>' +
-        '<div id="pvTip" style="flex:0 0 auto;height:4vmin;font-size:2.5vmin;' +
+        '<div id="pvBelt" style="flex:0 0 auto;display:flex;gap:calc(1*var(--u));justify-content:center;' +
+          'min-height:calc(9*var(--u));padding:calc(1*var(--u));background:#0d1420;border:2px solid #2a3644;' +
+          'border-radius:calc(1.4*var(--u))"></div>' +
+        '<div id="pvTip" style="flex:0 0 auto;height:calc(4*var(--u));font-size:calc(2.5*var(--u));' +
           'text-align:center;color:#8794a7"></div>' +
       '</div>';
 
@@ -107,10 +107,35 @@ LG.register({
     var elActors = root.querySelector('#pvActors');
     var elBelt = root.querySelector('#pvBelt');
     var elTip = root.querySelector('#pvTip');
+    var elWrap = root.querySelector('#pvWrap');
+
+    /* ── 尺寸单位：跟容器走，不跟视口走 ──
+       vmin 是视口基准。独立页面（demo/pvz.html）没问题，因为容器≈视口；
+       但挂进玩法试验台时 header 占了高度、容器比视口小，vmin 就偏大，会把
+       field 挤扁；反过来 1080p 白板上 1vmin=10.8px，整套放大约 2.8 倍
+       （games/memory.css 踩过同一个坑，它的解法是 clamp 上下界）。
+       所以这里取「容器的短边 ÷100」当单位，再夹住上下界：
+         下界 3px —— 字号再小就点不清、看不清了
+         上界 7px —— 白板上不放大过头，远距离仍可读
+       全部尺寸都写成 calc(N*var(--u))，只改这一个变量就能整体缩放。 */
+    var U = 3.9;
+    function unit() {
+      var w = root.clientWidth, h = root.clientHeight;
+      if (!w || !h) return;
+      var v = Math.min(w, h) / 100;
+      v = Math.max(3, Math.min(7, v));
+      if (Math.abs(v - U) < 0.02) return;
+      U = v;
+      if (elWrap && elWrap.style.setProperty) {
+        elWrap.style.setProperty('--u', v.toFixed(2) + 'px');
+      }
+    }
+    unit();
 
     /* 场地尺寸必须实时跟：题目区高度会随题型变（两道四选项 vs 缺字母），
        field 一缩，ch 就变了。只量一次的话草地格子变了、僵尸还按旧尺寸摆，就对不上。 */
     function measure() {
+      unit();   /* 单位变了，下面量到的宽高才是新尺度下的 */
       var w = elField.clientWidth, h = elField.clientHeight;
       if (w > 0) FW = w;
       if (h > 0) FH = h;
@@ -123,6 +148,7 @@ LG.register({
         ro = new window.ResizeObserver(measure);
         ro.observe(elField);
         ro.observe(elQuiz);
+        ro.observe(root);      /* 试验台切换玩法/改窗口时，容器本身也会变 */
       } catch (e) { ro = null; }
     }
     if (window.addEventListener) window.addEventListener('resize', measure);
@@ -161,7 +187,7 @@ LG.register({
       var b = document.createElement('div');
       b.textContent = p.name;
       b.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;' +
-        'text-align:center;border-radius:1vmin;font-size:2.6vmin;font-weight:900;' +
+        'text-align:center;border-radius:calc(1*var(--u));font-size:calc(2.6*var(--u));font-weight:900;' +
         'background:' + p.color + '22;border:2px solid ' + p.color + ';' +
         'color:' + p.color + ';cursor:pointer;user-select:none';
       return b;
@@ -171,8 +197,8 @@ LG.register({
       b.textContent = text;
       b.dataset.ok = ok ? '1' : '0';
       b.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
-        'text-align:center;border-radius:1vmin;font-size:2.6vmin;font-weight:800;' +
-        'padding:1vmin;background:#1a2230;border:2px solid #2a3644;color:#eef3f9;' +
+        'text-align:center;border-radius:calc(1*var(--u));font-size:calc(2.6*var(--u));font-weight:800;' +
+        'padding:calc(1*var(--u));background:#1a2230;border:2px solid #2a3644;color:#eef3f9;' +
         'cursor:pointer;user-select:none';
       b.onclick = function () { answer(b, ok, rightT); };
       box.appendChild(b);
@@ -181,8 +207,8 @@ LG.register({
     function skipOf(box, rightT) {
       var b = document.createElement('div');
       b.textContent = '不会做，跳过';
-      b.style.cssText = 'grid-column:1/-1;margin-top:.4vmin;padding:.8vmin;' +
-        'text-align:center;border-radius:1vmin;font-size:2.2vmin;font-weight:700;' +
+      b.style.cssText = 'grid-column:1/-1;margin-top:calc(0.4*var(--u));padding:calc(0.8*var(--u));' +
+        'text-align:center;border-radius:calc(1*var(--u));font-size:calc(2.2*var(--u));font-weight:700;' +
         'background:#121a24;border:1px dashed #4a586a;color:#8794a7;' +
         'cursor:pointer;user-select:none';
       b.onclick = function () { answer(null, false, rightT, true); };
@@ -230,9 +256,9 @@ LG.register({
         while (opts.length < 4) opts.push('—');
         opts = shuffle(opts);
         elQuiz.innerHTML =
-          '<div style="font-size:3.4vmin;font-weight:900;text-align:center;color:#eef3f9">' +
+          '<div style="font-size:calc(3.4*var(--u));font-weight:900;text-align:center;color:#eef3f9">' +
             cur.name + '</div>' +
-          '<div id="pvOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:1vmin;margin-top:1vmin"></div>';
+          '<div id="pvOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(1*var(--u));margin-top:calc(1*var(--u))"></div>';
         var box = elQuiz.querySelector('#pvOpts');
         opts.forEach(function (o) { optOf(o, o === rightT, rightT, box); });
         skipOf(box, rightT);
@@ -250,9 +276,9 @@ LG.register({
         while (opts.length < 4) opts.push('—');
         opts = shuffle(opts);
         elQuiz.innerHTML =
-          '<div style="font-size:3.4vmin;font-weight:900;text-align:center;color:#eef3f9">' +
+          '<div style="font-size:calc(3.4*var(--u));font-weight:900;text-align:center;color:#eef3f9">' +
             cur.trans[0] + '</div>' +
-          '<div id="pvOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:1vmin;margin-top:1vmin"></div>';
+          '<div id="pvOpts" style="display:grid;grid-template-columns:1fr 1fr;gap:calc(1*var(--u));margin-top:calc(1*var(--u))"></div>';
         var boxR = elQuiz.querySelector('#pvOpts');
         opts.forEach(function (o) { optOf(o, o === rightW, rightW, boxR); });
         skipOf(boxR, rightW);
@@ -272,11 +298,11 @@ LG.register({
         }
         opts = shuffle(opts);
         elQuiz.innerHTML =
-          '<div style="font-size:3vmin;font-weight:900;text-align:center;color:#ffc857">' +
+          '<div style="font-size:calc(3*var(--u));font-weight:900;text-align:center;color:#ffc857">' +
             cur.trans[0] + '</div>' +
-          '<div style="font-size:5vmin;font-weight:900;text-align:center;letter-spacing:.8vmin;' +
-            'color:#3ddc97;min-height:6vmin">' + shown + '</div>' +
-          '<div id="pvOpts" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1vmin"></div>';
+          '<div style="font-size:calc(5*var(--u));font-weight:900;text-align:center;letter-spacing:calc(0.8*var(--u));' +
+            'color:#3ddc97;min-height:calc(6*var(--u))">' + shown + '</div>' +
+          '<div id="pvOpts" style="display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1*var(--u))"></div>';
         var boxC = elQuiz.querySelector('#pvOpts');
         opts.forEach(function (o) { optOf(o, o === answerKey, word, boxC); });
         skipOf(boxC, word);
@@ -341,7 +367,7 @@ LG.register({
       });
       if (!belt.length) {
         elBelt.textContent = '传送带空 · 答对题目拿植物';
-        elBelt.style.fontSize = '2.4vmin';
+        elBelt.style.fontSize = 'calc(2.4*var(--u))';
         elBelt.style.color = '#8794a7';
       }
     }
@@ -378,7 +404,7 @@ LG.register({
       var inner = document.createElement('div');
       inner.textContent = PLANT[t].name;
       inner.style.cssText = 'width:70%;height:70%;border-radius:50%;display:flex;' +
-        'align-items:center;justify-content:center;font-size:2vmin;font-weight:900;' +
+        'align-items:center;justify-content:center;font-size:calc(2*var(--u));font-weight:900;' +
         'background:' + PLANT[t].color + '33;border:2px solid ' + PLANT[t].color + ';' +
         'color:' + PLANT[t].color;
       var cell = cellEl(r, c);
@@ -424,13 +450,13 @@ LG.register({
       var lane = pickLane();
       var el = document.createElement('div');
       el.innerHTML =
-        '<div style="font-size:2.1vmin;font-weight:900;line-height:1.05">僵尸</div>' +
+        '<div style="font-size:calc(2.1*var(--u));font-weight:900;line-height:1.05">僵尸</div>' +
         '<div style="width:74%;height:4px;background:#4a1f2a;margin-top:2px;' +
           'border-radius:2px;overflow:hidden">' +
           '<div class="hp" style="height:100%;width:100%;background:#ff5c6c"></div>' +
         '</div>';
       el.style.cssText = 'position:absolute;width:' + (ch * .55) + 'px;height:' + (ch * .7) +
-        'px;transform:translate(-50%,-50%);border-radius:1vmin;display:flex;' +
+        'px;transform:translate(-50%,-50%);border-radius:calc(1*var(--u));display:flex;' +
         'flex-direction:column;align-items:center;justify-content:center;' +
         'font-weight:900;background:#3a2330;border:2px solid #ff5c6c;color:#ff8fa0;' +
         'will-change:left;box-shadow:0 2px 6px rgba(0,0,0,.35)';
@@ -657,51 +683,51 @@ LG.register({
       if (ctx.stage) ctx.stage('单词守卫 ' + (win ? '通关' : '失败') + ' ' + killed + '/' + WIN_KILL);
       var box = document.createElement('div');
       box.style.cssText = 'position:absolute;inset:0;z-index:40;display:flex;' +
-        'flex-direction:column;align-items:center;justify-content:center;gap:1.2vmin;' +
-        'padding:2vmin;box-sizing:border-box;overflow:auto;' +
-        'background:rgba(8,11,17,.96);text-align:center;border-radius:1.4vmin';
+        'flex-direction:column;align-items:center;justify-content:center;gap:calc(1.2*var(--u));' +
+        'padding:calc(2*var(--u));box-sizing:border-box;overflow:auto;' +
+        'background:rgba(8,11,17,.96);text-align:center;border-radius:calc(1.4*var(--u))';
 
       var reasonHTML = finishReasons().map(function (t) {
-        return '<div style="color:#ffc857;font-size:2.3vmin;font-weight:800">' + t + '</div>';
+        return '<div style="color:#ffc857;font-size:calc(2.3*var(--u));font-weight:800">' + t + '</div>';
       }).join('');
 
       var words = missWordRows();
       var listHTML = '';
       if (words.length) {
         var shown = words.slice(0, 8).map(function (x) {
-          return '<div style="display:flex;justify-content:space-between;gap:2.4vmin;' +
-            'padding:.35vmin 0;border-bottom:1px solid #1c2531">' +
+          return '<div style="display:flex;justify-content:space-between;gap:calc(2.4*var(--u));' +
+            'padding:.3calc(5*var(--u)) 0;border-bottom:1px solid #1c2531">' +
             '<b style="color:#ff8fa0">' + x.n + '</b>' +
             '<span style="color:#b9cdc1">' + (x.t || '') + '</span></div>';
         }).join('');
         if (words.length > 8) {
-          shown += '<div style="color:#8794a7;padding:.5vmin 0">还有 ' +
+          shown += '<div style="color:#8794a7;padding:.calc(5*var(--u)) 0">还有 ' +
             (words.length - 8) + ' 个没列出</div>';
         }
         listHTML =
-          '<div style="font-size:2.2vmin;color:#8794a7;margin-top:.6vmin">' +
+          '<div style="font-size:calc(2.2*var(--u));color:#8794a7;margin-top:.calc(6*var(--u))">' +
             (win ? '这局你认错了 ' + words.length + ' 个词，再看一眼' : '没记住的词，就这几个') +
           '</div>' +
-          '<div style="width:88%;max-height:20vmin;overflow:auto;font-size:2.3vmin;' +
+          '<div style="width:88%;max-height:calc(20*var(--u));overflow:auto;font-size:calc(2.3*var(--u));' +
             'text-align:left;background:#101820;border:1px solid #1c2531;' +
-            'border-radius:1vmin;padding:.8vmin 1.4vmin">' + shown + '</div>';
+            'border-radius:calc(1*var(--u));padding:calc(0.8*var(--u)) calc(1.4*var(--u))">' + shown + '</div>';
       } else {
-        listHTML = '<div style="font-size:2.4vmin;color:#3ddc97;font-weight:800">' +
+        listHTML = '<div style="font-size:calc(2.4*var(--u));color:#3ddc97;font-weight:800">' +
           '全程零失误</div>';
       }
 
       box.innerHTML =
-        '<div style="font-size:7vmin;font-weight:900;line-height:1;color:' +
+        '<div style="font-size:calc(7*var(--u));font-weight:900;line-height:1;color:' +
           (win ? '#3ddc97' : '#ff5c6c') + '">' + (win ? '通关' : '失败') + '</div>' +
-        '<div style="font-size:2.5vmin;color:#eef3f9">挡下 ' + killed + ' 个 · 保底清 ' + mowed +
+        '<div style="font-size:calc(2.5*var(--u));color:#eef3f9">挡下 ' + killed + ' 个 · 保底清 ' + mowed +
           ' 只 · 答对 ' + right + '/' + answered + ' · 跳过 ' + skipped + '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:.4vmin">' + reasonHTML + '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:calc(0.4*var(--u))">' + reasonHTML + '</div>' +
         listHTML;
 
       var again = document.createElement('div');
       again.textContent = '再来一局';
-      again.style.cssText = 'margin-top:1vmin;padding:1.2vmin 5vmin;border-radius:1.2vmin;' +
-        'background:#1c2531;border:2px solid #2a3644;color:#cfd8e3;font-size:2.8vmin;' +
+      again.style.cssText = 'margin-top:calc(1*var(--u));padding:calc(1.2*var(--u)) calc(5*var(--u));border-radius:calc(1.2*var(--u));' +
+        'background:#1c2531;border:2px solid #2a3644;color:#cfd8e3;font-size:2calc(0.8*var(--u));' +
         'font-weight:900;cursor:pointer';
       again.onclick = function () {
         elActors.innerHTML = ''; zombies = []; peas = [];
