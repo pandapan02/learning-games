@@ -1,21 +1,21 @@
 /* 翻盖记忆样式 —— 主应用和试验台共用 */
 
-.mmWrap{display:flex;flex-direction:column;gap:1.4vmin;height:100%;
-  padding:1.4vmin;box-sizing:border-box}
+.mmWrap{display:flex;flex-direction:column;gap:clamp(4.2px,1.4vmin,9.8px);height:100%;
+  padding:clamp(4.2px,1.4vmin,9.8px);box-sizing:border-box}
 
 .mmHead{display:flex;justify-content:space-between;align-items:center;
-  font-size:3vmin;font-weight:800;color:#cfd8e3;padding:0 .4vmin}
+  font-size:clamp(9px,3vmin,21px);font-weight:800;color:#cfd8e3;padding:0 clamp(1.2px,0.4vmin,2.8px)}
 
-.mmBoard{display:grid;gap:1.4vmin;width:100%;margin:0 auto;
+.mmBoard{display:grid;gap:clamp(4.2px,1.4vmin,9.8px);width:min(100%,58vh);margin:0 auto;
   touch-action:manipulation;-webkit-user-select:none;user-select:none}
 
-.mmBoardPick{grid-template-columns:repeat(2,1fr);gap:2vmin;margin-top:6vmin}
+.mmBoardPick{grid-template-columns:repeat(2,1fr);gap:clamp(6px,2vmin,14px);margin-top:clamp(18px,6vmin,42px)}
 .mmPick{background:#161d27;border:2px solid #222c38;border-radius:14px;
-  padding:5vmin 2vmin;text-align:center;cursor:pointer}
-.mmPick b{display:block;font-size:4.4vmin;color:#e6edf5}
-.mmPick span{display:block;font-size:2.4vmin;color:#8794a7;margin-top:.8vmin}
+  padding:clamp(15px,5vmin,35px) clamp(6px,2vmin,14px);text-align:center;cursor:pointer}
+.mmPick b{display:block;font-size:clamp(13.2px,4.4vmin,30.8px);color:#e6edf5}
+.mmPick span{display:block;font-size:clamp(7.2px,2.4vmin,16.8px);color:#8794a7;margin-top:clamp(2.4px,0.8vmin,5.6px)}
 .mmPick:active{background:#1c2531}
-.mmPickSub{color:#5c6a7d !important;font-size:2.1vmin !important;margin-top:.4vmin}
+.mmPickSub{color:#5c6a7d !important;font-size:clamp(6.3px,2.1vmin,14.7px) !important;margin-top:clamp(1.2px,0.4vmin,2.8px)}
 
 /* 牌：背面画斜纹，翻开显示文字 */
 .mmCard{position:relative;aspect-ratio:3/4;border-radius:10px;cursor:pointer;
@@ -26,7 +26,7 @@
   background:repeating-linear-gradient(45deg,#1a2431,#1a2431 6px,#1e2a38 6px,#1e2a38 12px);
   opacity:.9;transition:opacity .12s}
 .mmCard .mmFace{position:relative;z-index:1;padding:2px;text-align:center;
-  font-size:2.8vmin;font-weight:800;color:#e6edf5;line-height:1.2;word-break:break-word}
+  font-size:clamp(8.4px,2.8vmin,19.6px);font-weight:800;color:#e6edf5;line-height:1.2;word-break:break-word}
 
 .mmCard.open{background:#16283a;border-color:#2b6a9c;transform:scale(.97)}
 .mmCard.open::before{opacity:0}
@@ -35,7 +35,7 @@
 .mmCard.done .mmFace{color:#3ddc97}
 .mmCard.bad{border-color:#c0405a;background:#3a1620}
 
-.mmTip{min-height:4vmin;text-align:center;font-size:2.8vmin;font-weight:700;color:#8794a7}
+.mmTip{min-height:clamp(12px,4vmin,28px);text-align:center;font-size:clamp(8.4px,2.8vmin,19.6px);font-weight:700;color:#8794a7}
 .mmTip.ok{color:#3ddc97}
 
-.mmAgain{display:inline-block;margin-top:1.4vmin;padding:1vmin 2.4vmin;border-radius:8px;background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;font-size:2.6vmin;font-weight:700;cursor:pointer}
+.mmAgain{display:inline-block;margin-top:clamp(4.2px,1.4vmin,9.8px);padding:clamp(3px,1vmin,7px) clamp(7.2px,2.4vmin,16.8px);border-radius:8px;background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;font-size:clamp(7.8px,2.6vmin,18.2px);font-weight:700;cursor:pointer}
