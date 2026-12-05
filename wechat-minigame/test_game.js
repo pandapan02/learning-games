@@ -89,10 +89,29 @@ const after = save.summary()
 check('重启后进度还在', after.words === beforeWords && after.seen === 2,
   '重启前 ' + JSON.stringify({ words: beforeWords }) + ' 重启后 ' + JSON.stringify(after))
 
-// ── 存储键检查 ──
-check('只写了一个带命名空间的键',
-  Object.keys(store).length === 1 && Object.keys(store)[0] === 'lg:v1:progress',
-  Object.keys(store).join(','))
+// ── 存储键检查：现在应该有 progress + pet 两个 ──
+const keys = Object.keys(store).sort()
+check('写了 progress 和 pet 两个键',
+  keys.length === 2 &&
+  keys[0] === 'lg:v1:pet' && keys[1] === 'lg:v1:progress',
+  keys.join(','))
+check('键都带命名空间', keys.every((k) => k.indexOf('lg:v1:') === 0), keys.join(','))
+
+// ── 宠物：答对才成长 ──
+const pet = require(path.join(__dirname, 'js', 'pet.js'))
+const ps = pet.summary()
+check('宠物有等级和形态', ps.level >= 1 && !!ps.form, JSON.stringify(ps))
+check('答对过就有成长值', pet.current().growth >= 1, String(pet.current().growth))
+check('图鉴有当前这只', pet.current().dex.indexOf(pet.current().species) >= 0,
+  JSON.stringify(pet.current().dex))
+
+// ── 重启后宠物也在 ──
+const growthBefore = pet.current().growth
+freshRequire()
+require(GAME)
+const pet2 = require(path.join(__dirname, 'js', 'pet.js'))
+check('重启后宠物成长值还在', pet2.current().growth === growthBefore,
+  '重启前 ' + growthBefore + ' 重启后 ' + pet2.current().growth)
 
 // ── 数据形状 ──
 const p = save.loadProgress()
