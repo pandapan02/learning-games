@@ -18,6 +18,7 @@ const UI = require('./js/ui.js');
 const { makeDict } = require('./js/dict.js');
 const save = require('./js/save.js');
 const pet = require('./js/pet.js');
+const petpix = require('./js/petpix.js');
 
 /* ── 屏幕信息 ── */
 const sys = wx.getSystemInfoSync();
@@ -148,16 +149,24 @@ function draw() {
 
   /* 顶部左侧：宠物（学生最在意这个，必须跨启动保留） */
   const pt = pet.summary();
+  const sp = pet.speciesOf(pt.species);
+  const formIdx = ['幼体', '少年', '成体'].indexOf(pt.form);
+  /* 像素精灵 */
+  petpix.draw(ctx, 14, H * 0.035, 46, pt.species,
+    formIdx < 0 ? 0 : formIdx, Date.now(), { c1: sp.c1, c2: sp.c2 });
+
+  const petX = 68;
   ui.text(pt.name + ' Lv' + pt.level + ' · ' + pt.form,
-    16, H * 0.07, { size: 12, color: C.gold, align: 'left' });
+    petX, H * 0.075, { size: 12, color: C.gold, align: 'left' });
   /* 成长条 */
-  const barX = 16, barY = H * 0.10, barW = 120, barH = 4;
+  const barX = petX, barY = H * 0.105, barW = 96, barH = 4;
   ui.roundRect(barX, barY, barW, barH, 2, '#1a2431', null, 0);
   if (pt.progress > 0) {
     ui.roundRect(barX, barY, Math.max(2, barW * pt.progress), barH, 2, C.gold, null, 0);
   }
-  ui.text(pt.maxed ? '满级' : pt.growth + ' / ' + (pt.growth + Math.max(0, pt.need - (pt.growth - pet.totalTo(pt.level, pt.species)))),
-    16, H * 0.115, { size: 10, color: C.dim, align: 'left' });
+  const base = pet.totalTo(pt.level, pt.species);
+  ui.text(pt.maxed ? 'Lv9 满级' : (pt.growth - base) + ' / ' + Math.max(1, pt.need),
+    petX, H * 0.122, { size: 10, color: C.dim, align: 'left' });
 
   /* 中间卡片 */
   const cardY = H * 0.18, cardH = state === 'reveal' ? H * 0.40 : H * 0.36;
