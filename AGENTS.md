@@ -53,3 +53,16 @@ node --check games/<改过的文件>.js        # 语法
 - 两版逐项对照 → `docs/两版对照.md`
 - 素材来源与许可 → `docs/素材库.md`
 - 模板写法 → `templates/`
+
+## 上传/发布前，默认提醒存档
+
+任何「要发出去」的动作之前，先提醒一句存档这件事，不用问要不要提：
+
+- 微信小游戏上传前 → 确认 `wechat-minigame/js/save.js` 的 adapter 是 `local`
+- 网页版发布前 → 检查 `ctx.onResult` / `gradeStore` 那条链有没有把进度落盘
+- 接云存档前 → 新增的 adapter 绝不能改动 `save.js` 的对外接口
+
+**理由**：学生练到哪、错哪些词，一关就没了，比玩法不好玩更伤人。
+
+**硬规则**：玩法代码里不许直接出现 `wx.setStorageSync` / `localStorage`，
+一律走 `save.js`。改完顺手 grep 一遍。
