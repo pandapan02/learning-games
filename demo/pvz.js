@@ -68,6 +68,32 @@ LG.register({
       wall:    { name: '坚果', hp: 8, cd: 0,   color: '#c8a165' }
     };
 
+    /* ── 像素素材（OpenGameArt CC0，见 assets/SOURCES.md）──
+       只换外观，不碰任何玩法数值。切图坐标沿用旧像素试玩版验证过的参数：
+       植物图集 576×384，每格 48×48；射手取 (144,144)，坚果取 (0,0)。
+       僵尸序列帧 4 帧，按动画步进切 background-position。 */
+    var ASSET = {
+      plant: './assets/pixel/plant_enemies.png',
+      zombieA: './assets/pixel/zombieA_walk.png',
+      zombieB: './assets/pixel/zombieB_walk.png'
+    };
+    var SPRITE = { shooter: { sx: 144, sy: 144 }, wall: { sx: 0, sy: 0 } };
+    function plantSprite(t, size) {
+      var s = SPRITE[t] || SPRITE.shooter;
+      var el = document.createElement('div');
+      el.className = 'pxSprite';
+      el.title = PLANT[t].name;
+      el.style.cssText =
+        'width:48px;height:48px;flex:0 0 auto;' +
+        'background-image:url("' + ASSET.plant + '");' +
+        'background-size:576px 384px;' +
+        'background-position:-' + s.sx + 'px -' + s.sy + 'px;' +
+        'image-rendering:pixelated;transform:scale(' + (size / 48) + ');' +
+        'transform-origin:center';
+      return el;
+    }
+    function zombieFrame(z) { return Math.floor(z.anim * 8) % 4; }
+
     var cfg = CFG; /* 保留别名：万一有地方按 cfg 取配置 */
     var grid = [], zombies = [], peas = [], belt = [], selected = -1;
     var breaks = 0, killed = 0, spawnTimer = -2, seq = 0, answered = 0, right = 0, skipped = 0;
@@ -185,11 +211,11 @@ LG.register({
     function cardOf(t) {
       var p = PLANT[t];
       var b = document.createElement('div');
-      b.textContent = p.name;
       b.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;' +
-        'text-align:center;border-radius:calc(1*var(--u));font-size:calc(2.6*var(--u));font-weight:900;' +
+        'border-radius:calc(1*var(--u));' +
         'background:' + p.color + '22;border:2px solid ' + p.color + ';' +
-        'color:' + p.color + ';cursor:pointer;user-select:none';
+        'cursor:pointer;user-select:none';
+      b.appendChild(plantSprite(t, Math.min(FH * .22, 40)));
       return b;
     }
     function optOf(text, ok, rightT, box) {
@@ -402,11 +428,9 @@ LG.register({
     function putPlant(r, c, t) {
       var p = { type: t, hp: PLANT[t].hp, cd: PLANT[t].cd, lane: r, col: c, el: null };
       var inner = document.createElement('div');
-      inner.textContent = PLANT[t].name;
-      inner.style.cssText = 'width:70%;height:70%;border-radius:50%;display:flex;' +
-        'align-items:center;justify-content:center;font-size:calc(2*var(--u));font-weight:900;' +
-        'background:' + PLANT[t].color + '33;border:2px solid ' + PLANT[t].color + ';' +
-        'color:' + PLANT[t].color;
+      inner.style.cssText = 'width:100%;height:100%;display:flex;' +
+        'align-items:center;justify-content:center';
+      inner.appendChild(plantSprite(t, Math.min(cw, ch) * .72));
       var cell = cellEl(r, c);
       cell.innerHTML = '';
       cell.appendChild(inner);
@@ -449,36 +473,50 @@ LG.register({
       var wv = waveInfo();
       var lane = pickLane();
       var el = document.createElement('div');
-      el.innerHTML =
-        '<div style="font-size:calc(2.1*var(--u));font-weight:900;line-height:1.05">僵尸</div>' +
-        '<div style="width:74%;height:4px;background:#4a1f2a;margin-top:2px;' +
-          'border-radius:2px;overflow:hidden">' +
-          '<div class="hp" style="height:100%;width:100%;background:#ff5c6c"></div>' +
-        '</div>';
-      el.style.cssText = 'position:absolute;width:' + (ch * .55) + 'px;height:' + (ch * .7) +
-        'px;transform:translate(-50%,-50%);border-radius:calc(1*var(--u));display:flex;' +
-        'flex-direction:column;align-items:center;justify-content:center;' +
-        'font-weight:900;background:#3a2330;border:2px solid #ff5c6c;color:#ff8fa0;' +
-        'will-change:left;box-shadow:0 2px 6px rgba(0,0,0,.35)';
+      var useB = Math.random() < .5;
+      el.style.cssText = 'position:absolute;width:' + (ch * .78) + 'px;height:' + (ch * .94) +
+        'px;transform:translate(-50%,-50%);image-rendering:pixelated;' +
+        'background-image:url("' + (useB ? ASSET.zombieB : ASSET.zombieA) + '");' +
+        'background-size:400% 100%;background-position:0% 0;' +
+        'will-change:left;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))';
       elActors.appendChild(el);
+      /* 血条独立一层，不跟序列帧缩放，保持清楚的玩法反馈 */
+      var bar = document.createElement('div');
+      bar.style.cssText = 'position:absolute;width:' + (ch * .5) + 'px;height:4px;' +
+        'transform:translate(-50%,-50%);background:#4a1f2a;border-radius:2px;overflow:hidden';
+      bar.innerHTML = '<div class="hp" style="height:100%;width:100%;background:#ff5c6c"></div>';
+      elActors.appendChild(bar);
       zombies.push({
-        el: el, lane: lane, x: COLS - .15, hp: wv.hp, max: wv.hp, speed: wv.speed,
-        eating: null, bar: el.querySelector('.hp')
+        el: el, bar: bar.querySelector('.hp'), barEl: bar,
+        lane: lane, x: COLS - .15, hp: wv.hp, max: wv.hp, speed: wv.speed,
+        eating: null, anim: Math.random() * 2
       });
     }
     function refreshHP(z) {
       if (z.bar) z.bar.style.width = Math.max(0, z.hp / z.max * 100) + '%';
     }
     function placeZombie(z) {
-      z.el.style.left = (z.x * cw) + 'px';
-      z.el.style.top = ((z.lane + .5) * ch) + 'px';
-      /* 尺寸也跟着格子走，场地一变高矮不会跟草地对不上 */
-      z.el.style.width = (ch * .55) + 'px';
-      z.el.style.height = (ch * .7) + 'px';
+      var cx = z.x * cw, cy = (z.lane + .5) * ch;
+      z.el.style.left = cx + 'px';
+      z.el.style.top = cy + 'px';
+      z.el.style.width = (ch * .78) + 'px';
+      z.el.style.height = (ch * .94) + 'px';
+      /* 序列帧：啃植物时停在原地走动画，不是只 slide 一张图 */
+      z.anim += .045;
+      z.el.style.backgroundPosition = (-zombieFrame(z) * 100 / 3) + '% 0';
+      /* 血条独立跟随，压在僵尸脚下 */
+      if (z.barEl) {
+        z.barEl.style.left = cx + 'px';
+        z.barEl.style.top = (cy + ch * .42) + 'px';
+      }
+    }
+    function removeZombieEl(z) {
+      if (z.el && z.el.parentNode) z.el.parentNode.removeChild(z.el);
+      if (z.barEl && z.barEl.parentNode) z.barEl.parentNode.removeChild(z.barEl);
     }
     function killZombie(i) {
       var z = zombies[i];
-      if (z.el.parentNode) z.el.parentNode.removeChild(z.el);
+      removeZombieEl(z);
       zombies.splice(i, 1);
       var before = waveIndex();
       killed++;
@@ -493,8 +531,10 @@ LG.register({
     }
     function shoot(plant) {
       var el = document.createElement('div');
-      el.style.cssText = 'position:absolute;width:10px;height:10px;border-radius:50%;' +
-        'background:#3ddc97;transform:translate(-50%,-50%)';
+      /* 像素弹：方块、硬边、无圆角，跟图集一个风格 */
+      el.style.cssText = 'position:absolute;width:10px;height:10px;' +
+        'background:#3ddc97;border:2px solid #1b6b48;image-rendering:pixelated;' +
+        'transform:translate(-50%,-50%)';
       elActors.appendChild(el);
       peas.push({ el: el, lane: plant.lane, x: plant.col + .5 });
       sfx.shoot();
@@ -504,7 +544,7 @@ LG.register({
     function mowLane(lane, laneNo) {
       for (var i = zombies.length - 1; i >= 0; i--) {
         if (zombies[i].lane !== lane) continue;
-        if (zombies[i].el.parentNode) zombies[i].el.parentNode.removeChild(zombies[i].el);
+        removeZombieEl(zombies[i]);
         zombies.splice(i, 1);
         mowed++;
       }
@@ -596,7 +636,7 @@ LG.register({
             if (done) return;
             break;
           }
-          if (zz.el.parentNode) zz.el.parentNode.removeChild(zz.el);
+          removeZombieEl(zz);
           zombies.splice(k, 1);
           fatalLane = laneNo;
           renderStat();
