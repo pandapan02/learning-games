@@ -17,6 +17,7 @@
 const UI = require('./js/ui.js');
 const { makeDict } = require('./js/dict.js');
 const save = require('./js/save.js');
+const pet = require('./js/pet.js');
 
 /* ── 屏幕信息 ── */
 const sys = wx.getSystemInfoSync();
@@ -115,6 +116,11 @@ function selfReport(right) {
     }
   }
   save.recordAnswer(w.name, right);
+  // 答对喂宠物一点成长（跟网页版 petGain 一致：答对 +1）
+  const grow = pet.addAnswer(right);
+  if (grow.up) {
+    wx.showToast({ title: '🎉 宠物升到 Lv' + grow.level, icon: 'none', duration: 2000 });
+  }
   next();
   draw();
 }
@@ -139,6 +145,19 @@ function draw() {
   /* 顶部右侧：存档汇总（跨启动不丢，证明存档生效） */
   ui.text('已练 ' + sum.words + ' 词 · 正确率 ' + sum.rate + '%',
     W - 16, H * 0.07, { size: 12, color: sum.words ? C.ok : C.dim, align: 'right' });
+
+  /* 顶部左侧：宠物（学生最在意这个，必须跨启动保留） */
+  const pt = pet.summary();
+  ui.text(pt.name + ' Lv' + pt.level + ' · ' + pt.form,
+    16, H * 0.07, { size: 12, color: C.gold, align: 'left' });
+  /* 成长条 */
+  const barX = 16, barY = H * 0.10, barW = 120, barH = 4;
+  ui.roundRect(barX, barY, barW, barH, 2, '#1a2431', null, 0);
+  if (pt.progress > 0) {
+    ui.roundRect(barX, barY, Math.max(2, barW * pt.progress), barH, 2, C.gold, null, 0);
+  }
+  ui.text(pt.maxed ? '满级' : pt.growth + ' / ' + (pt.growth + Math.max(0, pt.need - (pt.growth - pet.totalTo(pt.level, pt.species)))),
+    16, H * 0.115, { size: 10, color: C.dim, align: 'left' });
 
   /* 中间卡片 */
   const cardY = H * 0.18, cardH = state === 'reveal' ? H * 0.40 : H * 0.36;
