@@ -53,6 +53,10 @@ LG.register({
     var WIN_KILL = WAVE_SIZE * WAVES.length;
     var RANGE = 2.8;
     var SHOOTER_CD = [1.1, .95, .80];
+    /* 同路排队间距（格）。像素僵尸视觉宽 ch*.78=78px，一格 cw=72px，
+       只靠生成间隔会叠图（最坏 65px）。借 rps.js 的同路分离：后一只不贴前一只。
+       只改站位，不改血量/速度/射程/胜负判定。 */
+    var Z_GAP = 1.1;
 
     /* 出货权重跟着波次走：开局要有反抗力，所以前一档几乎全是射手；
        僵尸越厚，坚果越有用，所以第三档把墙的比例提上来。
@@ -496,6 +500,13 @@ LG.register({
       if (z.bar) z.bar.style.width = Math.max(0, z.hp / z.max * 100) + '%';
     }
     function placeZombie(z) {
+      /* 同路排队：后面那只不越过前面那只 Z_GAP 格，避免像素图叠在一起。
+         只压站位不改速度数值；啃植物停住时也保持队形。 */
+      for (var q = 0; q < zombies.length; q++) {
+        var o = zombies[q];
+        if (o === z || o.lane !== z.lane) continue;
+        if (o.x < z.x && z.x - o.x < Z_GAP) { z.x = o.x + Z_GAP; break; }
+      }
       var cx = z.x * cw, cy = (z.lane + .5) * ch;
       z.el.style.left = cx + 'px';
       z.el.style.top = cy + 'px';
