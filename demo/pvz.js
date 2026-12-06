@@ -43,6 +43,32 @@ LG.register({
   subjects: ['en'],
 
   mount: function (root, ctx) {
+    /* ── 验收钩子（借 ethanplusai/zombies 的 __errors/__stats 做法）──
+       冒烟测试读 window.__pvzQA.errors（帧循环里被捕获的运行错）和 window.__pvzQA.stats（每局结算）。
+       用 __pvzQA 命名：试玩壳的调试口 window.__pvz 存的是游戏实例，不能撞。
+       纯观测：不参与玩法判定，window 不可用或只读时静默降级。 */
+    var HOOK = null;
+    try {
+      window.__pvzQA = window.__pvzQA || { errors: [], stats: null };
+      HOOK = window.__pvzQA;
+    } catch (e) { HOOK = null; }
+    function hookErr(where, e) {
+      if (!HOOK) return;
+      HOOK.errors.push({ where: where, msg: String((e && e.message) || e) });
+    }
+    var t0 = Date.now();
+
+    /* ── 移动端五项防护（对照 dead-ronin 补齐）──
+       长按不弹系统选择、不触发双击缩放、不整页回弹。
+       只作用在玩法根元素：试验台菜单和其它玩法的滚动不受影响。 */
+    try {
+      root.style.touchAction = 'none';
+      root.style.userSelect = 'none';
+      root.style.webkitUserSelect = 'none';
+      root.style.webkitTouchCallout = 'none';
+      root.style.overscrollBehavior = 'none';
+    } catch (e) { /* 样式失败不影响玩法 */ }
+
     var LANES = 3, COLS = 5, MAXBELT = 4;
     var WAVE_SIZE = 5;
     var WAVES = [
@@ -100,7 +126,7 @@ LG.register({
 
     var cfg = CFG; /* 保留别名：万一有地方按 cfg 取配置 */
     var grid = [], zombies = [], peas = [], belt = [], selected = -1;
-    var breaks = 0, killed = 0, spawnTimer = -2, seq = 0, answered = 0, right = 0, skipped = 0;
+    var breaks = 0, killed = 0, spawnTimer = 0, seq = 0, answered = 0, right = 0, skipped = 0;
     /* 归因记录：错过的词、突破发生在第几波、有几张卡没种下去 */
     var wrongList = [], skipList = [], breakWaves = [], dropped = 0, hintQueued = false;
     /* 保底：每路一台割草机，被突破一次清空那一路；用光了这路再被突破就输 */
@@ -570,14 +596,23 @@ LG.register({
     }
 
     /* ── 帧循环 ── */
+    /* 帧循环包一层：运行错进 HOOK.errors 并停帧，
+       不再静默往上抛给 rAF（冒烟测试原来根本看不见）。 */
     function frame(ts) {
+      try { frameBody(ts); }
+      catch (e) { hookErr('frame', e); done = true; raf = 0; }
+    }
+    function frameBody(ts) {
       if (done) { raf = 0; return; }
       if (!ro) measure();
       var dt = Math.min(.05, (ts - (lastTs || ts)) / 1000); lastTs = ts;
 
-      /* 生成僵尸：按当前波次的间隔 */
+      /* 生成僵尸：按当前波次的间隔；场上清空时 1.4 秒内必出下一只。
+         首只也走这条——进场从 2.2 秒提前到 1.4 秒，开局就有压力；
+         波与波的间隙不再出现「等下一只」的空档（治兴趣曲线诊断的 LATE_HOOK 和 t=45 掉坑）。 */
       spawnTimer += dt;
-      if (spawnTimer >= waveInfo().spawn && handled() + zombies.length < WIN_KILL) {
+      var gap = zombies.length ? waveInfo().spawn : 1.4;
+      if (spawnTimer >= gap && handled() + zombies.length < WIN_KILL) {
         spawnTimer = 0; spawnZombie();
       }
 
@@ -732,6 +767,16 @@ LG.register({
       done = true;
       win ? sfx.win() : sfx.lose();
       if (ctx.stage) ctx.stage('单词守卫 ' + (win ? '通关' : '失败') + ' ' + killed + '/' + WIN_KILL);
+      /* 结算钩子：冒烟测试与调参脚本直接读这份数据，不用再解析 DOM */
+      try {
+        if (HOOK) HOOK.stats = {
+          result: win ? 'win' : 'lose',
+          seconds: +((Date.now() - t0) / 1000).toFixed(1),
+          wave: waveIndex() + 1, killed: killed, mowed: mowed, dropped: dropped,
+          answered: answered, right: right, skipped: skipped, wrong: wrongList.length,
+          fatalLane: fatalLane
+        };
+      } catch (e) { hookErr('stats', e); }
       var box = document.createElement('div');
       box.style.cssText = 'position:absolute;inset:0;z-index:40;display:flex;' +
         'flex-direction:column;align-items:center;justify-content:center;gap:calc(1.2*var(--u));' +
@@ -783,7 +828,7 @@ LG.register({
       again.onclick = function () {
         elActors.innerHTML = ''; zombies = []; peas = [];
         grid = []; belt = []; selected = -1;
-        breaks = 0; killed = 0; spawnTimer = -2; answered = 0; right = 0; skipped = 0; seq = 0;
+        breaks = 0; killed = 0; spawnTimer = 0; answered = 0; right = 0; skipped = 0; seq = 0;
         wrongList = []; skipList = []; breakWaves = []; dropped = 0; hintQueued = false;
         mowers = [true, true, true]; mowed = 0; fatalLane = 0; lastLane = -1;
         done = false; lastTs = 0;
@@ -805,7 +850,7 @@ LG.register({
 
     function start() {
       startBoard();
-      spawnTimer = -2;
+      spawnTimer = 0;
       raf = requestAnimationFrame(frame);
     }
 
