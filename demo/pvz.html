@@ -8,7 +8,10 @@
   html,body{margin:0;height:100%}
   body{background:#0b0f14;color:#e6edf5;
     font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-    display:flex;flex-direction:column}
+    display:flex;flex-direction:column;
+    /* 移动端五项防护（dead-ronin 对照）：长按不选字、不缩放、不回弹、不出黑边 */
+    touch-action:none;overscroll-behavior:none;overflow:hidden;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   header{padding:8px 14px;border-bottom:1px solid #1c2531;
     display:flex;flex-direction:column;gap:4px}
   header .t{font-size:13.5px;font-weight:700}
