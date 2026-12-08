@@ -85,6 +85,7 @@ LG.assetBase = '../runner-assets/';
      没有它就静音跑（有 noop 兜底），不报错但没声音。 -->
 <script src="./audio.js"></script>
 <script src="./pvz.js"></script>
+<script src="./dictload.js"></script>
 
 <script>
 (function () {
@@ -165,8 +166,7 @@ LG.assetBase = '../runner-assets/';
   pick.onchange = function () { mount(LG.games[parseInt(pick.value, 10)]); };
   again.onclick = function () { mount(cur); };
 
-  fetch('../dict/g4-u1to9.json')
-    .then(function (r) { return r.json(); })
+  loadDict()
     .then(fill)
     .catch(function (e) {
       log.textContent = '词库加载失败：' + e;

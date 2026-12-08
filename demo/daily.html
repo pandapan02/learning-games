@@ -55,6 +55,7 @@ var srsStub = {
 </script>
 <!-- 试玩台专属的增强版 daily：不改 students 用的 ../games/daily.js -->
 <script src="./daily.js"></script>
+<script src="./dictload.js"></script>
 
 <script>
 (function () {
@@ -93,8 +94,7 @@ var srsStub = {
     window.__daily = inst;
   }
 
-  fetch('../dict/g4-u1to9.json')
-    .then(function (r) { return r.json(); })
+  loadDict()
     .then(function (d) {
       dict = Array.isArray(d) ? d : (d.words || []);
       mount();

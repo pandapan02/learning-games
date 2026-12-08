@@ -43,6 +43,7 @@
 var LG = { games: [], register: function (def) { LG.games.push(def); } };
 </script>
 <script src="../games/wordfind.js"></script>
+<script src="./dictload.js"></script>
 
 <script>
 (function () {
@@ -73,8 +74,7 @@ var LG = { games: [], register: function (def) { LG.games.push(def); } };
     window.__wf = inst;
   }
 
-  fetch('../dict/g4-u1to9.json')
-    .then(function (r) { return r.json(); })
+  loadDict()
     .then(function (d) {
       dict = Array.isArray(d) ? d : (d.words || []);
       document.getElementById('hint').textContent =

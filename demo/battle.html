@@ -49,6 +49,7 @@ var srsStub = {
 };
 </script>
 <script src="./battle.js"></script>
+<script src="./dictload.js"></script>
 
 <script>
 (function () {
@@ -86,8 +87,7 @@ var srsStub = {
     window.__bt = inst;
   }
 
-  fetch('../dict/g4-u1to9.json')
-    .then(function (r) { return r.json(); })
+  loadDict()
     .then(function (d) {
       dict = Array.isArray(d) ? d : (d.words || []);
       mount();
