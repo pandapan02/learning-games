@@ -8,8 +8,9 @@
 (function () {
   if (typeof Phaser === 'undefined') {
     LG.register({
-      id: 'adventure', name: '🗺️ 单词冒险',
-    kind: 'game',   // 三关 + BOSS，有血量
+      id: 'adventure',
+      kind: 'game',   // 三关 + BOSS，有血量
+      name: '🗺️ 单词冒险',
       goal: '两关：先闯关，再把错的重新打倒',
       desc: '需要 Phaser，当前没加载到',
       subjects: ['en'],
@@ -33,6 +34,14 @@
   window.addEventListener('pointerdown', unlockAudio, { once: true });
   window.addEventListener('keydown', unlockAudio, { once: true });
   window.addEventListener('touchstart', unlockAudio, { once: true });
+
+  /* ── 单词发音 ──
+     统一走壳里的 LG.speech（它带「设备没英文语音包」的兜底提示），
+     这里只保留调用点。
+
+     一处必须注意：第 1 关是「挖空一个字母」，出题时读单词等于把答案念出来。
+     所以第 1 关放在答对之后再读，第 2、3 关词已完整显示，出题时就可以读。 */
+  function speak(text) { LG.speech.speak(text); }
 
   /* 音高随连对上升：第 n 次连对升 n 个半音，最多 8 个 */
   function pitchOf(streak) {
@@ -86,6 +95,7 @@
 
   LG.register({
     id: 'adventure',
+    kind: 'game',   // 三关 + BOSS，有血量
     name: '🗺️ 单词冒险',
     goal: '两关：先闯关，再把错的字重新打倒',
     desc: '第一关金币+怪，第二关把刚才错的词全变成怪',
@@ -398,6 +408,9 @@
 
         var wEl = document.getElementById('btWord');
         if (wEl) wEl.textContent = w.name;
+        /* BOSS 战是另一套 UI（btWord / btOpts），不走 askQuestion。
+           这里同样词已经完整显示，读数不泄露答案。 */
+        speak(w.name);
         var box = document.getElementById('btOpts');
         if (!box) return;
         box.innerHTML = '';
@@ -588,8 +601,11 @@
           for (var i = 0; i < MAX_HEARTS; i++) t += (i < hearts ? '♥' : '♡');
           h.textContent = t;
         }
-        if (lv) lv.textContent = level === 1 ? '第 1 关 · 金币'
-          : (level === 2 ? '第 2 关 · 打怪' : '第 3 关 · BOSS');
+        if (lv) {
+          var base = level === 1 ? '第 1 关 · 金币'
+            : (level === 2 ? '第 2 关 · 打怪' : '第 3 关 · BOSS');
+          lv.textContent = base + (curUnitName ? '　·　' + curUnitName : '');
+        }
         if (s) {
           s.innerHTML = streak >= 3
             ? '<span style="color:#ffc857">' + score + '</span> <span style="font-size:2.4vmin;color:#ff9f43">×' + mult(streak).toFixed(1) + '</span>'
@@ -604,8 +620,43 @@
         m.style.opacity = '1';
         setTimeout(function () { m.style.opacity = '0'; }, 900);
       }
-      function pool() {
+      /* ── 按单元出题 ──
+         词库里每个词都带 unit，而每个 unit 本身就是一个主题
+         （Unit 1 情绪、Unit 5 公园标志、Unit 7 天气……）。
+         同一单元的词语义同类，连着练比随机抽词更容易记住——
+         「不是孤立地背 textbook，而是把它和 notebook、pencil 归进学习用品」。
+
+         退路：某个单元词太少（< 4 个）或者词库根本没 unit 字段，
+         就退回原来的全量随机，不会把游戏卡住。 */
+      var TOPIC_ON = true;
+      var curUnit = null;
+      var curUnitName = '';
+
+      function allWords() {
         return (ctx.dict || []).filter(function (w) { return /^[A-Za-z]{2,12}$/.test(w.name); });
+      }
+
+      function unitList() {
+        var seen = {}, out = [];
+        allWords().forEach(function (w) {
+          if (w.unit != null && !seen[w.unit]) { seen[w.unit] = 1; out.push(w.unit); }
+        });
+        return out;
+      }
+
+      function pickUnit() {
+        if (!TOPIC_ON) { curUnit = null; curUnitName = ''; return; }
+        var us = unitList();
+        if (!us.length) { curUnit = null; curUnitName = ''; return; }
+        curUnit = us[Math.random() * us.length | 0];
+        curUnitName = '第 ' + curUnit + ' 单元';
+      }
+
+      function pool() {
+        var all = allWords();
+        if (!TOPIC_ON || curUnit == null) return all;
+        var sub = all.filter(function (w) { return w.unit === curUnit; });
+        return sub.length >= 4 ? sub : all;
       }
       function meaningOf(w) {
         return (w.trans && w.trans[0]) || '';
@@ -630,6 +681,9 @@
              (level === 2 ? '刚才错的就是它' : '打倒它')) + '</div>' +
             '<div style="font-size:7.5vmin;font-weight:900;letter-spacing:.4vmin;margin-top:1vmin">' + name + '</div>' +
             '<div style="font-size:2.6vmin;color:#a8b6c8;margin-top:.8vmin">这个词是什么意思？</div>';
+
+          /* 词整个显示出来了，读数不会泄露答案 —— 建立「形」和「音」的联系 */
+          speak(name);
 
           var opts = [curCorrect || '—'];
           var guardM = 0;
@@ -709,6 +763,10 @@
           score += gain;
           if (kind === 'coin') got++;
           if (w) ctx.onResult(w.name, true, 2);
+
+          /* 第 1 关是挖空字母，出题时不能读（会念出答案）。
+             答对了补读一遍，让「刚才拼的那个词」有声音收尾。 */
+          if (kind === 'coin' && w) speak(w.name);
 
           if (kind === 'boss') {
             bossHp--;
@@ -884,7 +942,8 @@
         initialize: function () { Phaser.Scene.call(this, { key: 'ra' }); },
 
         preload: function () {
-          var B = './runner-assets/';
+          /* 资源根目录：默认 ./runner-assets/。试验台在子目录里，会先设好 LG.assetBase */
+    var B = (typeof LG !== 'undefined' && LG.assetBase) ? LG.assetBase : './runner-assets/';
           this.load.image('b_stand', B + 'players/bunny1_stand.png');
           this.load.image('b_walk1', B + 'players/bunny1_walk1.png');
           this.load.image('b_walk2', B + 'players/bunny1_walk2.png');
@@ -935,6 +994,7 @@
           got = 0; score = 0; streak = 0; wrong = 0; hearts = MAX_HEARTS;
           invulnUntil = 0; knockUntil = 0; wrongThisRun = []; l1WrongCount = 0; l2Cleared = 0; l2Total = 0;
           coins = []; monsters = [];
+          pickUnit();          /* 每一局挑一个单元，整局都练这一组同类词 */
           paintHUD();
 
           var sky = this.add.graphics();

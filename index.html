@@ -1,10 +1,12 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>学习游戏 · Learning Games</title>
 <link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./games/memory.css">
+<link rel="stylesheet" href="./games/crossword.css">
 </head>
 <body>
 <div id="app">
@@ -143,18 +145,29 @@
 <!-- 玩法模块：按 manifest 顺序加载，每个文件调用 LG.register({...}) -->
 
 <script src="./phaser.min.js"></script>
+  <script src="./feel.js"></script>
   <script src="./shell.js"></script>
 <script src="./games/ui.js"></script>
 <script src="./games/memo.js"></script>
 <script src="./games/quiz.js"></script>
+<script src="./games/daily.js"></script>
 <script src="./games/build.js"></script>
 <script src="./games/spell.js"></script>
 <script src="./games/match.js"></script>
+  <script src="./games/matchup.js"></script>
 <script src="./games/snake.js"></script>
 <script src="./games/duel.js"></script>
 <script src="./games/board.js"></script>
 <script src="./games/hangman.js"></script>
 <script src="./games/runner.js"></script>
 <script src="./games/adventure.js"></script>
+<script src="./games/potion.js"></script>
+<script src="./games/phrase.js"></script>
+<script src="./games/memory.js"></script>
+<script src="./games/listen.js"></script>
+<script src="./games/catch.js"></script>
+<script src="./games/picword.js"></script>
+<script src="./games/wordfind.js"></script>
+<script src="./games/crossword.js"></script>
 </body>
 </html>

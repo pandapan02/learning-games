@@ -1,7 +1,19 @@
 /* 学习游戏 · 壳：发现玩法、注入词库、记录结果 */
 (function () {
-  var LG = window.LG = window.LG || { games: [], dict: [], dictName: '', cur: null, subject: 'en', inst: null,
-                                      stats: {}, store: {} };
+  /* 不能写成 window.LG || { games: [], ... }：
+     feel.js 在 shell.js 之前就把 window.LG 建成了空对象（它只要一个命名空间），
+     那样默认值整个不生效，LG.games 是 undefined，
+     后面每个玩法调 LG.register 都会在 .push 上抛错 —— 目录页一个游戏都注册不上。
+     所以先拿到对象，再逐个补字段：谁先加载都不影响。 */
+  var LG = window.LG = window.LG || {};
+  LG.games = LG.games || [];
+  LG.dict = LG.dict || [];
+  if (LG.dictName === undefined) LG.dictName = '';
+  if (LG.subject === undefined) LG.subject = 'en';
+  if (LG.cur === undefined) LG.cur = null;
+  if (LG.inst === undefined) LG.inst = null;
+  LG.stats = LG.stats || {};
+  LG.store = LG.store || {};
 
   /* ── 注册（玩法模块调用） ── */
   LG.register = function (def) {
@@ -17,6 +29,193 @@
     if (k in LG.store) return LG.store[k];
     try { var s = localStorage.getItem('lg_' + k); return s ? JSON.parse(s) : d; } catch (e) { return d; }
   };
+
+  /* ══════════ 单词发音（全仓库共用一套） ══════════
+
+     为什么放在壳里而不是每个玩法各写一遍：
+     这本来是 listen.js 里几十行的私有函数，adventure.js 又抄了一份。
+     两份都只处理了「能念」的情况，没处理「这台设备根本没有英文语音」——
+     那台设备上 getVoices() 返回空，u.lang='en-US' 会被系统退回中文语音去念英文，
+     听起来就是「念得怪」，而且不报错，玩家只会以为游戏坏了。
+
+     所以这里做三件事：
+       ① 有英文语音就用；没有就明确告诉用户，而不是装作正常
+       ② 暴露 LG.speech.ready，玩法可以据此决定要不要显示喇叭
+       ③ 用 [data-say] 做事件委托，玩法只需要吐出 <i data-say="apple">，不用自己绑 */
+  var SPK = window.speechSynthesis || null;
+  var enVoice = null, voicesLoaded = false;
+
+  function pickEnVoice() {
+    if (!SPK) return null;
+    var vs = [];
+    try { vs = SPK.getVoices() || []; } catch (e) { return null; }
+    if (vs.length) voicesLoaded = true;
+    var i;
+    /* 优先美音，其次任意英文；中文语音不能拿来念英文 */
+    for (i = 0; i < vs.length; i++) if (/^en[-_]US/i.test(vs[i].lang)) return vs[i];
+    for (i = 0; i < vs.length; i++) if (/^en[-_]?GB/i.test(vs[i].lang)) return vs[i];
+    for (i = 0; i < vs.length; i++) if (/^en/i.test(vs[i].lang)) return vs[i];
+    return null;
+  }
+
+  LG.speech = {
+    /* 浏览器有没有语音合成能力 */
+    supported: !!SPK,
+    /* 有没有可用的英文语音。voices 是异步加载的，首次可能为 null */
+    get ready() { return !!enVoice; },
+    /* 语音列表是否已经加载过一轮（用来区分「还没加载」和「确实没有」） */
+    get loaded() { return voicesLoaded; },
+    voiceName: function () { return enVoice ? (enVoice.name || enVoice.lang) : ''; },
+
+    /* 有没有预生成音频可用。
+       注意 audioIndex.words 是查表用的对象（{word: 1}），不是数组——
+       第一版这里写成了 .words.length，对象没有 length，hasAudio 永远是 false，
+       结果「有音频」的判断失效，全靠 speak 里的 (key in words) 侥幸还在工作。 */
+    get hasAudio() { return countAudio() > 0; },
+    audioCount: function () { return countAudio(); },
+
+    refresh: function () { enVoice = pickEnVoice(); return !!enVoice; },
+
+    /* 给用户看的提示；能念就返回空串 */
+    hint: function () {
+      if (countAudio() > 0) return '';
+      if (!SPK) return '这台浏览器不支持语音合成，听音类玩法用不了';
+      if (!enVoice) {
+        return voicesLoaded
+          ? '这个词没有内置读音，这台设备也没装英文语音包。Android 可在「设置 → 语音合成」里装英文，iOS 在「设置 → 辅助功能 → 朗读内容」里加。'
+          : '英文语音还在加载，稍等一下再点';
+      }
+      return '';
+    },
+
+    speak: function (text, opt) {
+      if (!text) return false;
+      /* ① 先放预生成音频 —— 不依赖设备语音包，手机、教室电脑都能读 */
+      var key = String(text).trim().toLowerCase();
+      if (audioIndex && audioIndex.words && (key in audioIndex.words)) {
+        if (playWordFile(key)) return true;
+      }
+      /* ② 退到系统语音合成 */
+      if (!SPK) return false;
+      if (!enVoice && voicesLoaded) return false;   /* 明确没有，别用中文腔硬念 */
+      try {
+        SPK.cancel();
+        var u = new SpeechSynthesisUtterance(String(text));
+        u.lang = 'en-US';
+        u.rate = (opt && opt.rate) || 0.85;
+        u.pitch = 1.0;
+        if (enVoice) u.voice = enVoice;
+        SPK.speak(u);
+        return true;
+      } catch (e) { return false; }
+    },
+
+    cancel: function () {
+      try { if (SPK) SPK.cancel(); } catch (e) {}
+      try { if (player) { player.pause(); player.currentTime = 0; } } catch (e) {}
+    }
+  };
+
+  /* ── 预生成音频：dict/audio/index.json + 同名 mp3 ── */
+  var audioIndex = null, player = null, audioLoading = false;
+
+  /* audioIndex.words 是 {词: 1} 形式的查表对象，不是数组 */
+  function countAudio() {
+    if (!audioIndex || !audioIndex.words) return 0;
+    if (typeof audioIndex.count === 'number') return audioIndex.count;
+    var n = 0;
+    for (var k in audioIndex.words) if (Object.prototype.hasOwnProperty.call(audioIndex.words, k)) n++;
+    return n;
+  }
+
+  function playWordFile(key) {
+    try {
+      if (!player) player = new Audio();
+      player.pause();
+      player.currentTime = 0;
+      player.src = 'dict/audio/' + encodeURIComponent(key) + '.mp3';
+      var pr = player.play();
+      if (pr && pr.catch) pr.catch(function () { /* 自动播放被拦，忽略 */ });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  LG.speech.loadAudioIndex = function (cb) {
+    if (audioIndex || audioLoading) { if (cb) cb(audioIndex); return; }
+    audioLoading = true;
+    try {
+      fetch('dict/audio/index.json', { cache: 'force-cache' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (j && j.words && j.words.length) {
+            var m = {};
+            for (var i = 0; i < j.words.length; i++) m[j.words[i]] = 1;
+            audioIndex = { words: m, count: j.words.length };
+          }
+          audioLoading = false;
+          if (cb) cb(audioIndex);
+        })
+        .catch(function () { audioLoading = false; if (cb) cb(null); });
+    } catch (e) { audioLoading = false; if (cb) cb(null); }
+  };
+  /* 启动就加载，别等用户点喇叭才去拿 */
+  LG.speech.loadAudioIndex();
+
+  if (SPK) {
+    enVoice = pickEnVoice();
+    try {
+      SPK.addEventListener('voiceschanged', function () { enVoice = pickEnVoice(); });
+      /* 有的浏览器不发这个事件，补一次延时探测 */
+      setTimeout(function () { if (!enVoice) enVoice = pickEnVoice(); }, 600);
+      setTimeout(function () { if (!enVoice) enVoice = pickEnVoice(); }, 2000);
+    } catch (e) {}
+  }
+
+  /* 喇叭按钮的标记。玩法只要拼进 HTML，不用自己绑事件。 */
+  LG.spkHTML = function (word, size) {
+    var w = String(word == null ? '' : word).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<i class="lgSpk" data-say="' + w + '" role="button" tabindex="0" title="读一遍"' +
+      ' style="--sz:' + (size || 5) + 'vmin" aria-label="读一遍 ' + w + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M4 9.5v5h3.2L12 18V6L7.2 9.5H4z" fill="currentColor"/>' +
+      '<path d="M15.2 8.6a4.6 4.6 0 0 1 0 6.8M17.8 6.2a8 8 0 0 1 0 11.6" ' +
+      'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' +
+      '</svg></i>';
+  };
+
+  /* 事件委托：所有 [data-say] 点一下就念，玩法不用管 */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var el = t.closest('[data-say]');
+    if (!el) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var w = el.getAttribute('data-say');
+    var said = LG.speech.speak(w);
+    if (said) {
+      el.classList.add('on');
+      setTimeout(function () { el.classList.remove('on'); }, 320);
+    } else {
+      LG.toast(LG.speech.hint() || '读不出来');
+    }
+  }, true);
+
+  /* 轻提示：没装英文语音包这种事必须让用户看见，写 console 等于没说 */
+  LG.toast = function (msg, ms) {
+    if (!msg) return;
+    try {
+      var old = document.querySelector('.lgToast');
+      if (old) old.remove();
+      var d = document.createElement('div');
+      d.className = 'lgToast';
+      d.textContent = msg;
+      document.body.appendChild(d);
+      setTimeout(function () { if (d.parentNode) d.remove(); }, ms || 4200);
+    } catch (e) { console.warn('[LG]', msg); }
+  };
+
 
   /* ── SRS 引擎（所有玩法共用一套排期） ── */
   var DAY = 86400000;
@@ -349,6 +548,49 @@
   LG.makeCode = function (row) {
     var body = row.name + ',' + row.right + '/' + row.total + ',' + row.sec;
     return body + ',' + codeHash(body);
+  };
+
+  /* ── 粘一份词表，直接变成词库 ──
+     老师手上通常就是一张两列的表（课本单词表、听写清单），
+     以前要手写 JSON 才能玩，那道门槛把大部分人挡在外面。
+     这里什么分隔符都认：逗号、制表符、分号、等号、空格。
+
+     几种能认的写法：
+       library,图书馆
+       library 图书馆
+       library	图书馆        （从 Excel 复制的就是这种）
+       library = 图书馆
+       library              （只有英文，中文留空）
+     纯中文行、空行、以 # 开头的行会跳过。 */
+  LG.parseWordList = function (text) {
+    var out = [], seen = {};
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var t = line.trim();
+      if (!t || t.charAt(0) === '#') return;
+
+      var en = '', zh = '';
+      var parts = t.split(/\t+|\s*[,，;；=]\s*/)
+        .map(function (x) { return x.trim(); })
+        .filter(Boolean);
+
+      if (parts.length >= 2) {
+        en = parts[0];
+        zh = parts.slice(1).join('，');
+      } else {
+        /* 只有一块：可能是「library 图书馆」用空格隔开 */
+        var m = t.match(/^([A-Za-z][A-Za-z'’\- ]*?)[\s]+([\u4e00-\u9fa5（(].*)$/);
+        if (m) { en = m[1].trim(); zh = m[2].trim(); }
+        else if (/[\u4e00-\u9fa5]/.test(t)) return;   /* 纯中文行，跳过 */
+        else en = t;
+      }
+
+      if (!/^[A-Za-z][A-Za-z'’\- ]{0,39}$/.test(en)) return;   /* 不像英文词 */
+      var key = en.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push({ name: en, trans: zh ? [zh] : [''], unit: null });
+    });
+    return out;
   };
 
   LG.parseCode = function (line) {
@@ -1154,6 +1396,66 @@ function petStageOf(lv) {
   /* ── 菜单元 ── */
   LG.buildMenu = buildMenu;
 
+  /* ══════════ 认知分层 ══════════
+
+     一套词表有二十来个玩法，一次全摊在屏幕上，老师和学生都不知道从哪开始。
+     按认知负荷分三层，顺序是死的：
+
+       第 1 层 混脸熟    形和义对上就行，没有倒计时，错了不罚
+       第 2 层 练反应    加干扰和限时，逼你从记忆里把词拎出来
+       第 3 层 钉死易混  要你亲手写出来 —— 这层才是考试真正考的东西
+
+     这三层和「单词冒险」的三关（识别 → 拼写 → 默写）是同一条坡度。
+     分层表写在这里而不是各个玩法文件里：新增玩法只要往这张表补一行，
+     不用动十几个文件。没登记的玩法默认算第 1 层。 */
+  var STAGES = [
+    { id: 1, name: '混脸熟', hint: '看到词能认出中文，没有倒计时' },
+    { id: 2, name: '练反应', hint: '有干扰和限时，逼你快想' },
+    { id: 3, name: '钉死易混', hint: '要你写出来，考试就考这个' }
+  ];
+
+  var STAGE_MAP = {
+    /* 第 1 层：识别为主，低压 */
+    memo: 1, quiz: 1, daily: 1, match: 1, matchup: 1, memory: 1, picword: 1,
+    /* 第 2 层：限时、干扰、速度 */
+    listen: 2, snake: 2, duel: 2, runner: 2, potion: 2, catch: 2, board: 2,
+    /* 第 3 层：主动产出（拼写、默写、变位） */
+    spell: 3, build: 3, crossword: 3, wordfind: 3, hangman: 3, adventure: 3, phrase: 3
+  };
+
+  function stageDoneMap() {
+    var d = LG.load('stageDone', null);
+    return (d && typeof d === 'object') ? d : {};
+  }
+  function stageDoneCount(id) { return stageDoneMap()[id] || 0; }
+  function stageUnlocked(id) {
+    if (id <= 1) return true;
+    return stageDoneCount(id - 1) > 0;
+  }
+  LG.markStageDone = function (id) {
+    if (!id) return;
+    var d = stageDoneMap();
+    d[id] = (d[id] || 0) + 1;
+    LG.save('stageDone', d);
+  };
+  LG.stageOf = function (gameId) { return STAGE_MAP[gameId] || 1; };
+
+  /* ── 本局词数 ──
+     0 = 不限制，用玩法自己的设定。
+     存在的理由很实在：一局五六十个词，孩子做到一半就烦了；
+     十来个别说能破纪录，光看着就觉得做得完。 */
+  LG.ROUND_SIZES = [8, 12, 16, 20, 0];
+  LG.roundSize = function () {
+    var c = LG.load('cfg', null);
+    var v = c && typeof c.roundSize === 'number' ? c.roundSize : 12;
+    return (v === 0 || v >= 4) ? v : 12;
+  };
+  LG.setRoundSize = function (v) {
+    var c = LG.load('cfg', null) || { newPerDay: 15 };
+    c.roundSize = v;
+    LG.save('cfg', c);
+  };
+
   function buildMenu() {
     var box = document.getElementById('menu');
     box.innerHTML = '';
@@ -1166,23 +1468,56 @@ function petStageOf(lv) {
         '这个科目的词库还没有可用玩法</div>';
       return;
     }
-    avail.forEach(function (g, i) {
-      var b = document.createElement('div');
-      b.className = 'gtab' + (i === 0 ? ' on' : '');
-      b.dataset.id = g.id;
-      /* 单词 / 游戏标识：只是提示，不分组、不重排、不影响玩法 */
-      var tag = g.kind === 'game' ? '<i class="gkind gkindGame">游戏</i>'
-              : g.kind === 'word' ? '<i class="gkind gkindWord">单词</i>'
-              : '';
-      b.innerHTML = (g.icon ? g.icon + ' ' : '') + g.name + tag;
-      b.title = (g.kind === 'game' ? '游戏形态：' : g.kind === 'word' ? '练习形态：' : '') + (g.desc || '');
-      b.onclick = function () {
-        Array.from(box.children).forEach(function (x) { x.classList.toggle('on', x === b); });
-        open(g);
-      };
-      box.appendChild(b);
+
+    var first = null;
+    STAGES.forEach(function (st) {
+      var list = avail.filter(function (g) { return (STAGE_MAP[g.id] || 1) === st.id; });
+      if (!list.length) return;
+
+      var done = stageDoneCount(st.id);
+      var unlocked = stageUnlocked(st.id);
+
+      /* 层标题：说清这一层练什么、练了几次、锁没锁 */
+      var head = document.createElement('div');
+      head.className = 'stageHead' + (unlocked ? '' : ' locked');
+      head.innerHTML =
+        '<span class="shNo">第 ' + st.id + ' 层</span>' +
+        '<span class="shName">' + st.name + '</span>' +
+        '<span class="shHint">' + st.hint + '</span>' +
+        (done ? '<span class="shDone">已练 ' + done + ' 次</span>' : '') +
+        (unlocked ? '' : '<span class="shLock">先完成上一层</span>');
+      box.appendChild(head);
+
+      list.forEach(function (g) {
+        var b = document.createElement('div');
+        b.className = 'gtab' + (unlocked ? '' : ' lock');
+        b.dataset.id = g.id;
+        b.dataset.stage = st.id;
+        /* 单词 / 游戏标识：只是提示，不分组、不重排、不影响玩法 */
+        var tag = g.kind === 'game' ? '<i class="gkind gkindGame">游戏</i>'
+                : g.kind === 'word' ? '<i class="gkind gkindWord">单词</i>'
+                : '';
+        b.innerHTML = (g.icon ? g.icon + ' ' : '') + g.name + tag;
+        b.title = (unlocked ? '' : '先玩完第 ' + (st.id - 1) + ' 层\n') +
+          (g.kind === 'game' ? '游戏形态：' : g.kind === 'word' ? '练习形态：' : '') + (g.desc || '');
+        b.onclick = function () {
+          if (!stageUnlocked(st.id)) {
+            LG.toast('先完成第 ' + (st.id - 1) + ' 层任意一局，这一层才会打开');
+            return;
+          }
+          Array.from(box.children).forEach(function (x) { x.classList.toggle('on', x === b); });
+          open(g);
+        };
+        box.appendChild(b);
+        if (unlocked && !first) first = { g: g, el: b };
+      });
     });
-    open(avail[0]);
+
+    /* 默认打开第一个解锁的玩法 */
+    if (first) {
+      first.el.classList.add('on');
+      open(first.g);
+    }
   }
 
   /* ── 打开一个玩法 ── */
@@ -1208,6 +1543,10 @@ function petStageOf(lv) {
       dict: LG.dict,
       cfg: LG.load('cfg', { newPerDay: 15 }),
       srs: LG.srs,
+      /* 本局练几个词。0 表示不限制（沿用玩法自己的设定）。
+         为什么要它：一局塞五六十个词，学生做到一半就没成就感了；
+         一次十来个别说能破纪录，光看着就觉得能做完。 */
+      roundSize: LG.roundSize(),
       /* ok=true → 按「认识」排期；ok=false → 按「不认识」排期
          grade 可选（0/1/2），给了就用它 */
       onResult: function (word, ok, grade) {
@@ -1215,6 +1554,9 @@ function petStageOf(lv) {
         LG.srs.grade(word, g);
         addRound(word, !!ok);
         if (ok) { try { petGain(word); } catch (e) {} }
+        /* 答对一个就算这一层练过了 —— 解锁下一层的条件是「上一层有过有效答题」，
+           不是「通关」，免得学生为了解锁硬刷。 */
+        if (ok) LG.markStageDone(LG.stageOf(LG.cur && LG.cur.id));
         LG.save('lastResult', { w: word, ok: !!ok, at: Date.now() });
       },
       finish: function (summary) {
@@ -1323,6 +1665,63 @@ function petStageOf(lv) {
       d.onclick = function () { setDict(mine.list, mine.name); document.getElementById('picker').classList.remove('on'); };
       box.appendChild(d);
     }
+    /* 本局词数：放在词库面板顶部，因为它是「这一局练多少」的开关，
+       跟词库大小是两件事。 */
+    var rw = document.createElement('div');
+    rw.style.cssText = 'margin-bottom:2vmin';
+    var curSize = LG.roundSize();
+    var sizeBtns = LG.ROUND_SIZES.map(function (sz) {
+      var label = sz === 0 ? '不限' : (sz + ' 个');
+      var on = (curSize === sz) ? ' style="background:#1e4a6e;border-color:#5bb8ff;color:#bfe4ff"' : '';
+      return '<button class="btn rwBtn" data-sz="' + sz + '"' + on + ' style="flex:1;font-size:2.6vmin;' +
+        'padding:1vmin .4vmin">' + label + '</button>';
+    }).join('');
+    rw.innerHTML =
+      '<div style="font-size:2.6vmin;color:#8794a7;margin-bottom:1vmin">一局练几个词</div>' +
+      '<div style="display:flex;gap:1vmin">' + sizeBtns + '</div>';
+    box.appendChild(rw);
+    Array.from(rw.querySelectorAll('.rwBtn')).forEach(function (btn) {
+      btn.onclick = function () {
+        var sz = parseInt(btn.getAttribute('data-sz'), 10);
+        LG.setRoundSize(sz);
+        Array.from(rw.querySelectorAll('.rwBtn')).forEach(function (x) {
+          x.style.background = '';
+          x.style.borderColor = '';
+          x.style.color = '';
+        });
+        btn.style.background = '#1e4a6e';
+        btn.style.borderColor = '#5bb8ff';
+        btn.style.color = '#bfe4ff';
+        LG.toast(sz === 0 ? '不限制本局词数' : ('一局练 ' + sz + ' 个词'));
+      };
+    });
+
+    /* 粘词表入口放在词库面板最下面：上面是现成词库，下面是自己的 */
+    var pw = document.createElement('div');
+    pw.style.cssText = 'margin-top:2.4vmin;border-top:1px solid #2a3646;padding-top:2vmin';
+    pw.innerHTML =
+      '<div style="font-size:2.6vmin;color:#8794a7;margin-bottom:1.2vmin;line-height:1.6">' +
+        '或者粘一份自己的词表 —— 一行一个，英文和中文用逗号、空格或 Tab 隔开</div>' +
+      '<textarea id="dictPaste" ' +
+        'placeholder="library,图书馆&#10;playground 操场&#10;breakfast&#9;早餐" ' +
+        'style="width:100%;height:18vmin;background:#11161d;border:1.6px solid #2a3646;' +
+        'border-radius:1.2vmin;color:#eef3f9;font-size:2.8vmin;padding:1.2vmin;' +
+        'box-sizing:border-box;resize:vertical;font-family:inherit"></textarea>' +
+      '<button class="btn" id="dictPasteGo" style="margin-top:1.2vmin;width:100%">' +
+        '生成词库，立刻能玩</button>';
+    box.appendChild(pw);
+    pw.querySelector('#dictPasteGo').onclick = function () {
+      var ta = document.getElementById('dictPaste');
+      var list = LG.parseWordList(ta ? ta.value : '');
+      if (!list.length) {
+        LG.toast('没认出词。一行一个，写成「library,图书馆」这样');
+        return;
+      }
+      setDict(list, '我的词表');
+      document.getElementById('picker').classList.remove('on');
+      LG.toast('已导入 ' + list.length + ' 个词，可以开始玩了');
+    };
+
     document.getElementById('picker').classList.add('on');
   }
 

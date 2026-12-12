@@ -22,7 +22,9 @@ LG.register({
 
     root.innerHTML =
       '<div class="lgBox"><div id="qTag" class="lgTag"></div>' +
-      '<div id="qWord" class="lgWord"></div><div id="qPh" class="lgPh"></div>' +
+      '<div id="qWord" class="lgWord"></div>' +
+      '<div style="display:flex;align-items:center;justify-content:center;min-height:6vmin">' +
+      '<div id="qPh" class="lgPh"></div><span id="qSpk"></span></div>' +
       '<div id="qTip" class="lgTip" style="font-size:2.8vmin;min-height:4vmin"></div></div>' +
       '<div id="qActs" class="lgActs c4"></div>';
 
@@ -49,6 +51,9 @@ LG.register({
       root.querySelector('#qTag').textContent = stageLabel();
       root.querySelector('#qWord').textContent = cur.name;
       root.querySelector('#qPh').textContent = cur.usphone ? '/' + cur.usphone + '/' : '';
+      /* 词已完整显示，读出来不泄答案 —— 顺带建立形音联系 */
+      root.querySelector('#qSpk').innerHTML = LG.spkHTML(cur.name, 4.6);
+      LG.speech.speak(cur.name);
       root.querySelector('#qTip').textContent = '';
       paint();
     }

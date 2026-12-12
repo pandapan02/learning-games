@@ -9,12 +9,19 @@ LG.register({
   desc: '卡片式：先回忆，再点开答案，然后给自己打分。排期由壳统一管',
   mount: function (root, ctx) {
     LG.rankLevel = '';   /* 这个玩法不上榜 */
-    var queue = ctx.srs.queue(ctx.dict, (ctx.cfg && ctx.cfg.newPerDay) || 15);
+    var cap = (typeof ctx.roundSize === 'number' && ctx.roundSize > 0)
+      ? ctx.roundSize
+      : ((ctx.cfg && ctx.cfg.newPerDay) || 15);
+    var queue = ctx.srs.queue(ctx.dict, cap);
+    /* SRS 队列通常是「到期复习 + 新词」交错，可能超过本局词数，截一下 */
+    if (queue.length > cap) queue = queue.slice(0, cap);
     var qi = 0, revealed = false, done = 0;
 
     root.innerHTML =
       '<div class="lgBox"><div id="mTag" class="lgTag"></div>' +
-      '<div id="mWord" class="lgWord"></div><div id="mPh" class="lgPh"></div>' +
+      '<div id="mWord" class="lgWord"></div>' +
+      '<div style="display:flex;align-items:center;justify-content:center;min-height:6vmin">' +
+      '<div id="mPh" class="lgPh"></div><span id="mSpk"></span></div>' +
       '<div id="mMean" class="lgMean"></div></div>' +
       '<div id="mActs" class="lgActs c1"></div>';
 
@@ -24,6 +31,7 @@ LG.register({
       if (!c) {
         root.querySelector('#mWord').textContent = '今天背完了';
         root.querySelector('#mPh').textContent = '';
+        root.querySelector('#mSpk').innerHTML = '';
         root.querySelector('#mMean').textContent = '明天再来，或换个玩法';
         root.querySelector('#mMean').classList.add('on');
         root.querySelector('#mTag').textContent = '共 ' + queue.length + ' 张';
@@ -35,6 +43,8 @@ LG.register({
       root.querySelector('#mTag').textContent = '第 ' + (qi + 1) + ' / ' + queue.length + ' 张';
       root.querySelector('#mWord').textContent = c.name;
       root.querySelector('#mPh').textContent = c.usphone ? '/' + c.usphone + '/' : '';
+      /* 词已经完整显示，读出来不泄答案；喇叭随时可点 */
+      root.querySelector('#mSpk').innerHTML = LG.spkHTML(c.name, 4.6);
       var mean = root.querySelector('#mMean');
       mean.textContent = (c.trans && c.trans[0]) || '';
       mean.classList.toggle('on', revealed);
@@ -42,7 +52,12 @@ LG.register({
       if (!revealed) {
         acts.className = 'lgActs c1';
         acts.innerHTML = '<div class="lgAct show">显示答案<small>先在心里回忆</small></div>';
-        acts.firstChild.onclick = function () { revealed = true; render(); };
+        acts.firstChild.onclick = function () {
+          revealed = true;
+          /* 揭晓时才出声：回忆阶段保持安静，揭晓时「音 + 义」一起给 */
+          LG.speech.speak(c.name);
+          render();
+        };
       } else {
         acts.className = 'lgActs c3';
         acts.innerHTML =

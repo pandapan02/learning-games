@@ -15,7 +15,8 @@ LG.register({
     root.innerHTML =
       '<div class="lgBox" style="padding:2vmin">' +
         '<div id="sMean" class="lgMean on" style="margin-top:0"></div>' +
-        '<div id="sPh" class="lgPh"></div>' +
+        '<div style="display:flex;align-items:center;justify-content:center;min-height:6vmin">' +
+        '<div id="sPh" class="lgPh"></div><span id="sSpk"></span></div>' +
         '<div id="sSlots" style="display:flex;gap:1vmin;justify-content:center;flex-wrap:wrap;margin:2vmin 0"></div>' +
       '</div>' +
       '<div id="sKeys" class="lgPool"></div>' +
@@ -81,6 +82,10 @@ LG.register({
       else { ctx.onResult(cur.name, false, 0); }
       root.querySelector('#sMean').textContent =
         (ok ? '✓ ' : '✗ 正确答案：') + cur.name + '　' + ((cur.trans && cur.trans[0]) || '');
+      /* 出题时词是挖空的，读出来等于给答案。
+         答完词已经亮出来了，这时候读才是对的 —— 尤其答错，得让他听见正确读音。 */
+      root.querySelector('#sSpk').innerHTML = LG.spkHTML(cur.name, 4.6);
+      LG.speech.speak(cur.name, ok ? null : { rate: 0.72 });
       setTimeout(next, ok ? 700 : 1500);
     }
 
@@ -95,6 +100,7 @@ LG.register({
       }
       cur = spellPool.shift();
       typed = '';
+      root.querySelector('#sSpk').innerHTML = '';   /* 换题就把喇叭收起来，别给答案 */
       paint();
       buildKeys(cur.name);
       root.querySelector('#sMean').textContent = (cur.trans && cur.trans[0]) || '';

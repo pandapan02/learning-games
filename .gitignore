@@ -21,3 +21,10 @@ dict/_lookup-full.json
 
 # 自己导入的词库
 dict/*-mine.json
+
+# 改文件前的备份，不进库
+*.bak
+*.bak-*
+
+# travel-whale 是独立仓库，这里只留了个残留 index.html
+travel-whale/
