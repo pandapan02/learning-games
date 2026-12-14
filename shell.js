@@ -1456,7 +1456,7 @@ function petStageOf(lv) {
     LG.save('cfg', c);
   };
 
-  function buildMenu() {
+  function buildMenu(forceStage) {
     var box = document.getElementById('menu');
     box.innerHTML = '';
     if (!LG.games.length) { box.textContent = '没有找到玩法模块'; return; }
@@ -1469,54 +1469,90 @@ function petStageOf(lv) {
       return;
     }
 
-    var first = null;
+    /* ── 折叠式菜单 ──
+       22 个玩法全铺开要 7 排、586px 高，游戏区被挤到没地方，
+       窗口矮一点还会滚走看不见第 1 层。
+       所以：三个层标题横排当标签，只有展开的那一层才列出玩法。 */
+    var groups = [];
     STAGES.forEach(function (st) {
       var list = avail.filter(function (g) { return (STAGE_MAP[g.id] || 1) === st.id; });
-      if (!list.length) return;
+      if (list.length) groups.push({ st: st, list: list });
+    });
+    if (!groups.length) return;
 
-      var done = stageDoneCount(st.id);
+    /* 展开哪一层：显式指定（用户刚点了哪个层标签）> 当前玩法所在层 > 第一个解锁的。
+       不能用「记住上次点的层」这种隐式状态 —— 会和「当前玩法所在层」打架，
+       表现就是点了第 2 层又跳回第 1 层。 */
+    var curStage = LG.cur ? STAGE_MAP[LG.cur.id] : null;
+    var want = forceStage || curStage;
+    if (!want || !groups.some(function (x) { return x.st.id === want; }) || !stageUnlocked(want)) {
+      want = (groups.filter(function (x) { return stageUnlocked(x.st.id); })[0] || groups[0]).st.id;
+    }
+
+    var openGroup = groups.filter(function (x) { return x.st.id === want; })[0];
+
+    /* ① 层标题：横排、可点。包一层容器强制独占一行，
+          否则 #menu 是 wrap 的，玩法会接着排在标题右边 */
+    var tabBar = document.createElement('div');
+    tabBar.className = 'stageTabs';
+    groups.forEach(function (g) {
+      var st = g.st;
       var unlocked = stageUnlocked(st.id);
+      var done = stageDoneCount(st.id);
+      var isOpen = (st.id === want);
 
-      /* 层标题：说清这一层练什么、练了几次、锁没锁 */
       var head = document.createElement('div');
-      head.className = 'stageHead' + (unlocked ? '' : ' locked');
+      head.className = 'stageHead' + (unlocked ? '' : ' locked') + (isOpen ? ' open' : '');
+      head.dataset.stage = st.id;
+      head.title = st.hint + (unlocked ? '' : '（先完成第 ' + (st.id - 1) + ' 层）');
       head.innerHTML =
-        '<span class="shNo">第 ' + st.id + ' 层</span>' +
+        '<span class="shNo">' + st.id + '</span>' +
         '<span class="shName">' + st.name + '</span>' +
-        '<span class="shHint">' + st.hint + '</span>' +
-        (done ? '<span class="shDone">已练 ' + done + ' 次</span>' : '') +
-        (unlocked ? '' : '<span class="shLock">先完成上一层</span>');
-      box.appendChild(head);
+        '<span class="shCnt">' + g.list.length + '</span>' +
+        (done ? '<span class="shDone">✓' + done + '</span>' : '') +
+        (unlocked ? '' : '<span class="shLock">🔒</span>');
+      head.onclick = function () {
+        if (!stageUnlocked(st.id)) {
+          LG.toast('先完成第 ' + (st.id - 1) + ' 层任意一局，这一层才会打开');
+          return;
+        }
+        buildMenu(st.id);
+      };
+      tabBar.appendChild(head);
+    });
+    box.appendChild(tabBar);
 
-      list.forEach(function (g) {
+    /* ② 只渲染展开那一层的玩法 */
+    if (openGroup) {
+      openGroup.list.forEach(function (g) {
         var b = document.createElement('div');
-        b.className = 'gtab' + (unlocked ? '' : ' lock');
+        b.className = 'gtab' + (LG.cur && LG.cur.id === g.id ? ' on' : '');
         b.dataset.id = g.id;
-        b.dataset.stage = st.id;
-        /* 单词 / 游戏标识：只是提示，不分组、不重排、不影响玩法 */
+        b.dataset.stage = openGroup.st.id;
         var tag = g.kind === 'game' ? '<i class="gkind gkindGame">游戏</i>'
                 : g.kind === 'word' ? '<i class="gkind gkindWord">单词</i>'
                 : '';
         b.innerHTML = (g.icon ? g.icon + ' ' : '') + g.name + tag;
-        b.title = (unlocked ? '' : '先玩完第 ' + (st.id - 1) + ' 层\n') +
-          (g.kind === 'game' ? '游戏形态：' : g.kind === 'word' ? '练习形态：' : '') + (g.desc || '');
+        b.title = (g.kind === 'game' ? '游戏形态：' : g.kind === 'word' ? '练习形态：' : '') +
+                  (g.desc || '');
         b.onclick = function () {
-          if (!stageUnlocked(st.id)) {
-            LG.toast('先完成第 ' + (st.id - 1) + ' 层任意一局，这一层才会打开');
-            return;
-          }
-          Array.from(box.children).forEach(function (x) { x.classList.toggle('on', x === b); });
+          Array.from(box.children).forEach(function (x) {
+            if (x.classList && x.classList.contains('gtab')) x.classList.toggle('on', x === b);
+          });
           open(g);
         };
         box.appendChild(b);
-        if (unlocked && !first) first = { g: g, el: b };
       });
-    });
+    }
 
-    /* 默认打开第一个解锁的玩法 */
-    if (first) {
-      first.el.classList.add('on');
-      open(first.g);
+    /* ③ 还没选过玩法才自动开一个 —— 不能每次重建菜单都重开，
+          否则玩家正玩着的这一局会被打断 */
+    var curOk = LG.cur && avail.some(function (g) { return g.id === LG.cur.id; });
+    if (!curOk && openGroup && openGroup.list.length) {
+      var g0 = openGroup.list[0];
+      var el0 = box.querySelector('.gtab[data-id="' + g0.id + '"]');
+      if (el0) el0.classList.add('on');
+      open(g0);
     }
   }
 
