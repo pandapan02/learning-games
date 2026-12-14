@@ -4,9 +4,244 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>学习游戏 · Learning Games</title>
-<link rel="stylesheet" href="./shell.css">
-<link rel="stylesheet" href="./games/memory.css">
-<link rel="stylesheet" href="./games/crossword.css">
+<!-- 已内联：./shell.css（原 <link> 见下） -->
+<style data-from="./shell.css">
+:root{--bg:#0b0e13;--card:#161b23;--line:#252e3b;--ink:#eef3f9;--dim:#8a97a8;
+  --ok:#3ddc97;--hard:#ffb74d;--bad:#ff5c6c;--gold:#ffc857;--blue:#4aa8ff;
+  --pre:#a78bfa;--suf:#5bb8ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;
+  -webkit-user-select:none;touch-action:manipulation}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#top{display:flex;align-items:center;gap:2vmin;padding:2vmin;flex:0 0 auto}
+#logo{font-size:3.6vmin;font-weight:900;letter-spacing:.2vmin}
+#dictName{margin-left:auto;font-size:2.4vmin;color:var(--dim);max-width:38vw;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+#btnDict{font-size:2.4vmin;font-weight:800;padding:.9vmin 1.8vmin;border-radius:1.1vmin;
+  background:#1b2230;border:1.5px solid var(--line);color:#c9d3e2}
+#goal{padding:0 2vmin 1vmin;font-size:2.5vmin;color:var(--gold);min-height:3.4vmin}
+#menu{display:flex;gap:1.2vmin;padding:0 2vmin 1.6vmin;flex:0 0 auto;overflow-x:auto}
+#menu::-webkit-scrollbar{display:none}
+.gtab{flex:0 0 auto;display:flex;align-items:center;min-height:44px;font-size:2.8vmin;font-weight:800;padding:1.4vmin 2.6vmin;border-radius:1.6vmin;
+  background:#141a22;border:2px solid var(--line);color:#8a97a8;white-space:nowrap}
+.gtab.on{background:rgba(255,200,87,.12);border-color:var(--gold);color:var(--gold)}
+#root{flex:1 1 auto;position:relative;min-height:0;padding:0 2vmin;display:flex;flex-direction:column;gap:1.2vmin}
+#bar{flex:0 0 auto;padding:1.4vmin 2vmin calc(1.4vmin + env(safe-area-inset-bottom));
+  font-size:2.4vmin;color:#5c6675;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(6,8,12,.96);z-index:40;display:none;
+  overflow-y:auto;padding:4vmin}
+.overlay.on{display:block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:2.4vmin;
+  padding:3vmin;max-width:760px;margin:0 auto;max-height:92vh;overflow-y:auto;
+  box-shadow:0 2vmin 6vmin rgba(0,0,0,.5)}
+.panel > h2{font-size:4vmin;font-weight:900;margin-bottom:2vmin}
+.panel > p{font-size:2.6vmin;color:var(--dim);line-height:1.7;margin-bottom:1.6vmin}
+.dictItem{background:var(--card);border:2px solid var(--line);border-radius:2vmin;padding:2.4vmin;
+  margin-bottom:1.6vmin;font-size:3vmin;font-weight:800}
+.dictItem small{display:block;font-size:2.4vmin;color:var(--dim);font-weight:400;margin-top:.6vmin}
+textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px solid var(--line);
+  border-radius:1.8vmin;padding:1.8vmin;font-size:2.7vmin;line-height:1.6;resize:none;
+  font-family:ui-monospace,Consolas,monospace;margin-bottom:1.6vmin}
+.row{display:flex;gap:1.6vmin;flex-wrap:wrap}
+.btn{font-size:2.9vmin;font-weight:800;padding:1.6vmin 3vmin;border-radius:1.6vmin;
+  background:var(--gold);color:#141008;border:none}
+.btn.ghost{background:#1b2230;color:#c9d3e2;border:2px solid var(--line)}
+#msg{font-size:2.7vmin;min-height:3.6vmin;color:var(--ok);margin-top:1vmin}
+
+/* 屏幕够宽时换行，别把最后几个玩法挤到看不见（大屏 / 一体机 / 电脑） */
+@media (min-width:900px){
+  #menu{flex-wrap:wrap;overflow-x:visible;row-gap:.8vmin}
+  .gtab{min-height:38px;font-size:2.2vmin;padding:.9vmin 1.9vmin;border-radius:1.2vmin}
+}
+/* 大屏固定字号，vmin 在 1080 高度下会把按钮撑得太高 */
+@media (min-width:1500px){
+  .gtab{min-height:34px;font-size:15px;padding:6px 13px;border-radius:8px}
+}
+
+
+/* ══════ 手机（<900px）：vmin 只认 390 宽，所有字都缩到 10px ══════ */
+@media (max-width:899px){
+  #top{padding:10px 10px 6px;gap:8px}
+  #logo{font-size:18px;letter-spacing:0;white-space:nowrap;flex:0 0 auto}
+  #dictName{font-size:12px;max-width:32vw;min-width:0;overflow:hidden}
+  #btnDict,#btnBook{font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap;flex:0 0 auto}
+  #petBadge{flex:0 0 auto}
+  #petLv{font-size:11px}
+  #goal{font-size:13px;min-height:18px;padding:0 10px 4px}
+  /* 手机端也保持「一行横向滚动」，不换行。
+     换行的话 15 个玩法会吃掉 350px（占屏 41%），棋盘类玩法整个被压扁，
+     填字的字母盘甚至直接掉到屏幕外。 */
+  #menu{padding:0 10px 6px;gap:6px;overflow-x:auto;overflow-y:hidden;
+    flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #menu::-webkit-scrollbar{display:none}
+  .gtab{font-size:13px;padding:7px 11px;min-height:44px;border-radius:8px;border-width:1.5px}
+  #bar{font-size:11px;padding:6px 10px}
+  #root{padding:0 8px}
+}
+
+/* ══════ 手机横屏（矮屏）：把非游戏区压到最小，空间全给玩法 ══════ */
+@media (max-height:520px){
+  #top{padding:4px 8px;gap:6px}
+  #logo{font-size:15px}
+  #dictName{display:none}
+  #btnDict{font-size:11px;padding:3px 8px}
+  #petBadge{display:none}
+  #goal{display:none}
+  #menu{padding:0 8px 3px;gap:5px;row-gap:4px}
+  .gtab{font-size:12px;padding:4px 9px;min-height:32px;border-radius:6px}
+  #bar{display:none}
+  #root{padding:0 6px}
+}
+
+/* 玩法形态标识：单词=练习形态，游戏=有失败条件 */
+.gkind{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;
+  font-size:11px;font-style:normal;font-weight:600;line-height:1.6;
+  vertical-align:middle;letter-spacing:0}
+.gkindWord{background:rgba(91,184,255,.14);color:#5bb8ff;border:1px solid rgba(91,184,255,.35)}
+.gkindGame{background:rgba(255,200,87,.14);color:#ffc857;border:1px solid rgba(255,200,87,.38)}
+
+</style>
+<!-- 原引用：<link rel="stylesheet" href="./shell.css"> -->
+<!-- 已内联：./games/memory.css（原 <link> 见下） -->
+<style data-from="./games/memory.css">
+/* 翻盖记忆样式 —— 主应用和试验台共用 */
+
+.mmWrap{display:flex;flex-direction:column;gap:clamp(4.2px,1.4vmin,9.8px);height:100%;
+  padding:clamp(4.2px,1.4vmin,9.8px);box-sizing:border-box}
+
+.mmHead{display:flex;justify-content:space-between;align-items:center;
+  font-size:clamp(9px,3vmin,21px);font-weight:800;color:#cfd8e3;padding:0 clamp(1.2px,0.4vmin,2.8px)}
+
+.mmBoard{display:grid;gap:clamp(4.2px,1.4vmin,9.8px);width:min(100%,58vh);margin:0 auto;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none}
+
+.mmBoardPick{grid-template-columns:repeat(2,1fr);gap:clamp(6px,2vmin,14px);margin-top:clamp(18px,6vmin,42px)}
+.mmPick{background:#161d27;border:2px solid #222c38;border-radius:14px;
+  padding:clamp(15px,5vmin,35px) clamp(6px,2vmin,14px);text-align:center;cursor:pointer}
+.mmPick b{display:block;font-size:clamp(13.2px,4.4vmin,30.8px);color:#e6edf5}
+.mmPick span{display:block;font-size:clamp(7.2px,2.4vmin,16.8px);color:#8794a7;margin-top:clamp(2.4px,0.8vmin,5.6px)}
+.mmPick:active{background:#1c2531}
+.mmPickSub{color:#5c6a7d !important;font-size:clamp(6.3px,2.1vmin,14.7px) !important;margin-top:clamp(1.2px,0.4vmin,2.8px)}
+
+/* 牌：背面画斜纹，翻开显示文字 */
+.mmCard{position:relative;aspect-ratio:3/4;border-radius:10px;cursor:pointer;
+  background:#1a2431;border:2px solid #24303e;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  transition:transform .12s,background .12s,border-color .12s}
+.mmCard::before{content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(45deg,#1a2431,#1a2431 6px,#1e2a38 6px,#1e2a38 12px);
+  opacity:.9;transition:opacity .12s}
+.mmCard .mmFace{position:relative;z-index:1;padding:2px;text-align:center;
+  font-size:clamp(8.4px,2.8vmin,19.6px);font-weight:800;color:#e6edf5;line-height:1.2;word-break:break-word}
+
+.mmCard.open{background:#16283a;border-color:#2b6a9c;transform:scale(.97)}
+.mmCard.open::before{opacity:0}
+.mmCard.done{background:#12251c;border-color:#1d3b2a;cursor:default}
+.mmCard.done::before{opacity:0}
+.mmCard.done .mmFace{color:#3ddc97}
+.mmCard.bad{border-color:#c0405a;background:#3a1620}
+
+.mmTip{min-height:clamp(12px,4vmin,28px);text-align:center;font-size:clamp(8.4px,2.8vmin,19.6px);font-weight:700;color:#8794a7}
+.mmTip.ok{color:#3ddc97}
+
+.mmAgain{display:inline-block;margin-top:clamp(4.2px,1.4vmin,9.8px);padding:clamp(3px,1vmin,7px) clamp(7.2px,2.4vmin,16.8px);border-radius:8px;background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;font-size:clamp(7.8px,2.6vmin,18.2px);font-weight:700;cursor:pointer}
+
+</style>
+<!-- 原引用：<link rel="stylesheet" href="./games/memory.css"> -->
+<!-- 已内联：./games/crossword.css（原 <link> 见下） -->
+<style data-from="./games/crossword.css">
+/* 填字（crossword）· 自己拼版 —— 主应用和试验台共用 */
+
+/* 主站上游戏区只剩 400px 左右（菜单占了上半屏），
+   内容比这个高，所以自己滚动，别把字母盘裁掉 */
+.cwWrap{display:flex;flex-direction:column;gap:clamp(3px,1vmin,7px);padding:clamp(3px,1vmin,7px);box-sizing:border-box;
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch}
+
+.cwHead{display:flex;justify-content:space-between;align-items:center;
+  font-size:clamp(8.7px,2.9vmin,20.3px);font-weight:800;color:#cfd8e3;padding:0 clamp(1.2px,0.4vmin,2.8px)}
+
+/* ── 格子 ── */
+.cwGrid{display:grid;gap:2px;width:min(100%,54vh);margin:0 auto;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.cwCell{position:relative;aspect-ratio:1/1;background:#161d27;
+  border:1px solid #222c38;border-radius:4px;box-sizing:border-box;cursor:pointer}
+.cwCell.cwBlank{background:transparent;border-color:transparent;cursor:default}
+
+.cwNum{position:absolute;left:2px;top:0;z-index:2;font-size:clamp(6px,2vmin,14px);line-height:1.1;
+  color:#5c6a7d;font-style:normal;pointer-events:none}
+.cwLetter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:clamp(9.9px,3.3vmin,23.1px);font-weight:800;color:#e6edf5;
+  padding-top:clamp(2.4px,0.8vmin,5.6px);text-transform:lowercase}
+
+/* 当前词 / 当前格 */
+.cwCell.cwWordCur{background:#1b2836;border-color:#2b4a63}
+.cwCell.cwCur{background:#24476b;border-color:#4a90c8;
+  box-shadow:0 0 0 2px rgba(91,184,255,.45) inset}
+.cwCell.cwSeed{background:#1a2330;border-color:#3a4a5c}
+.cwCell.cwSeed .cwLetter{color:#ffc857}
+.cwCell.cwOk{background:#12251c;border-color:#1d3b2a}
+.cwCell.cwOk .cwLetter{color:#3ddc97}
+.cwCell.cwBad{animation:cwBad .5s}
+@keyframes cwBad{
+  0%,100%{background:#161d27}
+  50%{background:#3a1620;border-color:#c0405a}
+}
+
+/* ── 线索 ── */
+.cwClues{display:flex;gap:clamp(7.2px,2.4vmin,16.8px);flex-wrap:wrap;font-size:clamp(7.2px,2.4vmin,16.8px)}
+.cwClueGroup{flex:1 1 40%;min-width:0}
+.cwClueGroup b{display:block;color:#8794a7;font-size:clamp(6.6px,2.2vmin,15.4px);margin-bottom:clamp(1.5px,0.5vmin,3.5px)}
+.cwClue{display:flex;gap:clamp(2.1px,0.7vmin,4.9px);align-items:baseline;padding:clamp(1.2px,0.4vmin,2.8px) clamp(0.9px,0.3vmin,2.1px);
+  border-radius:4px;cursor:pointer;line-height:1.3}
+.cwClue:active{background:#1c2531}
+.cwNo{color:#ffc857;font-weight:800;min-width:clamp(6.6px,2.2vmin,15.4px)}
+.cwMean{color:#cfd8e3;flex:1;min-width:0}
+.cwLen{color:#5c6a7d;white-space:nowrap}
+
+/* ── 当前词 + 看一眼 ── */
+.cwBar{display:flex;align-items:center;gap:clamp(4.8px,1.6vmin,11.2px);min-height:clamp(15px,5vmin,35px)}
+.cwCurWord{flex:1;min-width:0;font-size:clamp(7.2px,2.4vmin,16.8px);color:#8794a7;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cwPeek{flex:0 0 auto;padding:clamp(4.8px,1.6vmin,11.2px) clamp(9px,3vmin,21px);border-radius:10px;min-height:clamp(18px,6vmin,42px);min-width:clamp(66px,22vmin,154px);
+  background:#1c2531;border:1px solid #2a3644;color:#cfd8e3;
+  font-size:clamp(7.8px,2.6vmin,18.2px);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.cwPeek:active{background:#243040}
+.cwPeekWord{color:#ffc857;font-size:clamp(10.2px,3.4vmin,23.8px);letter-spacing:.06em}
+
+/* ── 26 个字母盘 ── */
+/* 字母盘铉在底部：滚动时随时能点 */
+.cwKeys{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;
+  position:sticky;bottom:0;z-index:3;background:#0d1117;
+  padding:4px 0 2px;box-shadow:0 -6px 10px rgba(6,8,12,.85)}
+.cwKey{padding:clamp(4px,1.5vmin,8px) 0;border-radius:5px;background:#1a2431;border:1px solid #24303e;
+  color:#e6edf5;font-size:clamp(9px,3vmin,18px);font-weight:800;font-family:ui-monospace,monospace;
+  cursor:pointer;text-transform:lowercase}
+.cwKey:active{background:#2b6a9c;border-color:#4a90c8}
+.cwKeyDel{background:#1c2531;color:#ff8fa0;font-size:clamp(7.8px,2.6vmin,18.2px)}
+
+.cwTip{min-height:clamp(11.4px,3.8vmin,26.6px);text-align:center;font-size:clamp(8.1px,2.7vmin,18.9px);font-weight:700;color:#8794a7}
+.cwTip.ok{color:#3ddc97}
+.cwTip.bad{color:#ff8fa0}
+
+.cwGrid.cwDone,.cwKeys.cwDone{opacity:.5}
+
+/* ── 难度选择 ── */
+.cwPick{aspect-ratio:auto !important;display:flex;flex-direction:column;gap:clamp(1.8px,0.6vmin,4.2px);
+  align-items:center;justify-content:center;padding:clamp(12px,4vmin,28px) clamp(3px,1vmin,7px);
+  background:#161d27;border:2px solid #222c38;border-radius:12px;cursor:pointer}
+.cwPick b{font-size:clamp(10.8px,3.6vmin,25.2px);color:#e6edf5}
+.cwPick span{font-size:clamp(6.6px,2.2vmin,15.4px);color:#8794a7}
+.cwPickSub{color:#5c6a7d !important;font-size:clamp(5.8px,1.95vmin,13.7px) !important;text-align:center;line-height:1.3}
+.cwPick:active{background:#1c2531}
+
+.cwAgain{display:inline-block;margin-top:clamp(3.6px,1.2vmin,8.4px);padding:clamp(3px,1vmin,7px) clamp(7.2px,2.4vmin,16.8px);
+  border-radius:8px;background:#1c2531;border:1px solid #2a3644;
+  color:#cfd8e3;font-size:clamp(7.8px,2.6vmin,18.2px);font-weight:700;cursor:pointer}
+
+</style>
+<!-- 原引用：<link rel="stylesheet" href="./games/crossword.css"> -->
 </head>
 <body>
 <div id="app">
