@@ -28,6 +28,7 @@ LG.register({
     var right = 0;
     var locked = false;
     var player = null;
+    var BASE = '';   /* demo/ 子目录里打开时是 '../' */
     var dead = false;
 
     root.innerHTML =
@@ -67,7 +68,7 @@ LG.register({
         if (!player) player = new Audio();
         player.pause();
         player.currentTime = 0;
-        player.src = 'dict/audio/dlg/' + file;
+        player.src = BASE + 'dict/audio/dlg/' + file;
         var pr = player.play();
         if (pr && pr.catch) pr.catch(function () {});
       } catch (e) {}
@@ -156,8 +157,17 @@ LG.register({
     }
 
     /* ── 取材 ── */
-    fetch('dict/dialogue.json')
-      .then(function (r) { return r.json(); })
+    function loadJson() {
+      return fetch('dict/dialogue.json').then(function (r) {
+        if (!r.ok) throw new Error('404');
+        return r.json();
+      }).catch(function () {
+        BASE = '../';
+        return fetch('../dict/dialogue.json').then(function (r) { return r.json(); });
+      });
+    }
+
+    loadJson()
       .then(function (j) {
         if (dead) return;
         var N = (typeof ctx.roundSize === 'number' && ctx.roundSize > 0) ? ctx.roundSize : 12;

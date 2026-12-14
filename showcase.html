@@ -241,7 +241,9 @@ textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px
 <!-- 玩法模块：按 manifest 顺序加载，每个文件调用 LG.register({...}) -->
 
 <script src="./phaser.min.js"></script>
-  <script src="./shell.js"></script>
+  <!-- 试玩台不锁层：这里的游戏都在第 2/3 层，没有第 1 层可解锁 -->
+<script>window.LG_STAGE_FREE = true;</script>
+<script src="./shell.js"></script>
 <script src="./games/ui.js"></script>
 <!-- 跳过 memo.js -->
 <!-- 跳过 quiz.js -->

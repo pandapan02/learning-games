@@ -1429,6 +1429,7 @@ function petStageOf(lv) {
   }
   function stageDoneCount(id) { return stageDoneMap()[id] || 0; }
   function stageUnlocked(id) {
+    if (window.LG_STAGE_FREE) return true;   /* 试玩台：不锁层 */
     if (id <= 1) return true;
     return stageDoneCount(id - 1) > 0;
   }
