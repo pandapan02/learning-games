@@ -55,7 +55,43 @@
     + '.cCard{position:absolute;min-width:30vw;padding:2.4vmin 3vmin;border-radius:2vmin;'
     + 'background:#1d242e;border:2.5px solid #3a4a5e;font-size:3.8vmin;font-weight:800;'
     + 'text-align:center;transition:background .12s,border-color .12s}'
-    + '.cCard:active{transform:translate(-50%,-50%) scale(.96)!important}';
+    + '.cCard:active{transform:translate(-50%,-50%) scale(.96)!important}'
+    /* 喇叭按钮：玩法只吐 <i class="lgSpk" data-say="word">，事件在壳里统一委托 */
+    + '.lgSpk{display:inline-flex;align-items:center;justify-content:center;'
+    + 'width:var(--sz,5vmin);height:var(--sz,5vmin);margin-left:1.2vmin;'
+    + 'border-radius:50%;background:rgba(91,184,255,.14);border:1.6px solid rgba(91,184,255,.5);'
+    + 'color:#7ec8ff;cursor:pointer;vertical-align:middle;flex:0 0 auto;'
+    + '-webkit-tap-highlight-color:transparent;transition:background .12s,transform .1s}'
+    + '.lgSpk svg{width:60%;height:60%;display:block}'
+    + '.lgSpk:active{transform:scale(.9)}'
+    + '.lgSpk.on{background:rgba(91,184,255,.34);border-color:#7ec8ff}'
+    + '@media (hover:hover){.lgSpk:hover{background:rgba(91,184,255,.24)}}'
+    /* 提示条：没有英文语音包这类事，得让用户看见，不能只写 console */
+    + '.lgToast{position:fixed;left:50%;bottom:14%;transform:translateX(-50%);z-index:9999;'
+    + 'max-width:82vw;background:#1d242e;border:1.6px solid #3a4a5e;border-radius:1.6vmin;'
+    + 'padding:2vmin 2.6vmin;font-size:2.9vmin;line-height:1.65;color:#cfd8e6;text-align:left;'
+    + 'box-shadow:0 1vmin 3vmin rgba(0,0,0,.5);animation:lgToastIn .18s ease both}'
+    + '@keyframes lgToastIn{from{opacity:0;transform:translate(-50%,1.2vmin)}to{opacity:1;transform:translate(-50%,0)}}'
+    /* 认知分层的层标题：折叠式 —— 三个层当标签横排，只有展开的那层才列玩法。
+       平铺的话 22 个玩法要换行成 7 排、586px 高，把游戏区挤没，
+       窗口矮一点还会滚走、看不见第 1 层。 */
+    + '.stageTabs{flex:0 0 100%;display:flex;gap:.6vmin;flex-wrap:wrap}'
+    + '.stageHead{flex:0 0 auto;display:flex;align-items:center;gap:.7vmin;cursor:pointer;'
+    + 'margin:0 .4vmin .6vmin 0;padding:.7vmin 1.5vmin;border-radius:1.2vmin;'
+    + 'border:1.6px solid #22303f;background:#111821;white-space:nowrap;'
+    + 'transition:border-color .12s,background .12s}'
+    + '.stageHead.open{border-color:#5bb8ff;background:#16222e}'
+    + '.stageHead.locked{opacity:.45;cursor:not-allowed}'
+    + '.shNo{font-size:2.1vmin;font-weight:900;color:#0b0e14;background:#7ec8ff;'
+    + 'border-radius:.7vmin;padding:.1vmin .8vmin;min-width:2.2vmin;text-align:center}'
+    + '.shName{font-size:2.5vmin;font-weight:900;color:#eef3f9}'
+    + '.shHint{font-size:2.1vmin;color:#5c6675}'
+    + '.shCnt{font-size:1.9vmin;color:#5c6675;font-weight:800}'
+    + '.shDone{font-size:2vmin;color:#3ddc97;font-weight:800}'
+    + '.shLock{font-size:2vmin}'
+    + '.stageHead.locked .shNo{background:#3a4a5e;color:#8794a7}'
+    + '.stageHead.locked .shName{color:#8794a7}'
+    + '.gtab.lock{opacity:.38;filter:grayscale(.6);cursor:not-allowed}';
   var st = document.createElement('style');
   st.textContent = css;
   document.head.appendChild(st);

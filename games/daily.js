@@ -68,7 +68,9 @@ LG.register({
 
     root.innerHTML =
       '<div class="lgBox"><div id="dTag" class="lgTag"></div>' +
-      '<div id="dWord" class="lgWord"></div><div id="dPh" class="lgPh"></div>' +
+      '<div id="dWord" class="lgWord"></div>' +
+      '<div style="display:flex;align-items:center;justify-content:center;min-height:6vmin">' +
+      '<div id="dPh" class="lgPh"></div><span id="dSpk"></span></div>' +
       '<div id="dTip" class="lgTip" style="font-size:2.8vmin;min-height:4vmin"></div></div>' +
       '<div id="dActs" class="lgActs c4"></div>';
 
@@ -100,6 +102,8 @@ LG.register({
       root.querySelector('#dTag').textContent = label();
       root.querySelector('#dWord').textContent = cur.name;
       root.querySelector('#dPh').textContent = cur.usphone ? '/' + cur.usphone + '/' : '';
+      root.querySelector('#dSpk').innerHTML = LG.spkHTML(cur.name, 4.6);
+      LG.speech.speak(cur.name);
       root.querySelector('#dTip').textContent = '';
       paint();
     }

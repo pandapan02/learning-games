@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>旅行大肥鱼</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:#0a0e15;color:#e6edf5;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    touch-action:manipulation;overscroll-behavior:none;
+    user-select:none;-webkit-touch-callout:none;
+  }
+  #app{width:100%;max-width:520px;height:100%;max-height:920px;
+       display:flex;flex-direction:column;padding:10px 12px;gap:8px}
+
+  #top{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;
+       font-size:12px;color:#7b8798;gap:8px}
+  #top .me{display:flex;align-items:center;gap:6px;min-width:0}
+  #top .me b{color:#5fb3f0;font-weight:800;letter-spacing:.03em;
+             white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:148px}
+  #top .me i{font-style:normal;font-size:10.5px;color:#4f5d70;flex:0 0 auto}
+  #top .r{display:flex;gap:6px;flex:0 0 auto}
+  #top .r i{font-style:normal;cursor:pointer;padding:5px 8px;border-radius:7px;
+            background:#131a26;border:1px solid #1e2836;color:#9fb0c4;font-size:11.5px}
+  #top .r i:active{background:#1b2534}
+  #top .r i.on{border-color:#3d6f96;color:#5fb3f0}
+
+  #tank{flex:1 1 auto;position:relative;border-radius:18px;overflow:hidden;
+        background:radial-gradient(120% 90% at 50% 0%,#14324d 0%,#0d1c2e 48%,#080f19 100%);
+        border:1px solid #1b2b3f;min-height:0}
+  #tank::before{content:'';position:absolute;inset:0;
+    background:repeating-linear-gradient(115deg,transparent 0 26px,
+      rgba(95,179,240,.035) 26px 28px);pointer-events:none}
+  #bubbleWrap{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .bub{position:absolute;border-radius:50%;
+       background:radial-gradient(circle at 35% 30%,rgba(190,225,255,.55),rgba(95,179,240,.10));
+       animation:rise linear infinite}
+  @keyframes rise{0%{transform:translateY(0) scale(.7);opacity:0}
+                  12%{opacity:.85}100%{transform:translateY(-320px) scale(1.15);opacity:0}}
+
+  #fish{position:absolute;left:50%;top:50%;width:172px;height:172px;
+        transform:translate(-50%,-50%);transition:opacity .5s ease, transform .5s ease}
+  #fish.away{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+  #fish svg{width:100%;height:100%;overflow:visible}
+  #fish .bob{animation:bob 3.4s ease-in-out infinite;transform-origin:50% 50%}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  #fish .tail{animation:tail 2.2s ease-in-out infinite;transform-origin:26px 96px}
+  @keyframes tail{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(9deg)}}
+
+  #nameTag{position:absolute;left:50%;top:calc(50% + 102px);transform:translateX(-50%);
+           font-size:12.5px;font-weight:800;color:#8fc4ee;letter-spacing:.08em;
+           background:rgba(10,18,28,.72);border:1px solid #1e3348;border-radius:999px;
+           padding:3px 12px;white-space:nowrap;transition:opacity .4s}
+  #nameTag.away{opacity:0}
+
+  #tankMsg{position:absolute;left:0;right:0;bottom:14px;text-align:center;
+           font-size:12.5px;color:#6f8298;line-height:1.7;padding:0 20px}
+  #tankMsg b{color:#5fb3f0}
+
+  #notes{position:absolute;left:14px;right:14px;top:14px;display:flex;
+         flex-direction:column;gap:7px;pointer-events:none}
+  .note{background:rgba(19,26,38,.92);border:1px solid #22334a;border-radius:11px;
+        padding:8px 11px;font-size:12px;color:#9fb9d4;line-height:1.55;
+        animation:pop .35s ease both}
+  @keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+  #bar{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .fuel{background:#111823;border:1px solid #1e2836;border-radius:13px;
+        padding:8px 4px;text-align:center;cursor:pointer;transition:.16s}
+  .fuel .ic{font-size:19px;line-height:1.1}
+  .fuel .nm{font-size:10.5px;color:#9fb0c4;margin-top:2px;font-weight:700}
+  .fuel:active{transform:scale(.96)}
+  .fuel.dis{opacity:.3;pointer-events:none}
+  .fuel.on{border-color:#5fb3f0;background:#132131;box-shadow:0 0 0 1px #2b5d86 inset}
+
+  #big{flex:0 0 auto;background:linear-gradient(180deg,#2b7fc4,#1e5f96);
+       border:0;border-radius:14px;color:#fff;font-size:15.5px;font-weight:900;
+       padding:14px;font-family:inherit;cursor:pointer;letter-spacing:.02em;
+       box-shadow:0 6px 18px rgba(43,127,196,.28);transition:.14s;text-align:center}
+  #big:active{transform:scale(.985)}
+  #big.off{background:#141c28;color:#7b8798;box-shadow:none}
+  #big small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:2px}
+
+  #modal{position:fixed;inset:0;background:rgba(4,7,12,.88);z-index:40;
+         display:none;align-items:center;justify-content:center;padding:18px;
+         backdrop-filter:blur(3px)}
+  #modal.show{display:flex}
+  #sheet{width:100%;max-width:440px;max-height:88vh;overflow:auto;
+         background:#0e1520;border:1px solid #22334a;border-radius:18px;
+         padding:18px;animation:pop .3s ease both}
+
+  .card{margin-bottom:14px}
+  .card .where{font-size:20px;font-weight:900;color:#5fb3f0;letter-spacing:.02em}
+  .card .when{font-size:11px;color:#5d6b7d;margin-top:2px}
+  .card .body{margin-top:10px;font-size:13.5px;line-height:1.75;color:#c8d6e6;
+              background:#111a26;border:1px solid #1b2b3f;border-radius:12px;padding:11px 13px}
+
+  .gift{margin-top:10px;display:flex;gap:10px;align-items:flex-start;
+        background:#111a26;border:1px solid #1f3145;border-radius:12px;padding:11px 12px;
+        text-decoration:none;color:inherit}
+  .gift .gi{font-size:19px;flex:0 0 auto;line-height:1.3}
+  .gift .gt{font-size:13px;font-weight:800;color:#e6edf5;line-height:1.4}
+  .gift .gd{font-size:11.5px;color:#7b8798;margin-top:3px;line-height:1.55}
+  .gift .gl{font-size:11px;color:#3d8fd6;margin-top:5px;word-break:break-all}
+  .gift:active{background:#16202e}
+
+  .kicker{font-size:11px;color:#5d6b7d;letter-spacing:.16em;font-weight:800;margin:16px 0 8px}
+
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+       padding:9px 0;border-bottom:1px solid #16202e;font-size:12.5px}
+  .row:last-child{border-bottom:0}
+  .row .a{color:#c8d6e6;line-height:1.5}
+  .row .b{color:#5d6b7d;font-size:11px;flex:0 0 auto}
+  .empty{font-size:12px;color:#4a5866;text-align:center;padding:22px 0}
+
+  #closeBtn{width:100%;margin-top:16px;background:#1b2534;border:1px solid #2a3644;
+            border-radius:12px;color:#c8d6e6;font-size:13px;font-weight:800;
+            padding:12px;font-family:inherit;cursor:pointer}
+  #closeBtn:active{background:#22303f}
+  .ghost{width:100%;margin-top:8px;background:transparent;border:1px solid #22334a;
+         border-radius:12px;color:#7b8798;font-size:12.5px;font-weight:700;
+         padding:11px;font-family:inherit;cursor:pointer}
+
+  .adopt{text-align:center}
+  .adopt h1{font-size:21px;font-weight:900;margin-bottom:6px}
+  .adopt p{font-size:12.5px;color:#7b8798;line-height:1.75}
+  .adopt .prev{width:120px;height:120px;margin:14px auto 4px}
+  .adopt .prev svg{width:100%;height:100%}
+  #nameIn{width:100%;margin-top:14px;background:#111a26;border:1px solid #2a3644;
+          border-radius:12px;color:#e6edf5;font-size:15px;font-weight:800;
+          padding:13px;text-align:center;font-family:inherit;outline:none}
+  #nameIn:focus{border-color:#3d6f96}
+  .pick{display:flex;gap:8px;margin-top:14px}
+  .pick div{flex:1;background:#111a26;border:1px solid #1e2836;border-radius:12px;
+            padding:9px 4px;font-size:11.5px;color:#9fb0c4;font-weight:700;cursor:pointer;line-height:1.35}
+  .pick div.on{border-color:#5fb3f0;background:#132131;color:#8fc4ee}
+  #adoptBtn{width:100%;margin-top:16px;background:linear-gradient(180deg,#2b7fc4,#1e5f96);
+            border:0;border-radius:13px;color:#fff;font-size:15px;font-weight:900;
+            padding:14px;font-family:inherit;cursor:pointer}
+  #adoptBtn:disabled{background:#141c28;color:#4a5866}
+
+  .toast{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);
+         background:rgba(19,26,38,.96);border:1px solid #22334a;border-radius:11px;
+         padding:9px 15px;font-size:12.5px;color:#c8d6e6;z-index:60;
+         animation:pop .25s ease both;pointer-events:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div class="me"><b id="whoami">旅行大肥鱼</b><i id="personaTag"></i></div>
+    <div class="r">
+      <i id="btnAlbum">相册</i>
+      <i id="btnGift">礼物</i>
+      <i id="btnAuto">自动·关</i>
+    </div>
+  </div>
+
+  <div id="tank">
+    <div id="bubbleWrap"></div>
+    <div id="fish"><div class="bob">
+      <svg viewBox="0 0 200 200" aria-label="小肥鱼">
+        <defs>
+          <linearGradient id="bd" x1="18%" y1="10%" x2="88%" y2="94%">
+            <stop offset="0%" stop-color="#8fd3ff"/>
+            <stop offset="46%" stop-color="#4a9fe0"/>
+            <stop offset="100%" stop-color="#2b5f9c"/>
+          </linearGradient>
+          <linearGradient id="tailG" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#5aa8e6"/>
+            <stop offset="100%" stop-color="#2b5f9c"/>
+          </linearGradient>
+        </defs>
+        <g class="tail">
+          <path d="M58 108 C40 112 26 104 20 90 C36 92 44 96 50 102 Z" fill="url(#tailG)"/>
+          <path d="M58 108 C40 112 26 120 22 134 C38 130 46 122 50 114 Z" fill="url(#tailG)"/>
+        </g>
+        <ellipse cx="112" cy="108" rx="62" ry="52" fill="url(#bd)"/>
+        <ellipse cx="120" cy="126" rx="42" ry="30" fill="#dff0ff" opacity=".9"/>
+        <path d="M104 118 q16 -6 32 0 q4 16 0 30 q-16 6 -32 0 q-4 -14 0 -30 Z" fill="#ffffff" opacity=".96"/>
+        <path d="M104 118 q16 -6 32 0" fill="none" stroke="#bcd8ee" stroke-width="2.4"/>
+        <circle cx="120" cy="132" r="4" fill="#9fc4e0"/>
+        <circle cx="120" cy="144" r="4" fill="#9fc4e0"/>
+        <ellipse cx="126" cy="58" rx="6" ry="4" fill="#3f7fb8"/>
+        <ellipse cx="98" cy="96" rx="7.5" ry="9" fill="#0d1b2a"/>
+        <ellipse cx="142" cy="96" rx="7.5" ry="9" fill="#0d1b2a"/>
+        <circle cx="100.5" cy="93" r="2.6" fill="#ffffff"/>
+        <circle cx="144.5" cy="93" r="2.6" fill="#ffffff"/>
+        <ellipse cx="88" cy="112" rx="8" ry="5" fill="#ff9fb0" opacity=".5"/>
+        <ellipse cx="152" cy="112" rx="8" ry="5" fill="#ff9fb0" opacity=".5"/>
+        <path d="M114 112 q6 5 12 0" fill="none" stroke="#0d1b2a" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    </div></div>
+    <div id="nameTag"></div>
+    <div id="notes"></div>
+    <div id="tankMsg"></div>
+  </div>
+
+  <div id="bar"></div>
+  <button id="big"></button>
+</div>
+
+<div id="modal"><div id="sheet"></div></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   旅行大肥鱼 v2 · 一个链接，一条自己的鱼
+
+   v2 拆掉的三道门槛：
+   ① 不用理解规则 —— 领养时只问名字，剩下它自己来
+   ② 不用点两下   —— 一个大按钮；口粮记住上次选的
+   ③ 不用一直盯   —— 「自动」开着，回来收完自己再走
+
+   每个人的 localStorage 互相独立：你的鱼只在你自己的浏览器里。
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  var KEY = 'travel-whale-v2';
+
+  var FUELS = [
+    { id: 'rice',   ic: '🍙', nm: 'B站',  place: 'B 站 · 看片' },
+    { id: 'book',   ic: '📚', nm: '仓库', place: 'GitHub · 仓库' },
+    { id: 'fish',   ic: '🎏', nm: '朋友', place: '社区 · 找朋友' },
+    { id: 'coffee', ic: '☕', nm: '文章', place: '文章 · 深读' }
+  ];
+
+  var POOL = {
+    rice: [
+      { t: 'WorkBuddy 备课：交接文档', d: '一个高中信息老师怎么让 AI 知道「上一台电脑改到哪了」',
+        l: 'BV1R5x16DE6t', u: 'https://www.bilibili.com/video/BV1R5x16DE6t',
+        s: '她不信 AI 自动存的记忆，信自己打开能看见的那份文档。' },
+      { t: 'MiniMax：给 Harness 的效率写篇 Paper', d: '把「效率」拆成 token / 注意力 / 复利三层',
+        l: 'BV1zvCEzVE6F', u: 'https://www.bilibili.com/video/BV1zvCEzVE6F',
+        s: '便宜模型当工人、贵模型当工头，效果只掉 2%，成本降到两三成。' },
+      { t: '通识教育指南（2025）解读', d: '素养四维、三学段、四融合',
+        l: 'BV1GNEDzoEay', u: 'https://www.bilibili.com/video/BV1GNEDzoEay',
+        s: '初中那条是可检验的：能辨析生成式 AI 的虚假信息风险。' },
+      { t: 'WorkBuddy 教师实战 20 讲', d: '3 个半小时，从「为什么需要」讲到「怎么做错题集」',
+        l: 'BV1aYnC6wE76', u: 'https://www.bilibili.com/video/BV1aYnC6wE76',
+        s: '可以批量出初判，不能甩手。责任不转移。' }
+    ],
+    book: [
+      { t: 'sakurai-skill', d: '257 集课程炼成 28 条原则，每条带视频编号',
+        l: 'kociden/sakurai-skill', u: 'https://github.com/kociden/sakurai-skill',
+        s: '主文件只放原则，细节按类拆开按需读——这样 AI 才不会迷路。' },
+      { t: 'Lumine2', d: '一个 9B 模型靠看屏幕和按键盘，24 小时通关赛博朋克',
+        l: 'LumineResearch/Lumine2', u: 'https://github.com/LumineResearch/Lumine2',
+        s: '它不是显卡好，是记忆会折叠：120 帧压成一句话，然后扔掉帧。' },
+      { t: 'opengame', d: '25 个游戏模板 + 五道自动验收闸门',
+        l: 'nexu-io/opengame', u: 'https://github.com/nexu-io/opengame',
+        s: 'logic.js 不许用 Math.random 和 Date.now——所以模拟器能跑几千帧。' },
+      { t: 'turbo-fieldfare', d: '8GB 内存的 MacBook Air 跑 26B 模型',
+        l: 'drumih/turbo-fieldfare', u: 'https://github.com/drumih/turbo-fieldfare',
+        s: '只把共享权重留在内存，专家权重放硬盘按需读。省内存，不省硬盘。' }
+    ],
+    fish: [
+      { t: '秋叶的一句话', d: '《千问办公》封底五组对仗句', l: '人定目标，AI 拆解任务', u: '',
+        s: '人定目标，AI拆解任务、编排步骤。人在前，AI 在后。' },
+      { t: '奶糖老师的一句话', d: '跨设备同步的取舍', l: '与其连云知识库，不如拿 U 盘拷', u: '',
+        s: '与其连云知识库，我还不如直接拿 U 盘拷了，那还省事。' },
+      { t: '樱井政博的一句话', d: '关于平衡', l: '平均就是平凡', u: '',
+        s: '反复削强的补弱的，最后所有角色都一个样。要改就动别的轴。' },
+      { t: 'Ronny 的一句话', d: '关于做事', l: '做每件事都要有回响', u: '',
+        s: '没有严谨的 benchmark，做很多事情都是没有明确牵引的。' }
+    ],
+    coffee: [
+      { t: 'SASH 双层记忆', d: 'Lumine 2 的记忆架构笔记', l: '近期层 + 情节层 + 锯齿重置', u: '',
+        s: '压缩应该发生在「理解的瞬间」，不是按时间均匀发生。' },
+      { t: '上下文税是 O(n²)', d: '为什么长会话会越来越贵', l: '历史 token 会被重复计算', u: '',
+        s: '你历史里的每一个 token，都会在后面每一个 token 时被再算一遍。' },
+      { t: '三层效率', d: 'token / 注意力 / 复利', l: '最容易被跳过的是第三层', u: '',
+        s: '做出来的东西能不能被别人复用，比单次省多少更重要。' },
+      { t: '错题集的六样东西', d: '让人用得上一本', l: '定位 / 原题 / 症结 / 错因 / 变式 / 建议', u: '',
+        s: '前四项是把这件事说清楚，后两项是让他用得上一本。' }
+    ]
+  };
+
+  var PERSONA = [
+    { id: 0, name: '安静', tag: '话不多',
+      notes: {
+        rice:   ['看完了。', '这条不错。', '记下来了。'],
+        book:   ['翻完了。', 'README 写得清楚。', '有个仓库值得看。'],
+        fish:   ['听了两句。', '有人说了句有用的。', '没插嘴。'],
+        coffee: ['读完了。', '有点长。', '抄了一句。']
+      } },
+    { id: 1, name: '多话', tag: '爱碎念',
+      notes: {
+        rice:   ['弹幕好热闹啊，可惜没人理我。', '这个 UP 讲得慢，我快进看了两遍。', '屏幕好亮，我眼睛有点酸。'],
+        book:   ['这个仓库文件不多，但每个都写得好认真！', '有个地方注释比代码还长，我喜欢这种。', '翻到一个没 License 的，记下来了。'],
+        fish:   ['碰见一个也在做教学游戏的老师，聊了两句！', '有人说「与其连云知识库不如拿 U 盘拷」，我笑了很久。', '他们在争 AI 会不会取代老师，我没敢搭话。'],
+        coffee: ['这篇文章有点长，我读了三遍！', '有一句话我抄下来了，回去给你看。', '读到一半去喝了口水，回来接着读。']
+      } },
+    { id: 2, name: '直白', tag: '只说结论',
+      notes: {
+        rice:   ['这条有用。', '这条一般。', '这条可以跳过。'],
+        book:   ['值得读。', '不推荐。', '代码比 README 好。'],
+        fish:   ['有个人说得对。', '大部分在废话。', '记了一句。'],
+        coffee: ['论点清楚。', '注水严重。', '结论有用。']
+      } }
+  ];
+
+  var PLACE_BODY = {
+    rice:   '屏幕亮着，弹幕慢慢往上走。挑了一条，看了两遍。',
+    book:   '仓库里文件不多，但每个都写得很认真。按文件夹翻了一遍。',
+    fish:   '这儿人不少，但没人注意我。听了几段对话，记下一句。',
+    coffee: '文章挺长，字号小。把重要的那几行折了角。'
+  };
+
+  var MIN_SEC = 20, MAX_SEC = 55;
+
+  var S = {
+    adopted: false, name: '', hue: 200, persona: 0, auto: false,
+    away: false, fuel: 'rice', leaveAt: 0, backAt: 0, noteIdx: 0,
+    pending: null, cards: [], gifts: [], liveNotes: []
+  };
+
+  function load() {
+    try { var raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var elFish = $('fish'), elMsg = $('tankMsg'), elBar = $('bar'), elNotes = $('notes');
+  var elBig = $('big'), elModal = $('modal'), elSheet = $('sheet');
+  var elTag = $('nameTag'), elWho = $('whoami'), elPtag = $('personaTag');
+
+  (function bubbles() {
+    var w = $('bubbleWrap');
+    for (var i = 0; i < 14; i++) {
+      var b = document.createElement('div'); b.className = 'bub';
+      var sz = 3 + Math.random() * 6;
+      b.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;left:' + (8 + Math.random() * 84) + '%;' +
+        'bottom:' + (-10 + Math.random() * 30) + 'px;animation-duration:' + (7 + Math.random() * 7) + 's;' +
+        'animation-delay:' + (Math.random() * 7) + 's';
+      w.appendChild(b);
+    }
+  })();
+
+  function paintIdentity() {
+    elWho.textContent = S.name ? (S.name + ' 的鱼') : '旅行大肥鱼';
+    var p = PERSONA[S.persona] || PERSONA[0];
+    elPtag.textContent = p.tag;
+    elTag.textContent = S.name || '';
+    elFish.style.filter = 'hue-rotate(' + (S.hue - 200) + 'deg)';
+    var ab = $('btnAuto');
+    ab.classList.toggle('on', !!S.auto);
+    ab.textContent = S.auto ? '自动·开' : '自动·关';
+  }
+
+  function renderBar() {
+    elBar.innerHTML = '';
+    FUELS.forEach(function (f) {
+      var d = document.createElement('div');
+      d.className = 'fuel' + (S.away ? ' dis' : '') + (S.fuel === f.id ? ' on' : '');
+      d.innerHTML = '<div class="ic">' + f.ic + '</div><div class="nm">' + f.nm + '</div>';
+      d.onclick = function () { if (!S.away) { S.fuel = f.id; save(); renderBar(); renderBig(); } };
+      elBar.appendChild(d);
+    });
+  }
+
+  function renderBig() {
+    if (S.away) {
+      var left = Math.max(0, Math.ceil((S.backAt - Date.now()) / 1000));
+      elBig.className = 'off';
+      elBig.innerHTML = '它出去了<small>还有 ' + left + ' 秒回来 · 点这里喊它</small>';
+    } else if (S.pending) {
+      elBig.className = '';
+      elBig.innerHTML = '它回来了<small>点开看带了什么</small>';
+    } else {
+      var f = FUELS.filter(function (x) { return x.id === S.fuel; })[0] || FUELS[0];
+      elBig.className = '';
+      elBig.innerHTML = '让它出门<small>' + f.ic + ' 去 ' + f.place + '</small>';
+    }
+  }
+
+  function renderTank() {
+    elFish.classList.toggle('away', S.away);
+    elTag.classList.toggle('away', S.away);
+    elNotes.innerHTML = '';
+    if (S.away) {
+      var left = Math.max(0, Math.ceil((S.backAt - Date.now()) / 1000));
+      elMsg.innerHTML = '在外面 · <b>' + placeOf(S.fuel) + '</b><br>还有 <b>' + left + '</b> 秒回家';
+      (S.liveNotes || []).slice(-3).forEach(function (t) {
+        var d = document.createElement('div'); d.className = 'note'; d.textContent = t;
+        elNotes.appendChild(d);
+      });
+    } else {
+      elMsg.innerHTML = S.pending
+        ? '<b>回来了</b>'
+        : (S.name ? S.name + ' 在缸里，发呆。' : '在缸里。');
+    }
+  }
+
+  function placeOf(id) {
+    for (var i = 0; i < FUELS.length; i++) if (FUELS[i].id === id) return FUELS[i].place;
+    return '外面';
+  }
+
+  function toast(t) {
+    var d = document.createElement('div'); d.className = 'toast'; d.textContent = t;
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1800);
+  }
+
+  /* ── 领养 ── */
+  function showAdopt() {
+    var hue = 160 + Math.floor(Math.random() * 140);
+    var per = Math.floor(Math.random() * PERSONA.length);
+    var h = '<div class="adopt">' +
+      '<h1>领一条小肥鱼</h1>' +
+      '<p>你不管它的时候，它会自己出门——<br>去 B 站、去 GitHub、去找朋友。<br>回来带一张明信片和一件真的礼物。</p>' +
+      '<div class="prev"><svg viewBox="0 0 200 200">' +
+        '<defs><radialGradient id="pg" cx="36%" cy="30%">' +
+          '<stop offset="0%" stop-color="hsl(' + hue + ',80%,72%)"/>' +
+          '<stop offset="100%" stop-color="hsl(' + hue + ',62%,46%)"/>' +
+        '</radialGradient></defs>' +
+        '<ellipse cx="112" cy="108" rx="60" ry="50" fill="url(#pg)"/>' +
+        '<ellipse cx="120" cy="126" rx="40" ry="28" fill="#eaf6ff" opacity=".92"/>' +
+        '<ellipse cx="98" cy="96" rx="7" ry="8.5" fill="#0d1b2a"/>' +
+        '<ellipse cx="142" cy="96" rx="7" ry="8.5" fill="#0d1b2a"/>' +
+        '<circle cx="100.5" cy="93" r="2.4" fill="#fff"/>' +
+        '<circle cx="144.5" cy="93" r="2.4" fill="#fff"/>' +
+        '<ellipse cx="88" cy="112" rx="7.5" ry="4.5" fill="#ff9fb0" opacity=".55"/>' +
+        '<ellipse cx="152" cy="112" rx="7.5" ry="4.5" fill="#ff9fb0" opacity=".55"/>' +
+        '<path d="M114 112 q6 5 12 0" fill="none" stroke="#0d1b2a" stroke-width="2.6" stroke-linecap="round"/>' +
+      '</svg></div>' +
+      '<input id="nameIn" maxlength="8" placeholder="给它起个名字" autocomplete="off">' +
+      '<div class="pick" id="pickPer">' +
+        PERSONA.map(function (p, i) {
+          return '<div data-i="' + i + '" class="' + (i === per ? 'on' : '') + '">' + p.name +
+                 '<br><span style="font-size:10px;opacity:.72">' + p.tag + '</span></div>';
+        }).join('') +
+      '</div>' +
+      '<button id="adoptBtn" disabled>开始养</button>' +
+      '</div>';
+    elSheet.innerHTML = h;
+    elModal.classList.add('show');
+    var inp = $('nameIn'), btn = $('adoptBtn'), pick = per;
+    inp.oninput = function () { btn.disabled = !inp.value.trim(); };
+    inp.onkeydown = function (e) { if (e.key === 'Enter' && inp.value.trim()) doAdopt(); };
+    $('pickPer').onclick = function (e) {
+      var t = e.target.closest ? e.target.closest('[data-i]') : null; if (!t) return;
+      pick = parseInt(t.getAttribute('data-i'), 10);
+      Array.prototype.forEach.call(this.children, function (c) { c.classList.toggle('on', c === t); });
+    };
+    function doAdopt() {
+      S.adopted = true;
+      S.name = inp.value.trim().slice(0, 8) || '肥鱼';
+      S.hue = hue; S.persona = pick;
+      S.away = false; S.pending = null; S.liveNotes = [];
+      save(); elModal.classList.remove('show');
+      paintIdentity(); renderBar(); renderTank(); renderBig();
+      toast(S.name + ' 住进缸里了');
+    }
+    btn.onclick = doAdopt;
+  }
+
+  /* ── 出门 / 回来 ── */
+  function leave() {
+    if (S.away || !S.adopted) return;
+    var sec = MIN_SEC + Math.random() * (MAX_SEC - MIN_SEC);
+    S.away = true; S.leaveAt = Date.now(); S.backAt = Date.now() + sec * 1000;
+    S.noteIdx = 0; S.liveNotes = []; S.pending = null;
+    save(); renderBar(); renderTank(); renderBig();
+  }
+
+  function callBack() {
+    if (!S.away) return;
+    S.backAt = Date.now() + 1200; save(); renderBig();
+    toast('喊了一声，它掉头了');
+  }
+
+  function arrive() {
+    S.away = false;
+    var pool = POOL[S.fuel] || POOL.rice;
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    var card = { place: placeOf(S.fuel), at: Date.now(), text: PLACE_BODY[S.fuel] || '' };
+    S.cards.push(card);
+    S.gifts.push({ t: pick.t, d: pick.d, l: pick.l, u: pick.u, s: pick.s,
+                   from: placeOf(S.fuel), at: Date.now() });
+    S.pending = { gift: pick, card: card };
+    S.liveNotes = [];
+    save(); renderBar(); renderTank(); renderBig();
+    showResult();
+  }
+
+  /* ── 离线补算：你不在的时候，它也在过日子 ──
+
+     旅行青蛙的味道就在这儿：关掉、过几天再开，相册里多了一叠。
+     之前这版只结算 1 趟——"轻"到连时间流逝都算不真。
+
+     做法：按「已经过去几个完整周期」补算，但**封顶 MAX_CATCHUP**。
+     为什么封顶：真正的青蛙出门几小时，我们一趟几十秒；
+     不封顶的话关一周会爆出上万张明信片，那不是惊喜是灾难。
+
+     为什么不上后端：补算只需要两个时间戳做减法。
+     一旦引入推送服务器，这个项目就不"轻"了，也就不是它了。 */
+  var MAX_CATCHUP = 12;
+  var AVG_CYCLE_SEC = (MIN_SEC + MAX_SEC) / 2;
+
+  function catchUp() {
+    if (!S.away || !S.adopted) return 0;
+    var now = Date.now();
+    if (now < S.backAt) return 0;
+
+    var over = (now - S.backAt) / 1000;
+    var cycles = Math.floor(over / AVG_CYCLE_SEC) + 1;   // 已回来那趟 + 之后又跑的
+    var n = Math.min(cycles, MAX_CATCHUP);
+    if (n <= 1) return 0;                                 // 只有 1 趟就走常规 arrive
+
+    var list = [];
+    var fuelsAll = FUELS.map(function (f) { return f.id; });
+    for (var i = 0; i < n; i++) {
+      // 离线期间它会换方向：不会 12 趟都去同一个地方
+      var f = (i === 0) ? S.fuel
+              : (Math.random() < 0.55 ? S.fuel : fuelsAll[Math.floor(Math.random() * fuelsAll.length)]);
+      var pool = POOL[f] || POOL.rice;
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      var at = S.backAt + (i * AVG_CYCLE_SEC * 1000);
+      var card = { place: placeOf(f), at: at, text: PLACE_BODY[f] || '' };
+      S.cards.push(card);
+      S.gifts.push({ t: pick.t, d: pick.d, l: pick.l, u: pick.u, s: pick.s,
+                     from: placeOf(f), at: at });
+      list.push({ gift: pick, card: card });
+    }
+    S.away = false;
+    S.pending = null;
+    S.liveNotes = [];
+    save(); renderBar(); renderTank(); renderBig();
+    showCatchup(list);
+    return n;
+  }
+
+  function showCatchup(list) {
+    var h = '<div class="card"><div class="where">你不在的这些时候</div>' +
+      '<div class="when">它跑了 ' + list.length + ' 趟，一趟没落下</div>' +
+      '<div class="body">' +
+        list.slice(0, 6).map(function (x) {
+          return '· ' + x.card.place + ' —— ' + x.gift.t;
+        }).join('<br>') +
+        (list.length > 6 ? '<br><span style="color:#6f8298">…还有 ' + (list.length - 6) + ' 趟</span>' : '') +
+      '</div></div>' +
+      '<div class="kicker">挑一件看看</div>';
+    var shown = list.slice(0, 4);
+    shown.forEach(function (x, i) {
+      var g = x.gift;
+      var inner = '<div class="gi">🎁</div><div style="min-width:0">' +
+        '<div class="gt">' + esc(g.t) + '</div>' +
+        '<div class="gd">' + esc(x.card.place) + ' · ' + fmt(x.card.at) + '</div>' +
+        (g.s ? '<div class="gd" style="color:#8fb4d6">「' + esc(g.s) + '」</div>' : '') +
+        (g.u ? '<div class="gl">' + esc(g.l) + ' →</div>' : '') + '</div>';
+      h += g.u
+        ? '<a class="gift" href="' + g.u + '" target="_blank" rel="noopener">' + inner + '</a>'
+        : '<div class="gift">' + inner + '</div>';
+    });
+    if (list.length > 4) {
+      h += '<div class="kicker">其余 ' + (list.length - 4) + ' 趟都在相册和礼物里</div>';
+    }
+    h += '<button id="closeBtn">收下了</button>';
+    elSheet.innerHTML = h;
+    elModal.classList.add('show');
+    $('closeBtn').onclick = function () {
+      elModal.classList.remove('show');
+      save(); renderTank(); renderBig();
+      if (S.auto) setTimeout(function () { if (!S.away && S.adopted) leave(); }, 1600);
+    };
+  }
+
+  function showResult() {
+    var p = S.pending; if (!p) return;
+    var g = p.gift, c = p.card;
+    var h = '<div class="card"><div class="where">' + c.place + '</div>' +
+      '<div class="when">' + fmt(c.at) + ' · 第 ' + S.cards.length + ' 张明信片</div>' +
+      '<div class="body">' + esc(c.text) + '</div></div>' +
+      '<div class="kicker">带回来的</div>';
+    var inner = '<div class="gi">🎁</div><div style="min-width:0">' +
+        '<div class="gt">' + esc(g.t) + '</div>' +
+        '<div class="gd">' + esc(g.d) + '</div>' +
+        (g.s ? '<div class="gd" style="color:#8fb4d6">「' + esc(g.s) + '」</div>' : '') +
+        (g.u ? '<div class="gl">' + esc(g.l) + ' →</div>' : '') + '</div>';
+    h += g.u
+      ? '<a class="gift" href="' + g.u + '" target="_blank" rel="noopener">' + inner + '</a>'
+      : '<div class="gift">' + inner + '</div>';
+    h += '<button id="closeBtn">收下了</button>';
+    h += '<button class="ghost" id="shareBtn">把这件事说出去</button>';
+    elSheet.innerHTML = h;
+    elModal.classList.add('show');
+    $('closeBtn').onclick = closeResult;
+    $('shareBtn').onclick = function () { share(g, c); };
+  }
+
+  function closeResult() {
+    elModal.classList.remove('show');
+    S.pending = null; save(); renderTank(); renderBig();
+    if (S.auto) setTimeout(function () { if (!S.away && S.adopted) leave(); }, 1600);
+  }
+
+  function share(g, c) {
+    var txt = '我的小肥鱼「' + S.name + '」今天去了' + c.place + '，\n' +
+              '带回来：' + g.t + '\n' +
+              (g.s ? '「' + g.s + '」\n' : '') +
+              (g.u ? g.u + '\n' : '') +
+              '\n你也可以领一条：' + location.href.split('?')[0];
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast('已复制，发出去吧'); },
+        function () { fallbackCopy(txt); });
+    } else fallbackCopy(txt);
+  }
+  function fallbackCopy(txt) {
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('已复制'); } catch (e) { toast('复制失败'); }
+    ta.remove();
+  }
+
+  function openAlbum() {
+    var h = '<div style="font-size:16px;font-weight:900">明信片</div>';
+    if (!S.cards.length) h += '<div class="empty">还没有。让它出门一趟。</div>';
+    else S.cards.slice().reverse().forEach(function (c) {
+      h += '<div class="row"><div class="a">' + esc(c.place) +
+           '<div style="font-size:11px;color:#5d6b7d;margin-top:2px">' + esc(c.text) +
+           '</div></div><div class="b">' + fmt(c.at) + '</div></div>';
+    });
+    h += '<div class="kicker">共 ' + S.cards.length + ' 张</div><button id="closeBtn">关上</button>';
+    elSheet.innerHTML = h; elModal.classList.add('show');
+    $('closeBtn').onclick = closeModal;
+  }
+
+  function openGifts() {
+    var h = '<div style="font-size:16px;font-weight:900">礼物</div>';
+    if (!S.gifts.length) h += '<div class="empty">空的。它还什么都没带回来。</div>';
+    else S.gifts.slice().reverse().forEach(function (g) {
+      var inner = '<div class="gi">🎁</div><div style="min-width:0">' +
+        '<div class="gt">' + esc(g.t) + '</div>' +
+        '<div class="gd">' + esc(g.from) + ' · ' + fmt(g.at) + '</div>' +
+        (g.s ? '<div class="gd" style="color:#8fb4d6">「' + esc(g.s) + '」</div>' : '') +
+        (g.u ? '<div class="gl">' + esc(g.l) + ' →</div>' : '') + '</div>';
+      h += g.u
+        ? '<a class="gift" href="' + g.u + '" target="_blank" rel="noopener">' + inner + '</a>'
+        : '<div class="gift">' + inner + '</div>';
+    });
+    h += '<div class="kicker">共 ' + S.gifts.length + ' 件</div><button id="closeBtn">关上</button>';
+    elSheet.innerHTML = h; elModal.classList.add('show');
+    $('closeBtn').onclick = closeModal;
+  }
+
+  function closeModal() { elModal.classList.remove('show'); }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function fmt(ts) {
+    var d = new Date(ts), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function tick() {
+    if (!S.away) { if (S.adopted) renderBig(); return; }
+    var now = Date.now();
+    var want = Math.floor((now - S.leaveAt) / 14000);
+    if (want > S.noteIdx) {
+      var p = PERSONA[S.persona] || PERSONA[0];
+      var arr = (p.notes && p.notes[S.fuel]) || ['……'];
+      S.liveNotes = S.liveNotes || [];
+      if (S.liveNotes.length < 6) S.liveNotes.push(arr[Math.floor(Math.random() * arr.length)]);
+      S.noteIdx = want; save();
+    }
+    if (now >= S.backAt) { if (!catchUp()) arrive(); }
+    else { renderTank(); renderBig(); }
+  }
+
+  /* 启动 */
+  load();
+  if (!S.adopted) {
+    renderBar(); renderBig();
+    showAdopt();
+  } else {
+    paintIdentity(); renderBar(); renderTank(); renderBig();
+    if (S.away && Date.now() >= S.backAt) { if (!catchUp()) arrive(); }
+  }
+
+  elBig.onclick = function () {
+    if (S.away) { callBack(); return; }
+    if (S.pending) { showResult(); return; }
+    leave();
+  };
+  $('btnAlbum').onclick = openAlbum;
+  $('btnGift').onclick = openGifts;
+  $('btnAuto').onclick = function () {
+    S.auto = !S.auto; save(); paintIdentity();
+    toast(S.auto ? '自动·开：回来收完它自己再走' : '自动·关');
+  };
+  elModal.addEventListener('click', function (e) { if (e.target === elModal) closeModal(); });
+  setInterval(tick, 500);
+})();
+</script>
+</body>
+</html>
