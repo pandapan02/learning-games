@@ -469,8 +469,8 @@
         }
         var ans = item ? ((item.trans && item.trans[0]) || '') : '';
         return '<div style="padding:.6vmin 0;border-bottom:1px solid #1d2632">' +
-          '<b style="color:#ff8fa0">' + w + '</b>' +
-          '<span style="color:#8794a7"> = </span>' + ans + '</div>';
+      '<b style="color:#ff8fa0">' + w + '</b>' +
+      (ans ? '<span style="color:#8794a7"> = </span>' + ans : '') + '</div>';
       }).join('');
     } else {
       wb.style.display = 'none';
@@ -1418,7 +1418,7 @@ function petStageOf(lv) {
     /* 第 1 层：识别为主，低压 */
     memo: 1, quiz: 1, daily: 1, match: 1, matchup: 1, memory: 1, picword: 1,
     /* 第 2 层：限时、干扰、速度 */
-    listen: 2, snake: 2, duel: 2, runner: 2, potion: 2, catch: 2, board: 2, stack: 2,
+    listen: 2, dialogue: 2, snake: 2, duel: 2, runner: 2, potion: 2, catch: 2, board: 2, stack: 2,
     /* 第 3 层：主动产出（拼写、默写、变位） */
     spell: 3, build: 3, crossword: 3, wordfind: 3, hangman: 3, adventure: 3, phrase: 3
   };

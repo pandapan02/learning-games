@@ -1,0 +1,157 @@
+{
+  "note": "听说对话的语料。每轮：听到 say 这一句，从 opts 里选最合适的回应。ans 是正确选项的下标。",
+  "voice": "en-US-AriaNeural",
+  "rate": "-8%",
+  "scenes": [
+    {
+      "id": "shop",
+      "title": "在商店",
+      "zh": "买东西",
+      "turns": [
+        {
+          "say": "Hello! Can I help you?",
+          "sayZh": "你好！需要帮忙吗？",
+          "opts": ["Yes, please. I want a pencil.", "I'm fine, thank you.", "It's under the desk.", "Goodbye."],
+          "ans": 0
+        },
+        {
+          "say": "Here you are. Anything else?",
+          "sayZh": "给你。还要别的吗？",
+          "opts": ["No, that's all. Thank you.", "Yes, I'm nine.", "It's red.", "See you."],
+          "ans": 0
+        },
+        {
+          "say": "That's five yuan.",
+          "sayZh": "一共五元。",
+          "opts": ["Here you are.", "You're welcome.", "I like pencils.", "It's a shop."],
+          "ans": 0
+        }
+      ]
+    },
+    {
+      "id": "way",
+      "title": "问路",
+      "zh": "找地方",
+      "turns": [
+        {
+          "say": "Excuse me. Where is the post office?",
+          "sayZh": "打扰一下，邮局在哪里？",
+          "opts": ["It's next to the bank.", "I'm from China.", "It's ten o'clock.", "Yes, I am."],
+          "ans": 0
+        },
+        {
+          "say": "Is it far from here?",
+          "sayZh": "离这儿远吗？",
+          "opts": ["No, it's near here.", "Yes, please.", "It's Monday.", "I like it."],
+          "ans": 0
+        },
+        {
+          "say": "You can take the No. 5 bus.",
+          "sayZh": "你可以坐5路公交车。",
+          "opts": ["Thank you very much.", "Good morning.", "It's a bus.", "No, I'm not."],
+          "ans": 0
+        }
+      ]
+    },
+    {
+      "id": "doctor",
+      "title": "看医生",
+      "zh": "身体不舒服",
+      "turns": [
+        {
+          "say": "What's wrong with you?",
+          "sayZh": "你怎么了？",
+          "opts": ["I have a headache.", "I'm eleven.", "I like apples.", "It's Monday."],
+          "ans": 0
+        },
+        {
+          "say": "You should drink more water.",
+          "sayZh": "你应该多喝水。",
+          "opts": ["Thank you, doctor.", "I'm sorry.", "Goodbye.", "Yes, it is."],
+          "ans": 0
+        },
+        {
+          "say": "Take this medicine twice a day.",
+          "sayZh": "这个药一天吃两次。",
+          "opts": ["OK, I will.", "Yes, please.", "It's fine.", "No, thanks."],
+          "ans": 0
+        }
+      ]
+    },
+    {
+      "id": "meet",
+      "title": "打招呼",
+      "zh": "认识新朋友",
+      "turns": [
+        {
+          "say": "What's your name?",
+          "sayZh": "你叫什么名字？",
+          "opts": ["My name is Li Ming.", "I'm fine.", "It's six o'clock.", "Yes, please."],
+          "ans": 0
+        },
+        {
+          "say": "How old are you?",
+          "sayZh": "你几岁了？",
+          "opts": ["I'm eleven.", "It's red.", "Nice to meet you.", "Yes, I can."],
+          "ans": 0
+        },
+        {
+          "say": "Nice to meet you.",
+          "sayZh": "很高兴认识你。",
+          "opts": ["Nice to meet you, too.", "I'm eight.", "Goodbye.", "It's Monday."],
+          "ans": 0
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "title": "在餐厅",
+      "zh": "点吃的",
+      "turns": [
+        {
+          "say": "What would you like to eat?",
+          "sayZh": "你想吃什么？",
+          "opts": ["I'd like some noodles.", "I'm ten years old.", "It's a book.", "Thank you."],
+          "ans": 0
+        },
+        {
+          "say": "Would you like something to drink?",
+          "sayZh": "你想喝点什么吗？",
+          "opts": ["A cup of tea, please.", "I like it.", "It's on the desk.", "Yes, I am."],
+          "ans": 0
+        },
+        {
+          "say": "Here's your food. Enjoy!",
+          "sayZh": "你的菜来了，慢用！",
+          "opts": ["Thank you.", "Goodbye.", "It's yellow.", "I'm fine."],
+          "ans": 0
+        }
+      ]
+    },
+    {
+      "id": "phone",
+      "title": "打电话",
+      "zh": "约同学",
+      "turns": [
+        {
+          "say": "Hello? This is Tom speaking. Who's that?",
+          "sayZh": "喂？我是Tom。你是谁？",
+          "opts": ["This is Li Ming.", "It's sunny.", "Yes, please.", "Good night."],
+          "ans": 0
+        },
+        {
+          "say": "Would you like to go to the park with me?",
+          "sayZh": "你想和我一起去公园吗？",
+          "opts": ["Yes, I'd love to.", "I'm nine.", "It's a park.", "No, it isn't."],
+          "ans": 0
+        },
+        {
+          "say": "See you tomorrow.",
+          "sayZh": "明天见。",
+          "opts": ["See you.", "Thank you.", "I'm fine.", "Yes, it is."],
+          "ans": 0
+        }
+      ]
+    }
+  ]
+}
