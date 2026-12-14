@@ -43,6 +43,10 @@ LG.register({
     var allWords = [];
     var shuffleLeft = 3, undoLeft = 3;
 
+    /* 加个类，让整个游戏在容器里垂直居中 —— 试验台给的空间高，
+       不加的话游戏全浮在顶部、下面空一大片 */
+    root.classList.add('stRoot');
+
     root.innerHTML =
       '<div class="stTop">' +
         '<span id="stInfo"></span>' +
@@ -290,6 +294,8 @@ LG.register({
     /* ── 样式 ── */
     var STYLE = document.createElement('style');
     STYLE.textContent =
+      '.stRoot{display:flex;flex-direction:column;justify-content:center;' +
+        'min-height:100%;position:relative}' +
       '.stTop{display:flex;align-items:center;gap:1vmin;padding:0 1vmin .8vmin}' +
       '.stTop #stInfo{flex:1;font-size:2.7vmin;color:#cfd8e6;font-weight:700}' +
       '.stTop #stInfo b{color:#ffd166;font-size:3.3vmin}' +
@@ -345,6 +351,7 @@ LG.register({
         if (flashTimer) clearTimeout(flashTimer);
         try { STYLE.remove(); } catch (e) {}
         try { LG.speech.cancel(); } catch (e) {}
+        try { root.classList.remove('stRoot'); } catch (e) {}
       }
     };
   }
