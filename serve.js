@@ -38,6 +38,23 @@ const srv = http.createServer((req, res) => {
     res.writeHead(403); return res.end('forbidden');
   }
   fs.stat(fp, (err, st) => {
+    /* 目录没有默认页的话 /demo/ 会 404 —— 之前就是这样把「玩法试验台」弄丢的。
+       补一条：目录自动找 index.html。 */
+    if (!err && st.isDirectory()) {
+      const idx = path.join(fp, 'index.html');
+      return fs.stat(idx, (e2, s2) => {
+        if (e2 || !s2.isFile()) {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          return res.end('404 ' + rel);
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Length': s2.size,
+          'Cache-Control': 'no-cache'
+        });
+        fs.createReadStream(idx).pipe(res);
+      });
+    }
     if (err || !st.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('404 ' + rel);

@@ -65,7 +65,7 @@ textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px
   #top{padding:10px 10px 6px;gap:8px}
   #logo{font-size:18px;letter-spacing:0;white-space:nowrap;flex:0 0 auto}
   #dictName{font-size:12px;max-width:32vw;min-width:0;overflow:hidden}
-  #btnDict,#btnBook{font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap;flex:0 0 auto}
+  #btnDict,#btnBook,#btnDemo{font-size:12px;padding:5px 9px;border-radius:7px;white-space:nowrap;flex:0 0 auto}
   #petBadge{flex:0 0 auto}
   #petLv{font-size:11px}
   #goal{font-size:13px;min-height:18px;padding:0 10px 4px}
@@ -251,6 +251,8 @@ textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px
     <button id="petBadge" style="padding:.8vmin 1.6vmin;display:flex;align-items:center;gap:.6vmin"><canvas id="petIcon" width="48" height="48" style="width:5vmin;height:5vmin"></canvas><span id="petLv" style="font-size:2.4vmin;font-weight:900">Lv1</span></button>
 <button id="btnBook">错题本</button>
 <button id="btnDict">词库</button>
+<!-- 试验台的入口：以前这个页面只能手敲 /demo/，等于没有 -->
+<button id="btnDemo" onclick="location.href='./demo/'">试验台</button>
   </header>
   <div id="goal"></div>
   <nav id="menu"></nav>

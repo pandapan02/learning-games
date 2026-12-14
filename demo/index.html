@@ -57,6 +57,49 @@
 var LG = { games: [], register: function (def) { LG.games.push(def); } };
 /* 这个页在 /demo/ 下，资源要从上一级找 */
 LG.assetBase = '../runner-assets/';
+
+/* ── 发音：玩法现在都靠这两个，缺了会报「LG.spkHTML is not a function」──
+   试验台不预生成音频，直接用浏览器语音。系统没装英文语音包时给出提示。 */
+LG.speech = {
+  speak: function (text, opt) {
+    try {
+      if (!('speechSynthesis' in window)) return false;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text == null ? '' : text));
+      u.lang = 'en-US';
+      u.rate = (opt && opt.rate) || 0.92;
+      var vs = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < vs.length; i++) {
+        if (/^en/i.test(vs[i].lang)) { u.voice = vs[i]; break; }
+      }
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  },
+  cancel: function () { try { window.speechSynthesis.cancel(); } catch (e) {} },
+  hint: function () { return '这台设备好像没装英文语音，装一个就能听'; }
+};
+
+/* 喇叭图标，跟正式壳 (shell.js) 里的写法保持一致 */
+LG.spkHTML = function (word, size) {
+  var w = String(word == null ? '' : word).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return '<i class="lgSpk" data-say="' + w + '" role="button" tabindex="0" title="读一遍"' +
+    ' style="--sz:' + (size || 5) + 'vmin" aria-label="读一遍 ' + w + '">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M4 9.5v5h3.2L12 18V6L7.2 9.5H4z" fill="currentColor"/>' +
+    '<path d="M15.2 8.6a4.6 4.6 0 0 1 0 6.8M17.8 6.2a8 8 0 0 1 0 11.6" ' +
+    'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' +
+    '</svg></i>';
+};
+
+/* 事件委托：所有 [data-say] 点一下就念，玩法不用管 */
+document.addEventListener('click', function (e) {
+  var t = e.target && e.target.closest ? e.target.closest('[data-say]') : null;
+  if (!t) return;
+  e.preventDefault();
+  LG.speech.speak(t.getAttribute('data-say'));
+});
 </script>
 
 <!-- Phaser 放在 runner / adventure 之前；没有它那两个会走降级分支 -->
