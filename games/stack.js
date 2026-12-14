@@ -26,12 +26,13 @@ LG.register({
   mount: function (root, ctx) {
     /* 每关：几组词、几列、槽位几格 */
     var LEVELS = [
-      { pairs: 3, cols: 3, slots: 4 },
-      { pairs: 4, cols: 4, slots: 5 },
-      { pairs: 5, cols: 5, slots: 5 },
-      { pairs: 6, cols: 4, slots: 5 }
+      /* sec = 0 表示不限时。第 1 关让人摸清规则，从第 2 关开始掐表。 */
+      { pairs: 4,  cols: 4, slots: 4, sec: 0  },
+      { pairs: 6,  cols: 4, slots: 3, sec: 60 },
+      { pairs: 8,  cols: 5, slots: 3, sec: 75 },
+      { pairs: 10, cols: 5, slots: 3, sec: 90 }
     ];
-    var TOTAL_PAIRS = 18;
+    var TOTAL_PAIRS = 28;
 
     var level = 0;              /* 当前第几关（0 基） */
     var cards = [];
@@ -42,6 +43,7 @@ LG.register({
     var levelDone = 0;
     var allWords = [];
     var shuffleLeft = 3, undoLeft = 3;
+    var tickId = null, tLeft = 0;      /* 本关剩余秒数，0 = 不限时 */
 
     /* 加个类，让整个游戏在容器里垂直居中 —— 试验台给的空间高，
        不加的话游戏全浮在顶部、下面空一大片 */
@@ -114,6 +116,7 @@ LG.register({
       }
       cards.forEach(function (c, idx) { c.id = 'k' + li + '_' + idx; c.el = null; });
       levelDone = 0;
+      startTick(cfg);
     }
 
     /* ── 画 ── */
@@ -140,10 +143,17 @@ LG.register({
 
     function paintInfo() {
       var cfg = LEVELS[level];
+      var tShow = '';
+      if (cfg.sec) {
+        var mm = Math.floor(Math.max(0, tLeft) / 60);
+        var ss = Math.max(0, tLeft) % 60;
+        tShow = '<span class="stClock' + (tLeft <= 10 ? ' urgent' : '') + '">⏱ ' +
+          mm + ':' + (ss < 10 ? '0' : '') + ss + '</span>';
+      }
       elInfo.innerHTML =
         '第 <b>' + (level + 1) + '</b> / ' + LEVELS.length + ' 关' +
         '　本关 ' + levelDone + '/' + cfg.pairs + ' 组' +
-        (wrong ? '　错 ' + wrong : '');
+        (wrong ? '　错 ' + wrong : '') + tShow;
       btnShuffle.textContent = '洗牌 ' + shuffleLeft;
       btnUndo.textContent = '撤回 ' + undoLeft;
       btnShuffle.disabled = shuffleLeft <= 0 || over || busy;
@@ -165,6 +175,27 @@ LG.register({
         elSlot.appendChild(d);
       }
       elSlot.classList.toggle('danger', slot.length >= cfg.slots - 1);
+    }
+
+    function stopTick() {
+      if (tickId) { clearInterval(tickId); tickId = null; }
+    }
+
+    function startTick(cfg) {
+      stopTick();
+      tLeft = cfg.sec || 0;
+      if (!tLeft) return;
+      tickId = setInterval(function () {
+        if (over || busy) return;
+        tLeft--;
+        paintInfo();
+        if (tLeft <= 0) {
+          stopTick();
+          wrong++;
+          slot.forEach(function (c) { try { ctx.onResult(c.word.name, false); } catch (e) {} });
+          failLevel('时间到');
+        }
+      }, 1000);
     }
 
     var flashTimer = null;
@@ -227,6 +258,7 @@ LG.register({
     /* ── 过关 ── */
     function nextLevel() {
       busy = true;
+      stopTick();
       var last = level >= LEVELS.length - 1;
       if (last) {
         flash('全部通关！共配了 ' + solvedPairs + ' 组', 2200);
@@ -243,9 +275,10 @@ LG.register({
     }
 
     /* ── 本关失败：不整局结束，重来这一关 ── */
-    function failLevel() {
+    function failLevel(why) {
       busy = true;
-      flash('槽位满了，这一关重来', 1600);
+      stopTick();
+      flash((why || '槽位满了') + '，这一关重来', 1600);
       setTimeout(function () {
         buildLevel(level);
         paint();
@@ -304,7 +337,7 @@ LG.register({
         'cursor:pointer;font-family:inherit}' +
       '.stBtn:disabled{opacity:.32;cursor:not-allowed}' +
       /* 棋盘：CSS 网格，牌铺开不叠，单词才看得清 */
-      '.stBoard{display:grid;gap:1.1vmin;width:min(88vw,72vmin);height:min(30vh,32vmin);margin:0 auto}' +
+      '.stBoard{display:grid;gap:1vmin;width:min(88vw,74vmin);height:min(38vh,44vmin);margin:0 auto}' +
       '.stCard{position:relative;width:100%;height:100%;border-radius:1.5vmin;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;line-height:1.15;cursor:pointer;transition:transform .08s;padding:.6vmin;box-sizing:border-box;overflow:hidden;box-shadow:0 1vmin 2vmin rgba(0,0,0,.35)}' +
       '.stCard span{display:block;width:100%;padding:0 .4vmin;word-break:break-word}' +
       '.stCard.en{background:#1e4a6e;border:2px solid #5bb8ff;color:#dff0ff}' +
@@ -322,6 +355,8 @@ LG.register({
       '.stSlotCell.has{border-style:solid}' +
       '.stSlotCell.en{background:#1e4a6e;border-color:#5bb8ff;color:#dff0ff}' +
       '.stSlotCell.zh{background:#4a3a1e;border-color:#e8b34a;color:#ffeec8}' +
+      '.stClock{margin-left:1.4vmin;font-size:2.7vmin;color:#8ed8ff;font-weight:900}' +
+      '.stClock.urgent{color:#ff5c6c}' +
       '.stLevel{display:flex;gap:.9vmin;justify-content:center;align-items:center;margin:0 0 .7vmin}' +
       '.stLevel i{width:3.2vmin;height:.8vmin;border-radius:.5vmin;background:#2a3646}' +
       '.stLevel i.done{background:#3ddc97}' +
@@ -348,6 +383,7 @@ LG.register({
     return {
       destroy: function () {
         over = true;
+        stopTick();
         if (flashTimer) clearTimeout(flashTimer);
         try { STYLE.remove(); } catch (e) {}
         try { LG.speech.cancel(); } catch (e) {}
