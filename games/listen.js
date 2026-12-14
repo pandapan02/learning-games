@@ -36,8 +36,10 @@ LG.register({
 
     /* 从词库里取本局的词：打乱、去重、按 roundSize 截断 */
     function buildQueue() {
+      /* 只出单个词：短语没有预生成 mp3，会退回系统语音，
+         一半 mp3 一半合成音，学生听着就是「对不上」。 */
       var all = (ctx.dict || []).filter(function (w) {
-        return w && w.name && /^[A-Za-z]/.test(w.name);
+        return w && w.name && /^[A-Za-z]{2,}$/.test(w.name);
       });
       if (!all.length) return [];
       var cp = all.slice();
@@ -70,8 +72,11 @@ LG.register({
       cur = queue.pop();
 
       /* 干扰项从全词库里挑，不在本局词表里也不要紧 —— 干扰词越多越不容易蒙 */
+      /* 干扰项也只要单个词 —— 混进一个带空格的长短语，答案就暴露了 */
       var d = (ctx.dict || []);
-      var pool = d.filter(function (x) { return x.name !== cur.name; });
+      var pool = d.filter(function (x) {
+        return x.name !== cur.name && /^[A-Za-z]{2,}$/.test(x.name || '');
+      });
       var opts = [cur];
       while (opts.length < 4 && pool.length) {
         opts.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);

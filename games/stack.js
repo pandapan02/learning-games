@@ -26,10 +26,10 @@ LG.register({
   mount: function (root, ctx) {
     /* 每关：几组词、几列、槽位几格 */
     var LEVELS = [
-      { pairs: 3, cols: 3, slots: 5 },
-      { pairs: 4, cols: 4, slots: 7 },
-      { pairs: 5, cols: 5, slots: 7 },
-      { pairs: 6, cols: 4, slots: 7 }
+      { pairs: 3, cols: 3, slots: 4 },
+      { pairs: 4, cols: 4, slots: 5 },
+      { pairs: 5, cols: 5, slots: 5 },
+      { pairs: 6, cols: 4, slots: 5 }
     ];
     var TOTAL_PAIRS = 18;
 
