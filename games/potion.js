@@ -1,513 +1,473 @@
-﻿/* ══════════ 消除实验室：三消 + 单词大招 ══════════
+/* ══════════ 消除实验室：三消 + 拼词大招 ══════════
 
-   机制（Panda 定的）：
-   棋盘方块是字母，凑 3 个相同字母消除。
-   其中某一块会带「词头」——显示某个单词的中文（比如「苹果」）。
-   消掉含词头的那一组 → 弹出单词挑战 → 答对才放大招，答错只是没放出来。
+   按 Panda 定的机制重写（2026-12-14）：
 
-   为什么字母池不是 26 个：
-   英文首字母分布极不均匀（s/c/p 一大堆，q/z/x 几乎没有），
-   26 种方块的三消是死的 —— 有些字母永远凑不齐。
-   所以从整个词库的首字母里取出现最多的 6 个当方块种类，保证随时凑得出来。
+     ① 顺序不是门槛 —— 不按顺序消照样能消、照样扣血
+     ② 只有「按顺序消到目标字母」才算拼词进度
+     ③ 词拼完 → 攒一个道具
+     ④ 道具放大招扣 3 血；随便消扣 1 血
+     ⑤ 后面关卡血量加大、道具变多
 
-   为什么词头词从「当前单元」取：
-   方块种类要全局稳定（不然棋盘会变），但练的词要跟学生正在学的一致。
-   所以字母池全局取，词头词按本次会话选定的单元取。
+   为什么这么设计：
+     旧版消到词头会弹窗答题，把消除节奏打断。
+     新版把目标词挂在道具旁边常驻显示，「拼词」变成一直看得见的目标，
+     不需要任何弹窗。玩家一直在消，只是消得聪明的时候有额外回报。
 
-   答错的代价：没有。三消的节奏已经够紧张，答错就是大招没放出来，回棋盘继续。
-*/
+   交互：点一个字母块，它和上下左右连成一片的同字母 ≥3 个就整片消掉。
+   比交换式快，孩子不用学「怎么换」。 */
+
 LG.register({
   id: 'potion',
   kind: 'game',
   name: '🧪 消除实验室',
   icon: '🧪',
-  goal: '在限定时间里打掉药水怪，消字母攒伤害，凑出词头放大招',
-  desc: '三消凑三个相同字母；带词头的方块消掉后答对单词就能放大招',
+  goal: '消字母打掉 BOSS 的血；按顺序凑出目标词的字母，攒道具放大招',
+  desc: '点字母块，连成 3 个以上同字母就一起消。消到目标词当前要的字母才算拼词进度；拼完一个词攒一个道具，道具扣 3 血',
   subjects: ['en'],
 
   mount: function (root, ctx) {
-    var N = 7;                    /* 棋盘 7×7 */
-    var BOSS_HP = 800;
-    var TIME_LIMIT = 90;          /* 秒 */
-    var TILE_TYPES = 6;
-    var WORD_CHANCE = 0.13;       /* 每次补新块时变成词头方块的概率 */
+    var N = 7;                 /* 棋盘 7×7 */
+    var DMG_NORMAL = 1;        /* 普通消扣多少血 */
+    var DMG_ITEM = 3;          /* 道具扣多少血 */
+    var HEARTS = 5;            /* 点不满 3 个算手滑，扣一条命 */
 
-    var board = [];               /* board[r][c] = { ch, word|null, uid } */
-    var letters = [];             /* 6 个字母 */
-    var letterWords = {};         /* 字母 -> 该字母开头的词数组（全词库） */
-    var unitWords = [];           /* 当前单元的词（词头从这里取） */
-    var selected = null;
-    var bossHp = BOSS_HP, hearts = 5;
-    var tLeft = TIME_LIMIT, timer = null;
-    var busy = false, over = false;
-    var combo = 0, maxCombo = 0, right = 0, asked = 0;
-    var uid = 1;
-    var curUnitName = '';
-
-    /* ── 选词 ── */
-    function buildPools() {
-      var all = (ctx.dict || []).filter(function (w) {
-        return w && /^[A-Za-z]{3,}$/.test(w.name || '');
-      });
-      /* 首字母 -> 词 */
-      letterWords = {};
-      all.forEach(function (w) {
-        var ch = w.name[0].toLowerCase();
-        (letterWords[ch] = letterWords[ch] || []).push(w);
-      });
-      /* 取出现最多的 6 个字母 —— 保证棋盘上凑得齐 */
-      letters = Object.keys(letterWords)
-        .sort(function (a, b) { return letterWords[b].length - letterWords[a].length; })
-        .slice(0, TILE_TYPES);
-      if (letters.length < 3) {
-        /* 词库太小，退化用固定字母 */
-        letters = ['a', 'e', 'i', 'o', 'u', 's'].slice(0, Math.max(3, letters.length));
-      }
-
-      /* 词头词：优先取一个单元，让练的词有主题 */
-      var byUnit = {};
-      all.forEach(function (w) {
-        if (w.unit == null) return;
-        (byUnit[w.unit] = byUnit[w.unit] || []).push(w);
-      });
-      var us = Object.keys(byUnit);
-      if (us.length) {
-        var u = us[Math.random() * us.length | 0];
-        curUnitName = '第 ' + u + ' 单元';
-        unitWords = byUnit[u];
-      } else {
-        unitWords = all;
-      }
-      /* 词头只能挂到棋盘上存在的字母上，否则永远消不掉 */
-      unitWords = unitWords.filter(function (w) {
-        return letters.indexOf(w.name[0].toLowerCase()) >= 0;
-      });
-      if (!unitWords.length) unitWords = all;
-    }
-
-    function pickWordHead() {
-      var pool = unitWords.length ? unitWords : (ctx.dict || []);
-      if (!pool.length) return null;
-      return pool[Math.random() * pool.length | 0];
-    }
-
-    /* ── 棋盘 ── */
-    function rndLetter() { return letters[Math.random() * letters.length | 0]; }
-
-    function makeTile(forceNoWord) {
-      return {
-        ch: rndLetter(),
-        word: (!forceNoWord && Math.random() < WORD_CHANCE) ? pickWordHead() : null,
-        uid: uid++
-      };
-    }
-
-    /* 找一个不会立刻三连的字母 */
-    function safeLetter(r, c) {
-      var bad = {};
-      if (c >= 2 && board[r][c - 1] && board[r][c - 2] &&
-          board[r][c - 1].ch === board[r][c - 2].ch) bad[board[r][c - 1].ch] = 1;
-      if (r >= 2 && board[r - 1] && board[r - 1][c] && board[r - 2] && board[r - 2][c] &&
-          board[r - 1][c].ch === board[r - 2][c].ch) bad[board[r - 1][c].ch] = 1;
-      var pool = letters.filter(function (x) { return !bad[x]; });
-      if (!pool.length) pool = letters;
-      return pool[Math.random() * pool.length | 0];
-    }
-
-    function buildBoard() {
-      board = [];
-      for (var r = 0; r < N; r++) {
-        board[r] = [];
-        for (var c = 0; c < N; c++) {
-          board[r][c] = {
-            ch: safeLetter(r, c),
-            word: null,
-            uid: uid++
-          };
-        }
-      }
-      /* 开局放 3 个词头：一上来就得让玩家看见目标，否则前 20 秒不知道在干嘛 */
-      for (var k = 0; k < 3; k++) {
-        var rr = Math.random() * N | 0, cc = Math.random() * N | 0;
-        board[rr][cc].word = pickWordHead();
-      }
-    }
-
-    /* ── 找三连 ── */
-    function findMatches() {
-      var hit = {};   /* "r,c" -> true */
-      var r, c, i;
-      for (r = 0; r < N; r++) {
-        var run = 1;
-        for (c = 1; c <= N; c++) {
-          var same = c < N && board[r][c] && board[r][c - 1] &&
-                     board[r][c].ch === board[r][c - 1].ch;
-          if (same) { run++; }
-          else {
-            if (run >= 3) for (i = c - run; i < c; i++) hit[r + ',' + i] = 1;
-            run = 1;
-          }
-        }
-      }
-      for (c = 0; c < N; c++) {
-        var run2 = 1;
-        for (r = 1; r <= N; r++) {
-          var same2 = r < N && board[r] && board[r - 1] &&
-                      board[r][c] && board[r - 1][c] &&
-                      board[r][c].ch === board[r - 1][c].ch;
-          if (same2) { run2++; }
-          else {
-            if (run2 >= 3) for (i = r - run2; i < r; i++) hit[i + ',' + c] = 1;
-            run2 = 1;
-          }
-        }
-      }
-      return hit;
-    }
-
-    function hasAnyMatch() {
-      return Object.keys(findMatches()).length > 0;
-    }
-
-    /* ── 渲染 ── */
-    var COLORS = [
-      'linear-gradient(160deg,#ff8a5c,#e8503a)',
-      'linear-gradient(160deg,#ffd166,#f0a500)',
-      'linear-gradient(160deg,#7be495,#2fa66a)',
-      'linear-gradient(160deg,#66d3ff,#1f7fc4)',
-      'linear-gradient(160deg,#b78cff,#6b3fd4)',
-      'linear-gradient(160deg,#ff9ad5,#c4308c)'
+    /* 每关：BOSS 血量、几个目标词、限时。
+       血量按「拼完所有词（每个词换 1 个道具）+ 剩下的普通消」刚好打平设计。 */
+    var LEVELS = [
+      { hp: 15, words: 3, sec: 100 },
+      { hp: 24, words: 4, sec: 105 },
+      { hp: 34, words: 5, sec: 110 }
     ];
 
-    function colorOf(ch) {
-      var i = letters.indexOf(ch);
-      return COLORS[(i < 0 ? 0 : i) % COLORS.length];
+    var level = 0;
+    var board = [];            /* board[r][c] = 字母 */
+    var bossHp = 0, maxHp = 0;
+    var hearts = HEARTS;
+    var tLeft = 0, tickId = null;
+    var words = [];            /* 本关的目标词 */
+    var wi = 0;                /* 当前第几个词 */
+    var prog = 0;              /* 当前词点亮到第几位 */
+    var items = 0;             /* 道具（大招）个数 */
+    var over = false, busy = false;
+    var score = 0, cleared = 0, spellOk = 0, miss = 0;
+
+    /* ── 选目标词：优先 3-7 个字母的单个词 ── */
+    function pickWords(n) {
+      var all = (ctx.dict || []).filter(function (w) {
+        return w && /^[A-Za-z]{3,7}$/.test(w.name || '');
+      });
+      if (all.length < n) {
+        all = (ctx.dict || []).filter(function (w) {
+          return w && /^[A-Za-z]{2,}$/.test(w.name || '');
+        });
+      }
+      if (!all.length) return [];
+      for (var i = all.length - 1; i > 0; i--) {
+        var j = Math.random() * (i + 1) | 0;
+        var t = all[i]; all[i] = all[j]; all[j] = t;
+      }
+      var out = [];
+      for (var k = 0; k < n; k++) out.push(all[k % all.length]);
+      return out;
     }
 
-    /* 先把 DOM 塞进去，再取元素引用。
-       顺序反了的话 querySelector 全是 null，paint() 会静默失败，棋盘一块都不画
-       —— 第一版就是这么坏的，测试里方块数是 0。 */
+    /* ── 棋盘字母池：目标词里的字母 + 2 个干扰字母 ── */
+    var FILLERS = 'bcdfghjkmnqrstvwxyz'.split('');
+    function currentLetters() {
+      var w = words[wi];
+      if (!w) return FILLERS.slice(0, 4);
+      var set = {};
+      String(w.name).toLowerCase().split('').forEach(function (ch) { set[ch] = 1; });
+      var arr = Object.keys(set);
+      var guards = FILLERS.filter(function (c) { return !set[c]; });
+      for (var i = guards.length - 1; i > 0; i--) {
+        var j = Math.random() * (i + 1) | 0;
+        var t = guards[i]; guards[i] = guards[j]; guards[j] = t;
+      }
+      return arr.concat(guards.slice(0, 2));
+    }
+
+    function randLetter() {
+      var pool = currentLetters();
+      return pool[Math.random() * pool.length | 0].toUpperCase();
+    }
+
+    function needLetter() {
+      var w = words[wi];
+      if (!w) return null;
+      return String(w.name).toLowerCase().charAt(prog) || null;
+    }
+
+    /* ── 造棋盘 ── */
+    function makeBoard() {
+      board = [];
+      for (var r = 0; r < N; r++) {
+        board.push([]);
+        for (var c = 0; c < N; c++) board[r].push(randLetter());
+      }
+      /* 目标字母至少放 5 个，不然拼不动 */
+      var need = needLetter();
+      if (need) {
+        for (var k = 0; k < 5; k++) {
+          var rr = Math.random() * N | 0, cc = Math.random() * N | 0;
+          board[rr][cc] = need.toUpperCase();
+        }
+      }
+      var tries = 0;
+      while (!hasMove() && tries++ < 20) {
+        for (var r2 = 0; r2 < N; r2++) {
+          for (var c2 = 0; c2 < N; c2++) board[r2][c2] = randLetter();
+        }
+      }
+      ensureNeedTriple();
+    }
+
+    /* ── 连通块：同字母上下左右连成一片 ── */
+    function groupAt(r, c) {
+      var ch = board[r][c];
+      if (!ch) return [];
+      var seen = {}, out = [], stack = [[r, c]];
+      seen[r + ',' + c] = 1;
+      while (stack.length) {
+        var p = stack.pop();
+        out.push(p);
+        var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (var i = 0; i < 4; i++) {
+          var nr = p[0] + dirs[i][0], nc = p[1] + dirs[i][1];
+          if (nr < 0 || nc < 0 || nr >= N || nc >= N) continue;
+          if (seen[nr + ',' + nc]) continue;
+          if (board[nr][nc] !== ch) continue;
+          seen[nr + ',' + nc] = 1;
+          stack.push([nr, nc]);
+        }
+      }
+      return out;
+    }
+
+    function hasMove() {
+      for (var r = 0; r < N; r++) {
+        for (var c = 0; c < N; c++) {
+          if (board[r][c] && groupAt(r, c).length >= 3) return true;
+        }
+      }
+      return false;
+    }
+
+    /* 盘上是否已经有一组「≥3 连」的目标字母。
+       点消要的是相邻同字母，目标字母散着放没用 —— 必须连成一片才拼得动。 */
+    function hasNeedTriple() {
+      var need = needLetter();
+      if (!need) return true;
+      var up = need.toUpperCase();
+      for (var r = 0; r < N; r++) {
+        for (var c = 0; c < N; c++) {
+          if (board[r][c] === up && groupAt(r, c).length >= 3) return true;
+        }
+      }
+      return false;
+    }
+
+    /* 没有就强行造一个横三。这是保证「这一关一定能推进」的兜底。 */
+    function ensureNeedTriple() {
+      var need = needLetter();
+      if (!need) return;
+      if (hasNeedTriple()) return;
+      var up = need.toUpperCase();
+      var r = Math.random() * N | 0;
+      var c = Math.random() * (N - 2) | 0;
+      board[r][c] = up;
+      board[r][c + 1] = up;
+      board[r][c + 2] = up;
+    }
+
+    /* ── 页面骨架 ── */
+    root.classList.add('poRoot');
     root.innerHTML =
       '<div class="poTop">' +
-        '<div class="poBossBar"><div id="poBossFill"></div></div>' +
-        '<div class="poStats"><span id="poHp"></span><span id="poTime"></span><span id="poCombo"></span></div>' +
+        '<div class="poBoss"><i id="poFill"></i><span id="poHp"></span></div>' +
+        '<div class="poMeta"><span id="poHearts"></span><span id="poTime"></span><span id="poLv"></span></div>' +
       '</div>' +
-      '<div id="poMsg" class="poMsg"></div>' +
+      '<div class="poWord">' +
+        '<div class="pwTarget" id="poTarget"></div>' +
+        '<button class="pwItem" id="poItem">大招 0</button>' +
+      '</div>' +
       '<div id="poBoard" class="poBoard"></div>' +
-      '<div id="poAsk" class="poAsk"></div>';
+      '<div id="poMsg" class="poMsg"></div>';
 
     var elBoard = root.querySelector('#poBoard');
-    var elBoss = root.querySelector('#poBossFill');
+    var elFill = root.querySelector('#poFill');
     var elHp = root.querySelector('#poHp');
+    var elHearts = root.querySelector('#poHearts');
     var elTime = root.querySelector('#poTime');
-    var elCombo = root.querySelector('#poCombo');
+    var elLv = root.querySelector('#poLv');
+    var elTarget = root.querySelector('#poTarget');
+    var elItem = root.querySelector('#poItem');
     var elMsg = root.querySelector('#poMsg');
-    var elAsk = root.querySelector('#poAsk');
 
-    function paint() {
+    /* ── 画 ── */
+    function paintBoard() {
+      var need = needLetter() ? needLetter().toUpperCase() : '';
       elBoard.innerHTML = '';
       for (var r = 0; r < N; r++) {
         for (var c = 0; c < N; c++) {
-          var t = board[r][c];
           var d = document.createElement('div');
-          var isSel = selected && selected.r === r && selected.c === c;
-          d.className = 'poTile' + (isSel ? ' sel' : '') + (t.word ? ' word' : '') + (t.gone ? ' gone' : '');
-          d.style.background = colorOf(t.ch);
-          d.setAttribute('data-r', r);
-          d.setAttribute('data-c', c);
-          var inner = '<span class="poCh">' + t.ch.toUpperCase() + '</span>';
-          if (t.word) {
-            /* 中文只取第一个义项：词库里有「(使)破碎, (使)损坏」这种多义写法，
-               方块上放不下，截到第一个逗号就够了 */
-            var mean = ((t.word.trans && t.word.trans[0]) || '').split(/[,，;；]/)[0];
-            inner += '<span class="poMean">' + mean + '</span>';
-          }
-          d.innerHTML = inner;
+          var ch = board[r][c] || '';
+          d.className = 'poTile' + (ch && ch === need ? ' want' : '') + (ch ? '' : ' empty');
+          d.textContent = ch;
           d.onclick = (function (rr, cc) { return function () { tap(rr, cc); }; })(r, c);
           elBoard.appendChild(d);
         }
       }
-      elBoss.style.width = Math.max(0, bossHp / BOSS_HP * 100) + '%';
-      elBoss.textContent = Math.max(0, bossHp) + ' / ' + BOSS_HP;
-      elHp.textContent = '';
-      for (var i = 0; i < 5; i++) elHp.textContent += (i < hearts ? '♥' : '♡');
-      elTime.textContent = tLeft + 's';
-      elCombo.textContent = combo > 1 ? ('连锁 ×' + combo) : '';
     }
 
-    function msg(text, color) {
-      elMsg.textContent = text || '';
-      elMsg.style.color = color || '#3ddc97';
-      if (text) {
-        clearTimeout(msg._t);
-        msg._t = setTimeout(function () { elMsg.textContent = ''; }, 1400);
+    function paintHud() {
+      elFill.style.width = Math.max(0, bossHp / maxHp * 100) + '%';
+      elHp.textContent = Math.max(0, bossHp) + ' / ' + maxHp;
+      elHearts.textContent = '得分 ' + score;
+      elTime.textContent = '⏱ ' + tLeft + 's';
+      elTime.className = tLeft <= 15 ? 'urgent' : '';
+      elLv.textContent = '第 ' + (level + 1) + '/' + LEVELS.length + ' 关';
+      paintTarget();
+    }
+
+    /* 目标词常驻在道具旁边：已点亮变绿，当前要的高亮 */
+    function paintTarget() {
+      var w = words[wi];
+      if (!w) { elTarget.innerHTML = '<b>词都拼完了</b>'; return; }
+      var name = String(w.name);
+      var zh = w.trans && w.trans[0] ? String(w.trans[0]).split(/[,，;；、]/)[0].trim() : '';
+      var cells = '';
+      for (var i = 0; i < name.length; i++) {
+        var cls = i < prog ? 'done' : (i === prog ? 'now' : '');
+        cells += '<i class="' + cls + '">' + name.charAt(i) + '</i>';
       }
+      elTarget.innerHTML =
+        '<span class="pwZh">' + zh + '</span>' +
+        '<span class="pwEn">' + name + '</span>' +
+        '<span class="pwCells">' + cells + '</span>' +
+        '<span class="pwCnt">' + (wi + 1) + '/' + words.length + '</span>';
+      elItem.textContent = '大招 ' + items;
+      elItem.disabled = items <= 0 || over || busy;
+      elItem.classList.toggle('ready', items > 0);
     }
 
-    function sleep(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+    var flashTimer = null;
+    function flash(msg, ms) {
+      elMsg.textContent = msg;
+      elMsg.classList.add('on');
+      if (flashTimer) clearTimeout(flashTimer);
+      flashTimer = setTimeout(function () { elMsg.classList.remove('on'); }, ms || 1200);
+    }
 
-    /* ── 交互 ── */
+    /* ── 点一个字母块 ── */
     function tap(r, c) {
-      if (busy || over) return;
-      if (!selected) { selected = { r: r, c: c }; paint(); return; }
-      var sr = selected.r, sc = selected.c;
-      if (sr === r && sc === c) { selected = null; paint(); return; }
-      var adjacent = Math.abs(sr - r) + Math.abs(sc - c) === 1;
-      if (!adjacent) { selected = { r: r, c: c }; paint(); return; }
-      swapAndCheck(sr, sc, r, c);
-    }
-
-    async function swapAndCheck(r1, c1, r2, c2) {
-      busy = true;
-      var a = board[r1][c1], b = board[r2][c2];
-      board[r1][c1] = b; board[r2][c2] = a;
-      selected = null;
-      paint();
-      var m = findMatches();
-      if (!Object.keys(m).length) {
-        /* 换回来 */
-        board[r1][c1] = a; board[r2][c2] = b;
-        paint();
-        msg('这样消不掉', '#ff8fa0');
-        busy = false;
+      if (over || busy) return;
+      if (!board[r][c]) return;
+      var g = groupAt(r, c);
+      if (g.length < 3) {
+        /* 不扣命。这个模式下不在三连里的块占六成多，扣命等于玩不了。
+           失败压力交给倒计时。 */
+        miss++;
+        flash('要连成 3 个以上才能消');
         return;
       }
-      await sleep(120);
-      await settleLoop();
+      clearGroup(g);
+    }
+
+    function clearGroup(g) {
+      busy = true;
+      var ch = board[g[0][0]][g[0][1]];
+      var lower = ch.toLowerCase();
+      var cnt = g.length;
+
+      bossHp -= DMG_NORMAL;
+      score += cnt;
+      cleared += cnt;
+
+      /* 拼词进度：这一组的字母正好是目标词当前要的，才点亮。
+         连续相同的位一起点（apple 里的 p、p 一次点两位）。 */
+      var w = words[wi];
+      var gained = 0;
+      if (w && lower === needLetter()) {
+        var name = String(w.name).toLowerCase();
+        var can = 0;
+        for (var i = prog; i < name.length && name.charAt(i) === lower && can < cnt; i++) can++;
+        if (can > 0) { prog += can; gained = can; spellOk++; }
+      }
+
+      g.forEach(function (p) { board[p[0]][p[1]] = ''; });
+      dropAndFill();
+
+      var gotItem = false;
+      if (w && prog >= String(w.name).length) {
+        try { ctx.onResult(w.name, true); } catch (e) {}
+        if (wi < words.length - 1) {
+          wi++;
+          prog = 0;
+          items++;
+          gotItem = true;
+        } else {
+          paintBoard(); paintHud();
+          busy = false;
+          return finish(true);
+        }
+      }
+
+      paintBoard();
+      paintHud();
+
+      if (gotItem) flash('拼出 ' + (gotItem && w ? w.name : '') + '！攒到一个大招');
+      else if (gained) flash('+' + gained + ' 个字母');
+      else flash('扣 ' + DMG_NORMAL + ' 血');
+
+      if (bossHp <= 0) { busy = false; return finish(true); }
+
+      var tries = 0;
+      while (!hasMove() && tries++ < 20) {
+        for (var r2 = 0; r2 < N; r2++) {
+          for (var c2 = 0; c2 < N; c2++) board[r2][c2] = randLetter();
+        }
+      }
+      /* 拼词进度变了，目标字母跟着变 —— 重新保证有一组目标三连 */
+      ensureNeedTriple();
+      paintBoard();
       busy = false;
-      checkEnd();
+      /* busy 期间刷的 HUD 会把大招按钮设成 disabled，
+         busy 放开后必须再刷一次，否则大招一直点不动。 */
+      paintTarget();
     }
 
-    /* ── 消除 → 下落 → 补新 → 连锁 ── */
-    async function settleLoop() {
-      var chain = 0;
-      var pendingChallenges = [];
-
-      while (true) {
-        var m = findMatches();
-        var keys = Object.keys(m);
-        if (!keys.length) break;
-        chain++;
-        combo = chain;
-        if (chain > maxCombo) maxCombo = chain;
-
-        /* 收集这一轮要消的、带词头的块（连它这一轮消了几块一起记下来，
-           大招伤害按这个算，不能用后声明的变量） */
-        keys.forEach(function (k) {
-          var p = k.split(','), r = +p[0], c = +p[1];
-          var t = board[r][c];
-          if (t && t.word) pendingChallenges.push({ word: t.word, tiles: keys.length });
-        });
-
-        /* 标记消除 */
-        keys.forEach(function (k) {
-          var p = k.split(','), r = +p[0], c = +p[1];
-          if (board[r][c]) board[r][c].gone = true;
-        });
-        paint();
-        await sleep(180);
-
-        /* 伤害：普通三连按消除数算，连锁有加成 */
-        var dmg = Math.round(keys.length * 8 * (1 + (chain - 1) * 0.4));
-        bossHp -= dmg;
-        msg((chain > 1 ? ('连锁 ×' + chain + '  ') : '') + '-' + dmg, '#ffc857');
-
-        /* 下落 + 补新 */
-        dropAndFill(keys);
-        paint();
-        await sleep(200);
-        if (bossHp <= 0) break;
-      }
-
-      combo = 0;
-      paint();
-
-      /* 连锁结束后再逐个问词，不打断消除节奏 */
-      for (var i = 0; i < pendingChallenges.length; i++) {
-        if (over) break;
-        if (bossHp <= 0) break;
-        await askWord(pendingChallenges[i].word, pendingChallenges[i].tiles);
-      }
-    }
-
-    function dropAndFill(keys) {
-      var gone = {};
-      keys.forEach(function (k) { gone[k] = 1; });
+    /* 消掉的列往下落，顶部补新块。补块偏向目标字母，保证拼词有得凑。 */
+    function dropAndFill() {
+      var need = needLetter() ? needLetter().toUpperCase() : '';
       for (var c = 0; c < N; c++) {
         var col = [];
-        for (var r = N - 1; r >= 0; r--) {
-          if (!gone[r + ',' + c] && board[r][c] && !board[r][c].gone) col.push(board[r][c]);
+        for (var r = N - 1; r >= 0; r--) if (board[r][c]) col.push(board[r][c]);
+        while (col.length < N) {
+          if (need && Math.random() < 0.45) col.push(need);
+          else col.push(randLetter());
         }
-        for (var r2 = N - 1, i = 0; r2 >= 0; r2--, i++) {
-          if (i < col.length) {
-            col[i].gone = false;
-            board[r2][c] = col[i];
-          } else {
-            board[r2][c] = makeTile(false);
-          }
-        }
+        for (var r2 = N - 1, k = 0; r2 >= 0; r2--, k++) board[r2][c] = col[k];
       }
     }
 
-    /* ── 单词挑战 ── */
-    function askWord(word, tiles) {
-      return new Promise(function (resolve) {
-        asked++;
-        var all = (ctx.dict || []).filter(function (w) {
-          return w && w.name && w.name !== word.name && /^[A-Za-z]{3,}$/.test(w.name);
-        });
-        var opts = [word];
-        var guard = 0;
-        while (opts.length < 4 && guard++ < 80 && all.length) {
-          var o = all[Math.random() * all.length | 0];
-          if (opts.indexOf(o) < 0) opts.push(o);
-        }
-        for (var i = opts.length - 1; i > 0; i--) {
-          var j = Math.random() * (i + 1) | 0;
-          var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
-        }
+    /* ── 道具：大招扣 3 血 ── */
+    elItem.onclick = function () {
+      if (over || busy || items <= 0) return;
+      items--;
+      bossHp -= DMG_ITEM;
+      paintHud();
+      flash('大招！扣 ' + DMG_ITEM + ' 血', 900);
+      if (bossHp <= 0) finish(true);
+    };
 
-        elAsk.innerHTML =
-          '<div class="poAskBox">' +
-            '<div class="poAskTag">词头！答对放大招</div>' +
-            '<div class="poAskMean">' + ((word.trans && word.trans[0]) || '') + '</div>' +
-            '<div class="poAskOpts"></div>' +
-          '</div>';
-        elAsk.classList.add('on');
-        var box = elAsk.querySelector('.poAskOpts');
-
-        opts.forEach(function (o) {
-          var d = document.createElement('div');
-          d.className = 'poOpt';
-          d.textContent = o.name;
-          d.onclick = function () {
-            if (d.dataset.lock) return;
-            box.querySelectorAll('.poOpt').forEach(function (x) { x.dataset.lock = '1'; });
-            var ok = o.name === word.name;
-            d.classList.add(ok ? 'ok' : 'bad');
-            if (!ok) {
-              box.querySelectorAll('.poOpt').forEach(function (x) {
-                if (x.textContent === word.name) x.classList.add('ok');
-              });
-            }
-            ctx.onResult(word.name, ok, ok ? 2 : 0);
-            LG.speech.speak(word.name, ok ? null : { rate: 0.72 });
-            if (ok) {
-              right++;
-              /* 大招：按这一轮消掉的块数放大 */
-              var big = 120 + Math.round((tiles || 3) * 6);
-              bossHp -= big;
-              msg('大招！-' + big, '#ffd166');
-              clearAround();
-              paint();
-            } else {
-              msg('没放出来，继续', '#ff8fa0');
-            }
-            setTimeout(function () {
-              elAsk.classList.remove('on');
-              elAsk.innerHTML = '';
-              resolve();
-            }, ok ? 800 : 1300);
-          };
-          box.appendChild(d);
-        });
-      });
-    }
-
-    /* 大招效果：随机清掉中间一片 */
-    function clearAround() {
-      for (var r = 2; r < N - 1; r++) {
-        for (var c = 2; c < N - 1; c++) {
-          if (Math.random() < 0.55) board[r][c] = makeTile(false);
-        }
-      }
-    }
-
-    /* ── 结束 ── */
-    function checkEnd() {
-      if (over) return;
-      if (bossHp <= 0) { finish(true); return; }
-      if (hearts <= 0) { finish(false); return; }
-      if (tLeft <= 0) { finish(false); return; }
+    /* ── 开始一关 ── */
+    function startLevel(li) {
+      var cfg = LEVELS[li];
+      level = li;
+      maxHp = cfg.hp;
+      bossHp = cfg.hp;
+      tLeft = cfg.sec;
+      wi = 0;
+      prog = 0;
+      items = 0;
+      over = false;
+      busy = false;
+      words = pickWords(cfg.words);
+      makeBoard();
+      paintBoard();
+      paintHud();
+      if (tickId) clearInterval(tickId);
+      tickId = setInterval(function () {
+        if (over || busy) return;
+        tLeft--;
+        paintHud();
+        if (tLeft <= 0) { tLeft = 0; finish(false); }
+      }, 1000);
     }
 
     function finish(win) {
-      if (over) return;
+      var last = level >= LEVELS.length - 1;
+      if (win && !last) {
+        flash('第 ' + (level + 1) + ' 关通过！', 1300);
+        busy = true;
+        if (tickId) { clearInterval(tickId); tickId = null; }
+        setTimeout(function () { busy = false; startLevel(level + 1); }, 1400);
+        return;
+      }
       over = true;
-      if (timer) clearInterval(timer);
-      elAsk.classList.remove('on');
-      ctx.finish((win ? '打掉了！' : '时间到') +
-                 '　答对 ' + right + ' / ' + asked + '　最高连锁 ×' + maxCombo);
-      root.innerHTML =
-        '<div class="lgBox" style="justify-content:center">' +
-          '<div class="lgWord" style="font-size:6.4vmin">' + (win ? '打掉了！' : '再来一次') + '</div>' +
-          '<div class="lgPh" style="line-height:2">' +
-            '答对 ' + right + ' / ' + asked + '　最高连锁 ×' + maxCombo + '<br>' +
-            (win ? '药水怪已经被你放倒' : '还差 ' + Math.max(0, bossHp) + ' 血') +
-          '</div>' +
-        '</div>';
+      if (tickId) { clearInterval(tickId); tickId = null; }
+      paintHud();
+      ctx.finish((win ? '通关：' : '结束：') + '拼出 ' + spellOk + ' 次词进度，' +
+        '消了 ' + cleared + ' 个字母，得分 ' + score);
     }
 
-    /* ── 装配 ── */
-    buildPools();
-    buildBoard();
-    paint();
+    if (!pickWords(1).length) {
+      elBoard.innerHTML = '<div style="color:#ffb74d;font-size:3vmin;padding:3vmin">' +
+        '这个词库没有可用的词</div>';
+      return { destroy: function () { try { STYLE.remove(); } catch (e) {} } };
+    }
 
+    startLevel(0);
+
+    /* ── 样式 ── */
     var STYLE = document.createElement('style');
     STYLE.textContent =
-      '.poTop{padding:1vmin 0}' +
-      '.poBossBar{height:4.6vmin;border-radius:2.3vmin;background:#2a1a2e;overflow:hidden;' +
-        'border:2px solid #4a2f55;position:relative}' +
-      '#poBossFill{height:100%;width:100%;background:linear-gradient(90deg,#ff5c6c,#ffb74d);' +
-        'transition:width .25s;display:flex;align-items:center;justify-content:center;' +
-        'font-size:2.4vmin;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}' +
-      '.poStats{display:flex;justify-content:space-between;align-items:center;margin-top:1vmin;' +
-        'font-size:3.2vmin;font-weight:900}' +
-      '#poHp{color:#ff5c6c}#poTime{color:#7ec8ff}#poCombo{color:#ffc857;font-size:2.8vmin;min-width:12vmin;text-align:right}' +
-      '.poMsg{height:5vmin;display:flex;align-items:center;justify-content:center;' +
-        'font-size:3.6vmin;font-weight:900;transition:opacity .2s}' +
-      '.poBoard{display:grid;grid-template-columns:repeat(' + N + ',1fr);gap:.6vmin;' +
-        /* 宽度必须同时受高度约束，否则 7×7 的棋盘（每格 aspect-ratio:1）会把下半截顶出屏幕 */
-        'width:min(92vw,52vh,84vmin);margin:0 auto;touch-action:manipulation}' +
-      '.poTile{aspect-ratio:1;border-radius:1.4vmin;display:flex;flex-direction:column;' +
-        'align-items:center;justify-content:center;cursor:pointer;border:2px solid rgba(255,255,255,.16);' +
-        'transition:transform .12s,box-shadow .12s,opacity .15s;user-select:none;overflow:hidden}' +
-      '.poTile:active{transform:scale(.94)}' +
-      '.poCh{font-size:3.4vmin;font-weight:900;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.35);line-height:1}' +
-      '.poTile.sel{box-shadow:0 0 0 3px #fff,0 0 2vmin rgba(255,255,255,.6);transform:scale(1.06)}' +
-      '.poTile.gone{opacity:0;transform:scale(.5)}' +
-      '.poTile.word{border:3px solid #ffd166;box-shadow:0 0 1.6vmin rgba(255,209,102,.85)}' +
-      '.poMean{font-size:1.85vmin;color:#fff;font-weight:800;margin-top:.3vmin;' +
-        'background:rgba(0,0,0,.45);border-radius:.6vmin;padding:0 .4vmin;line-height:1.5;' +
-        'max-width:96%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.poAsk{position:fixed;inset:0;display:none;align-items:center;justify-content:center;' +
-        'background:rgba(6,10,16,.82);z-index:60;padding:4vmin}' +
-      '.poAsk.on{display:flex}' +
-      '.poAskBox{background:#1b2532;border:2.4px solid #ffd166;border-radius:2.4vmin;' +
-        'padding:3vmin;max-width:88vmin;width:100%;text-align:center}' +
-      '.poAskTag{font-size:2.6vmin;color:#ffd166;font-weight:900;margin-bottom:1.4vmin}' +
-      '.poAskMean{font-size:5.4vmin;font-weight:900;color:#eef3f9;margin-bottom:2.6vmin}' +
-      '.poAskOpts{display:grid;grid-template-columns:1fr 1fr;gap:1.6vmin}' +
-      '.poOpt{padding:2.2vmin 1vmin;border-radius:1.4vmin;background:#22303f;' +
-        'border:2px solid #3a4a5e;font-size:3.6vmin;font-weight:800;color:#eef3f9;cursor:pointer}' +
-      '.poOpt.ok{background:#1f4d38;border-color:#3ddc97;color:#a9ffd6}' +
-      '.poOpt.bad{background:#4d1f27;border-color:#ff5c6c;color:#ffc0c6}';
+      '.poRoot{justify-content:center;position:relative}' +
+      '.poTop{display:flex;align-items:center;gap:2vmin;padding:0 1vmin .8vmin}' +
+      '.poBoss{flex:1;position:relative;height:4.2vmin;border-radius:2.1vmin;' +
+        'background:#2a1418;border:1.4px solid #5a2a30;overflow:hidden}' +
+      '.poBoss i{display:block;height:100%;width:100%;' +
+        'background:linear-gradient(90deg,#ff5c6c,#ff9a4a);transition:width .18s}' +
+      '.poBoss span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;' +
+        'font-size:2.2vmin;font-weight:900;color:#fff;text-shadow:0 1px 2px #000}' +
+      '.poMeta{display:flex;gap:1.6vmin;font-size:2.5vmin;font-weight:800;color:#cfd8e6;' +
+        'align-items:center;white-space:nowrap}' +
+      '.poMeta .urgent{color:#ff5c6c}' +
+      /* 目标词 + 道具：常驻一行，就是她要的「道具旁边有词头」 */
+      '.poWord{display:flex;align-items:center;gap:1.2vmin;padding:.2vmin 1vmin 1vmin}' +
+      '.pwTarget{flex:1;display:flex;align-items:center;gap:1.4vmin;flex-wrap:wrap;' +
+        'background:#141c26;border:1.4px solid #2a3a4a;border-radius:1.4vmin;padding:.9vmin 1.4vmin}' +
+      '.pwZh{font-size:2.5vmin;color:#e8b34a;font-weight:900}' +
+      '.pwEn{font-size:3vmin;color:#dff0ff;font-weight:900;letter-spacing:.04em}' +
+      '.pwCells{display:flex;gap:.5vmin}' +
+      '.pwCells i{width:3.4vmin;height:3.8vmin;display:flex;align-items:center;justify-content:center;' +
+        'border-radius:.8vmin;background:#22303f;border:1.4px solid #3a4a5e;' +
+        'font-size:2.2vmin;font-weight:900;font-style:normal;color:#8794a7}' +
+      '.pwCells i.done{background:#1f4d38;border-color:#3ddc97;color:#a9ffd6}' +
+      '.pwCells i.now{background:#4a3a1e;border-color:#ffd166;color:#ffe9a8;' +
+        'box-shadow:0 0 1.6vmin rgba(255,209,102,.55)}' +
+      '.pwCnt{font-size:2vmin;color:#5c6675;font-weight:800}' +
+      '.pwItem{background:#22303f;border:1.6px solid #3a4a5e;border-radius:1.4vmin;' +
+        'color:#8794a7;font-size:2.4vmin;font-weight:900;padding:1vmin 1.8vmin;' +
+        'cursor:pointer;font-family:inherit;white-space:nowrap}' +
+      '.pwItem.ready{background:#4a2a1e;border-color:#ff9a4a;color:#ffd9a8;' +
+        'box-shadow:0 0 2vmin rgba(255,154,74,.45)}' +
+      '.pwItem:disabled{cursor:not-allowed}' +
+      '.poBoard{display:grid;grid-template-columns:repeat(7,1fr);gap:.5vmin;width:min(78vw,42vmin);margin:0 auto}' +
+      '.poTile{aspect-ratio:1;display:flex;align-items:center;justify-content:center;' +
+        'border-radius:1vmin;background:#1b2530;border:1.4px solid #2f3d4e;' +
+        'color:#cfd8e6;font-size:2.6vmin;font-weight:900;cursor:pointer;' +
+        'transition:transform .06s,background .12s;user-select:none}' +
+      '.poTile:active{transform:scale(.93)}' +
+      '.poTile.want{background:#4a3a1e;border-color:#ffd166;color:#ffe9a8;' +
+        'box-shadow:0 0 1.6vmin rgba(255,209,102,.5)}' +
+      '.poMsg{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.94);' +
+        'background:#1d242e;border:1.6px solid #3a4a5e;border-radius:1.6vmin;' +
+        'padding:1.8vmin 2.8vmin;font-size:3vmin;font-weight:900;color:#ffd166;' +
+        'opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:99;' +
+        'text-align:center;max-width:82%}' +
+      '.poMsg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}';
     document.head.appendChild(STYLE);
-
-    timer = setInterval(function () {
-      if (over) return;
-      tLeft--;
-      if (tLeft < 0) tLeft = 0;
-      elTime.textContent = tLeft + 's';
-      if (tLeft === 0) finish(false);
-    }, 1000);
 
     return {
       destroy: function () {
         over = true;
-        if (timer) clearInterval(timer);
+        if (tickId) clearInterval(tickId);
+        if (flashTimer) clearTimeout(flashTimer);
         try { STYLE.remove(); } catch (e) {}
-        LG.speech.cancel();
+        try { root.classList.remove('poRoot'); } catch (e) {}
+        try { LG.speech.cancel(); } catch (e) {}
       }
     };
   }
