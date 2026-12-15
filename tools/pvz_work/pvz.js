@@ -22,9 +22,10 @@
      保底清掉的僵尸计入「处理数」，所以被清过也能推进波次、也能通关，
      但结算会写清「挡下几只 · 保底清掉几只」。
 
-   答错不连坐（败者扶持，借自 Draft Showdown）：
-     答错之后，下一题自动划掉一个错项。惩罚换成补偿，差生不会越答越难。
-     仍然不出植物——补偿的是「看清楚」，不是「白送一张卡」。
+   答错：同一题再给一次机会（不换题、不往下传）。
+     第一次答错：点错的项划掉，再随机排除一个错项；
+     同一题再错一次：这题就过了，不出植物，进下一题。
+     不把补偿带到下一题 —— 不降低难度。
 
    结算要说清输在哪（Rovio L3 归因）：
      结束页不只报数字，要能回答三件事——
@@ -128,7 +129,7 @@ LG.register({
     var grid = [], zombies = [], peas = [], belt = [], selected = -1;
     var breaks = 0, killed = 0, spawnTimer = 0, seq = 0, answered = 0, right = 0, skipped = 0;
     /* 归因记录：错过的词、突破发生在第几波、有几张卡没种下去 */
-    var wrongList = [], skipList = [], breakWaves = [], dropped = 0, hintQueued = false;
+    var wrongList = [], skipList = [], breakWaves = [], dropped = 0, retried = false;
     /* 保底：每路一台割草机，被突破一次清空那一路；用光了这路再被突破就输 */
     var mowers = [true, true, true], mowed = 0, fatalLane = 0;
     var cur = null, opts = [], qtype = 'choice', solved = false, answerKey = '';
@@ -270,14 +271,13 @@ LG.register({
       b.onclick = function () { answer(null, false, rightT, true); };
       box.appendChild(b);
     }
-    /* 答错补偿：上一题错了，这一题替他划掉一个错项（不给答案，只缩小范围） */
-    function applyHintIfAny(box) {
-      if (!hintQueued) return;
-      hintQueued = false;
+    /* 同一题的第一次答错：随机划掉一个错项（只此一次、只这一题） */
+    function eliminateOne(box) {
+      if (!box) return;
       var cands = [];
       for (var i = 0; i < box.children.length; i++) {
         var ch = box.children[i];
-        if (ch.dataset && ch.dataset.ok === '0') cands.push(ch);
+        if (ch.dataset && ch.dataset.ok === '0' && ch.style.pointerEvents !== 'none') cands.push(ch);
       }
       if (!cands.length) return;
       var pick = cands[Math.random() * cands.length | 0];
@@ -286,7 +286,6 @@ LG.register({
       pick.style.opacity = '.28';
       pick.style.textDecoration = 'line-through';
       pick.style.pointerEvents = 'none';
-      elTip.textContent += ' · 上一题错了，这题已划掉一个错项';
     }
 
     /* ── 出题：快判题，不做完整拼词 ── */
@@ -297,6 +296,7 @@ LG.register({
       cur = d[Math.random() * d.length | 0];
       seq++;
       solved = false;
+      retried = false;
       var mod = seq % 7;
       qtype = (mod === 1 || mod === 5) ? 'reverse' : (mod === 3 ? 'cloze' : 'choice');
       opts = [];
@@ -320,7 +320,6 @@ LG.register({
         skipOf(box, rightT);
         elTip.textContent = '看词选义 · 不会做可跳过，无题目计时';
         elTip.style.color = '#8794a7';
-        applyHintIfAny(box);
       } else if (qtype === 'reverse') {
         var rightW = cur.name;
         answerKey = rightW;
@@ -340,7 +339,6 @@ LG.register({
         skipOf(boxR, rightW);
         elTip.textContent = '看义选词 · 不会做可跳过，无题目计时';
         elTip.style.color = '#8794a7';
-        applyHintIfAny(boxR);
       } else {
         var word = cur.name.toLowerCase().replace(/[^a-z]/g, '');
         if (word.length < 3) { seq++; nextQ(); return; }
@@ -364,24 +362,23 @@ LG.register({
         skipOf(boxC, word);
         elTip.textContent = '缺一个字母 · 长词只挖一个空，不会做可跳过';
         elTip.style.color = '#8794a7';
-        applyHintIfAny(boxC);
       }
     }
 
     function answer(el, ok, rightT, skip) {
       if (solved || done) return;
-      solved = true;
       if (skip) {
+        solved = true;
         skipped++;
         skipList.push({ n: cur ? cur.name : '', t: cur ? cur.trans[0] : '', q: qtype });
-        hintQueued = true;
-        elTip.textContent = '已跳过：' + (cur ? cur.name : '') + ' · 下一题给你划掉一个错项';
+        elTip.textContent = '已跳过：' + (cur ? cur.name : '');
         elTip.style.color = '#8794a7';
         timers.push(setTimeout(nextQ, 300));
         return;
       }
-      answered++;
       if (ok) {
+        solved = true;
+        answered++;
         right++;
         if (el) { el.style.borderColor = '#3ddc97'; el.style.background = 'rgba(61,220,151,.22)'; }
         ctx.onResult(cur.name, true, 2);
@@ -389,15 +386,36 @@ LG.register({
         sfx.card();
         elTip.textContent = '答对！传送带送出一张植物';
         elTip.style.color = '#3ddc97';
-      } else {
-        ctx.onResult(cur.name, false, 0);
-        sfx.wrong();
-        wrongList.push({ n: cur.name, t: cur.trans[0], q: qtype });
-        hintQueued = true;
-        elTip.textContent = '答错：' + rightT + '（没有植物进来，下一题帮你划掉一个错项）';
-        elTip.style.color = '#ff5c6c';
+        timers.push(setTimeout(nextQ, 450));
+        return;
       }
-      timers.push(setTimeout(nextQ, ok ? 450 : 900));
+
+      /* 答错：不换题，同一题再给一次机会（只一次） */
+      sfx.wrong();
+      if (el) {
+        el.style.borderColor = '#ff5c6c';
+        el.style.background = 'rgba(255,92,108,.16)';
+        el.style.opacity = '.4';
+        el.style.textDecoration = 'line-through';
+        el.onclick = null;
+        el.style.pointerEvents = 'none';
+      }
+      if (!retried) {
+        retried = true;
+        eliminateOne(elQuiz.querySelector('#pvOpts'));
+        elTip.textContent = '答错 · 再想一次（已排除一个错项）';
+        elTip.style.color = '#ff8fa0';
+        return;               /* 留在同一题，不算这题结束 */
+      }
+
+      /* 同一题第二次还错：这题就过了，没有植物 */
+      solved = true;
+      answered++;
+      ctx.onResult(cur.name, false, 0);
+      wrongList.push({ n: cur.name, t: cur.trans[0], q: qtype });
+      elTip.textContent = '答错：' + rightT + '（没有植物进来）';
+      elTip.style.color = '#ff5c6c';
+      timers.push(setTimeout(nextQ, 900));
     }
 
     /* ── 传送带 ── */
@@ -829,7 +847,7 @@ LG.register({
         elActors.innerHTML = ''; zombies = []; peas = [];
         grid = []; belt = []; selected = -1;
         breaks = 0; killed = 0; spawnTimer = 0; answered = 0; right = 0; skipped = 0; seq = 0;
-        wrongList = []; skipList = []; breakWaves = []; dropped = 0; hintQueued = false;
+        wrongList = []; skipList = []; breakWaves = []; dropped = 0; retried = false;
         mowers = [true, true, true]; mowed = 0; fatalLane = 0; lastLane = -1;
         done = false; lastTs = 0;
         startBoard();
@@ -867,7 +885,7 @@ LG.register({
         grid: grid.map(function (row) { return row.map(function (p) { return p ? p.type : null; }); }),
         qtype: qtype, word: cur ? cur.name : '', opts: opts.slice(),
         answerKey: answerKey, right: right, answered: answered, skipped: skipped, done: done,
-        hintQueued: hintQueued, dropped: dropped,
+        retried: retried, dropped: dropped,
         mowers: mowers.slice(), mowed: mowed, fatalLane: fatalLane, handled: handled(),
         wrongWords: wrongList.map(function (x) { return x.n; }),
         skipWords: skipList.map(function (x) { return x.n; }),

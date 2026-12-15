@@ -87,11 +87,15 @@ ok('草地 SVG 已就位且不超过 4KB',
   fs.existsSync(path.join(DIR, 'assets', 'grass.svg')) &&
   fs.statSync(path.join(DIR, 'assets', 'grass.svg')).size <= 4096);
 
-/* ── 阶段一仍有：答错补偿 + 结算归因 ── */
-ok('答错/跳过后排一次提示', /hintQueued = true/.test(js));
-ok('三种题型都接提示', (js.match(/applyHintIfAny\(/g) || []).length === 4);
-ok('提示只划掉一个错项', /cands\[Math\.random\(\) \* cands\.length \| 0\]/.test(js));
-ok('提示不直接给答案', js.includes('line-through') && !/pick\.textContent\s*=/.test(js));
+/* ── 阶段一仍有：答错处理 + 结算归因（2026-12-15 改：补偿不出这一题）── */
+ok('答错补偿不再带到下一题', !/hintQueued/.test(js) && !/applyHintIfAny/.test(js));
+ok('同一题再给一次机会（retried）', /if \(!retried\) \{/.test(js) && /retried = true;/.test(js));
+ok('第一次答错不换题（直接 return）', /if \(!retried\) \{[\s\S]{0,300}?return;/.test(js));
+ok('第一次答错不提前给答案', !/rightT[\s\S]{0,80}再想一次/.test(js));
+ok('排除一个错项（只这一题一次）',
+   /function eliminateOne\(box\)/.test(js) && /cands\[Math\.random\(\) \* cands\.length \| 0\]/.test(js));
+ok('排除不直接给答案', js.includes('line-through') && !/pick\.textContent\s*=/.test(js));
+ok('跳过不再承诺下一题划错项', !js.includes('下一题给你划掉一个错项'));
 ok('结算报漏词', js.includes("'漏了 '") && js.includes('没记住的词'));
 ok('结算报突破波次', js.includes('波被突破'));
 ok('结算报被挤掉的卡', js.includes('被挤掉'));
@@ -100,7 +104,7 @@ ok('probe 暴露归因字段', /breakWaves: breakWaves\.slice\(\)/.test(js) && /
 ok('页面说明一命通', html.includes('一命通') && html.includes('每路一台保底'));
 ok('页面说明开局一攻一守', html.includes('开局给一张射手 + 一张坚果'));
 
-/* ── 真码测试：把 applyHintIfAny 抽出来，在假 DOM 上跑 ── */
+/* ── 真码测试：把 eliminateOne 抽出来，在假 DOM 上跑 ── */
 function extractFn(src, name) {
   const start = src.indexOf('function ' + name + '(');
   if (start < 0) return null;
@@ -111,53 +115,31 @@ function extractFn(src, name) {
   }
   return null;
 }
-const hintSrc = extractFn(js, 'applyHintIfAny');
-ok('抽到 applyHintIfAny 源码', !!hintSrc);
+const elimSrc = extractFn(js, 'eliminateOne');
+ok('抽到 eliminateOne 源码', !!elimSrc);
 
-function hintRunner(initial) {
-  const factory = new Function('elTip',
-    'var hintQueued = ' + initial + ';\n' + hintSrc +
-    '\nreturn function (box) { applyHintIfAny(box); return hintQueued; };');
-  const tip = { textContent: '看词选义', style: {} };
-  return { call: factory(tip), tip };
-}
 function fakeBox(flags) {
   return {
     children: flags.map(f => ({
-      dataset: { ok: f }, style: { textDecoration: '' }, textContent: 'opt',
+      dataset: { ok: f }, style: { textDecoration: '', pointerEvents: '' }, textContent: 'opt',
       onclick: function () {}
     }))
   };
 }
+const runElim = new Function(elimSrc + '\nreturn eliminateOne;')();
 
-let hintBad = 0, hintTipOk = 0;
+let elimBad = 0;
 for (let s = 1; s <= 200; s++) {
-  const flags = ['1', '0', '0', '0'].sort((a, b) => ((s * 9301 + 49297) % 233280) / 233280 - .5);
-  const box = fakeBox(flags);
-  const r = hintRunner('true');
-  const left = r.call(box);
-
+  const box = fakeBox(['1', '0', '0', '0']);
+  runElim(box);
   const struck = box.children.filter(c => c.dataset.ok === '9');
   const struckCorrect = box.children.filter(c => c.dataset.ok === '1' && c.style.textDecoration === 'line-through');
   const stillClickable = box.children.filter(c => c.dataset.ok !== '9' && c.onclick).length;
-
-  if (struck.length !== 1) hintBad++;
-  if (struckCorrect.length !== 0) hintBad++;
-  if (stillClickable !== 3) hintBad++;
-  if (left !== false) hintBad++;
-  if (r.tip.textContent.includes('划掉一个错项')) hintTipOk++;
-
-  r.call(box);
-  if (box.children.filter(c => c.dataset.ok === '9').length !== 1) hintBad++;
+  if (struck.length !== 1) elimBad++;
+  if (struckCorrect.length !== 0) elimBad++;
+  if (stillClickable !== 3) elimBad++;
 }
-ok('200 次乱序：每次正好划掉 1 个错项', hintBad === 0);
-ok('200 次乱序：正确项一次都没被划掉', hintBad === 0);
-ok('提示条每次都有说明', hintTipOk === 200);
-
-const noHint = hintRunner('false');
-const boxNoHint = fakeBox(['1', '0', '0', '0']);
-noHint.call(boxNoHint);
-ok('没有待用提示时不动选项', boxNoHint.children.every(c => c.dataset.ok !== '9' && !c.style.textDecoration));
+ok('200 次：每次正好划掉 1 个错项，正确项没被划', elimBad === 0);
 
 /* ══════════ 全对模拟：开局两株坚果，射手每 N 秒到账一张 ══════════ */
 const LANES = 3, COLS = 5;
