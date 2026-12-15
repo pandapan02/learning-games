@@ -1423,6 +1423,10 @@ function petStageOf(lv) {
     spell: 3, build: 3, crossword: 3, wordfind: 3, hangman: 3, adventure: 3, phrase: 3, wordle: 3
   };
 
+  /* 菜单里个别玩法的排序，数字小的在前。
+     第 1 层：今日五词放最前面，然后背诵（Panda 定的）。 */
+  var MENU_ORDER = { daily: 1, memo: 2 };
+
   function stageDoneMap() {
     var d = LG.load('stageDone', null);
     return (d && typeof d === 'object') ? d : {};
@@ -1477,6 +1481,9 @@ function petStageOf(lv) {
     var groups = [];
     STAGES.forEach(function (st) {
       var list = avail.filter(function (g) { return (STAGE_MAP[g.id] || 1) === st.id; });
+      list.sort(function (a, b) {
+        return (MENU_ORDER[a.id] || 999) - (MENU_ORDER[b.id] || 999);
+      });
       if (list.length) groups.push({ st: st, list: list });
     });
     if (!groups.length) return;
