@@ -133,6 +133,7 @@ LG.register({
     /* 保底：每路一台割草机，被突破一次清空那一路；用光了这路再被突破就输 */
     var mowers = [true, true, true], mowed = 0, fatalLane = 0;
     var cur = null, opts = [], qtype = 'choice', solved = false, answerKey = '';
+    var shovelMode = false, hintsLeft = 3, hintTimer = 0, wrongStreak = 0, hintUsedThisQ = false;
     var done = false, lastTs = 0, raf = 0, timers = [];
     var FW = 360, FH = 300, cw = FW / COLS, ch = FH / LANES;
 
@@ -153,6 +154,14 @@ LG.register({
         '<div id="pvBelt" style="flex:0 0 auto;display:flex;gap:calc(1*var(--u));justify-content:center;' +
           'min-height:calc(9*var(--u));padding:calc(1*var(--u));background:#0d1420;border:2px solid #2a3644;' +
           'border-radius:calc(1.4*var(--u))"></div>' +
+        '<div id="pvTools" style="flex:0 0 auto;display:flex;justify-content:center;gap:calc(1.2*var(--u))">' +
+          '<div id="pvShovel" style="padding:calc(0.5*var(--u)) calc(1.6*var(--u));border-radius:calc(1*var(--u));' +
+            'background:#101a26;border:2px solid #2a3644;color:#cfd8e3;font-size:calc(2.4*var(--u));' +
+            'font-weight:800;cursor:pointer;user-select:none">铲子</div>' +
+          '<div id="pvHint" style="padding:calc(0.5*var(--u)) calc(1.6*var(--u));border-radius:calc(1*var(--u));' +
+            'background:#101a26;border:2px solid #2a3644;color:#cfd8e3;font-size:calc(2.4*var(--u));' +
+            'font-weight:800;cursor:pointer;user-select:none">💡 提示 3</div>' +
+        '</div>' +
         '<div id="pvTip" style="flex:0 0 auto;height:calc(4*var(--u));font-size:calc(2.5*var(--u));' +
           'text-align:center;color:#8794a7"></div>' +
       '</div>';
@@ -165,6 +174,8 @@ LG.register({
     var elBelt = root.querySelector('#pvBelt');
     var elTip = root.querySelector('#pvTip');
     var elWrap = root.querySelector('#pvWrap');
+    var elShovel = root.querySelector('#pvShovel');
+    var elHint = root.querySelector('#pvHint');
 
     /* ── 尺寸单位：跟容器走，不跟视口走 ──
        vmin 是视口基准。独立页面（demo/pvz.html）没问题，因为容器≈视口；
@@ -288,6 +299,53 @@ LG.register({
       pick.style.pointerEvents = 'none';
     }
 
+    /* ── 工具条：铲子 / 提示 ── */
+    function paintTools() {
+      if (!elShovel || !elHint) return;
+      elShovel.style.borderColor = shovelMode ? '#ffc857' : '#2a3644';
+      elShovel.style.color = shovelMode ? '#ffc857' : '#cfd8e3';
+      elShovel.style.background = shovelMode ? 'rgba(255,200,87,.14)' : '#101a26';
+      elHint.textContent = '💡 提示 ' + hintsLeft;
+      elHint.style.opacity = hintsLeft > 0 ? '1' : '.4';
+    }
+    function useHint() {
+      if (done || hintsLeft <= 0 || hintUsedThisQ) return false;
+      var box = elQuiz.querySelector('#pvOpts');
+      if (!box) return false;
+      var left = 0;
+      for (var i = 0; i < box.children.length; i++) {
+        var ch = box.children[i];
+        if (ch.dataset && ch.dataset.ok === '0' && ch.style.pointerEvents !== 'none') left++;
+      }
+      if (!left) return false;
+      eliminateOne(box);
+      hintUsedThisQ = true;
+      hintsLeft--;
+      paintTools();
+      elTip.textContent = '提示：排除一个错项（还剩 ' + hintsLeft + ' 次）';
+      elTip.style.color = '#ffc857';
+      return true;
+    }
+    function armHintTimer() {
+      if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; }
+      hintTimer = setTimeout(function () {
+        hintTimer = 0;
+        if (done || solved) return;
+        useHint();
+      }, 6000);
+    }
+
+    elShovel.onclick = function () {
+      if (done) return;
+      shovelMode = !shovelMode;
+      if (shovelMode) selected = -1;
+      renderBelt();
+      paintTools();
+      elTip.textContent = shovelMode ? '铲子：点一株植物，把它拔起来放回传送带' : '收起了铲子';
+      elTip.style.color = shovelMode ? '#ffc857' : '#8794a7';
+    };
+    elHint.onclick = function () { useHint(); };
+
     /* ── 出题：快判题，不做完整拼词 ── */
     function nextQ() {
       if (done) return;
@@ -297,6 +355,7 @@ LG.register({
       seq++;
       solved = false;
       retried = false;
+      hintUsedThisQ = false;
       var mod = seq % 7;
       qtype = (mod === 1 || mod === 5) ? 'reverse' : (mod === 3 ? 'cloze' : 'choice');
       opts = [];
@@ -363,10 +422,13 @@ LG.register({
         elTip.textContent = '缺一个字母 · 长词只挖一个空，不会做可跳过';
         elTip.style.color = '#8794a7';
       }
+      armHintTimer();
+      if (wrongStreak >= 2) useHint();
     }
 
     function answer(el, ok, rightT, skip) {
       if (solved || done) return;
+      if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; }
       if (skip) {
         solved = true;
         skipped++;
@@ -380,6 +442,7 @@ LG.register({
         solved = true;
         answered++;
         right++;
+        wrongStreak = 0;
         if (el) { el.style.borderColor = '#3ddc97'; el.style.background = 'rgba(61,220,151,.22)'; }
         ctx.onResult(cur.name, true, 2);
         pushCard();
@@ -405,6 +468,7 @@ LG.register({
         eliminateOne(elQuiz.querySelector('#pvOpts'));
         elTip.textContent = '答错 · 再想一次（已排除一个错项）';
         elTip.style.color = '#ff8fa0';
+        armHintTimer();
         return;               /* 留在同一题，不算这题结束 */
       }
 
@@ -413,6 +477,7 @@ LG.register({
       answered++;
       ctx.onResult(cur.name, false, 0);
       wrongList.push({ n: cur.name, t: cur.trans[0], q: qtype });
+      wrongStreak++;
       elTip.textContent = '答错：' + rightT + '（没有植物进来）';
       elTip.style.color = '#ff5c6c';
       timers.push(setTimeout(nextQ, 900));
@@ -487,7 +552,26 @@ LG.register({
       return p;
     }
     function plantAt(r, c) {
-      if (done || selected < 0) return;
+      if (done) return;
+      if (shovelMode) {
+        if (!grid[r][c]) {
+          elTip.textContent = '这里没有植物';
+          elTip.style.color = '#8794a7';
+          return;
+        }
+        var sp = grid[r][c].type;
+        grid[r][c] = null;
+        cellEl(r, c).innerHTML = '';
+        belt.push(sp);
+        shovelMode = false;
+        paintTools();
+        renderBelt();
+        sfx.plant();
+        elTip.textContent = '铲掉了「' + PLANT[sp].name + '」，放回传送带';
+        elTip.style.color = '#8794a7';
+        return;
+      }
+      if (selected < 0) return;
       if (grid[r][c]) return;
       var t = belt[selected];
       putPlant(r, c, t);
@@ -848,6 +932,7 @@ LG.register({
         grid = []; belt = []; selected = -1;
         breaks = 0; killed = 0; spawnTimer = 0; answered = 0; right = 0; skipped = 0; seq = 0;
         wrongList = []; skipList = []; breakWaves = []; dropped = 0; retried = false;
+        shovelMode = false; hintsLeft = 3; wrongStreak = 0; hintUsedThisQ = false; paintTools();
         mowers = [true, true, true]; mowed = 0; fatalLane = 0; lastLane = -1;
         done = false; lastTs = 0;
         startBoard();
@@ -862,6 +947,7 @@ LG.register({
     function startBoard() {
       renderGrass(); renderBelt(); renderStat(); nextQ();
       belt = ['shooter', 'wall']; renderBelt();
+      paintTools();
       elTip.textContent = '开局一射手一坚果；右边三个点=三路保底';
       elTip.style.color = '#ffc857';
     }
@@ -886,6 +972,7 @@ LG.register({
         qtype: qtype, word: cur ? cur.name : '', opts: opts.slice(),
         answerKey: answerKey, right: right, answered: answered, skipped: skipped, done: done,
         retried: retried, dropped: dropped,
+        hintsLeft: hintsLeft, shovelMode: shovelMode, wrongStreak: wrongStreak,
         mowers: mowers.slice(), mowed: mowed, fatalLane: fatalLane, handled: handled(),
         wrongWords: wrongList.map(function (x) { return x.n; }),
         skipWords: skipList.map(function (x) { return x.n; }),

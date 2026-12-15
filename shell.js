@@ -1418,7 +1418,7 @@ function petStageOf(lv) {
     /* 第 1 层：识别为主，低压 */
     memo: 1, quiz: 1, daily: 1, match: 1, matchup: 1, memory: 1, picword: 1,
     /* 第 2 层：限时、干扰、速度 */
-    listen: 2, dialogue: 2, snake: 2, duel: 2, runner: 2, potion: 2, catch: 2, board: 2, stack: 2, pvz: 2,
+    listen: 2, dialogue: 2, snake: 2, duel: 2, runner: 2, potion: 2, catch: 2, board: 2, stack: 2, pvz: 2, quandi: 2,
     /* 第 3 层：主动产出（拼写、默写、变位） */
     spell: 3, build: 3, crossword: 3, wordfind: 3, hangman: 3, adventure: 3, phrase: 3, wordle: 3
   };
@@ -1840,8 +1840,32 @@ function petStageOf(lv) {
     setTimeout(function () { document.getElementById('picker').classList.remove('on'); }, 900);
   }
 
+  /* ── 手机竖屏：自动盖一层「请把手机横过来」 ──
+     借 word-defense 的做法：竖屏不比手速，转横屏再继续。纯 CSS 媒体查询，
+     不影响桌面；壳里的玩法都不必自己处理。 */
+  function setupRotateHint() {
+    if (document.getElementById('rotateHint')) return;
+    var st = document.createElement('style');
+    st.textContent =
+      '#rotateHint{display:none;position:fixed;inset:0;z-index:9999;background:#0b0f14;' +
+        'color:#eef3f9;align-items:center;justify-content:center;flex-direction:column;gap:14px;' +
+        'text-align:center;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}' +
+      '#rotateHint .ico{font-size:64px;animation:rh 1.6s ease-in-out infinite}' +
+      '@keyframes rh{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}' +
+      '#rotateHint .t{font-size:20px;font-weight:800}' +
+      '#rotateHint .s{font-size:14px;color:#8794a7}' +
+      '@media (orientation:portrait) and (max-width:820px){#rotateHint{display:flex}}';
+    document.head.appendChild(st);
+    var box = document.createElement('div');
+    box.id = 'rotateHint';
+    box.innerHTML = '<div class="ico">📱</div><div class="t">请把手机横过来</div>' +
+      '<div class="s">横屏后继续玩</div>';
+    document.body.appendChild(box);
+  }
+
   /* ── 启动 ── */
   document.addEventListener('DOMContentLoaded', function () {
+    setupRotateHint();
     setTimeout(function () {
       var saved = LG.load('dict', null);
       if (saved && saved.list && saved.list.length) {
