@@ -114,6 +114,25 @@
     },
     getFileSystemManager: function () { return FSM; },
 
+    /* 音效：浏览器里用 HTMLAudio 播 assets/audio/*.mp3（演示页里已内联成 data URI） */
+    createInnerAudioContext: function () {
+      var a = { src: '', autoplay: false, loop: false, volume: 1, _el: null, _err: [] };
+      a.onError = function (cb) { a._err.push(cb); };
+      a.play = function () {
+        try {
+          if (!a._el) { a._el = new Audio(); a._el.preload = 'auto'; }
+          if (a._el.getAttribute('src') !== a.src) a._el.setAttribute('src', a.src);
+          a._el.volume = Math.max(0, Math.min(1, a.volume));
+          a._el.currentTime = 0;
+          var p = a._el.play();
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) {}
+      };
+      a.stop = function () { try { if (a._el) a._el.pause(); } catch (e) {} };
+      a.seek = function (t) { try { if (a._el) a._el.currentTime = t; } catch (e) {} };
+      return a;
+    },
+
     /* 真机是微信的聊天文件选择器；浏览器里用系统文件框代替 */
     chooseMessageFile: function (o) {
       var inp = document.createElement('input');

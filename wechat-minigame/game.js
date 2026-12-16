@@ -15,7 +15,10 @@ require('./js/ui.js');
 require('./js/assets.js');     // 图片层：Kenney 小兔/金币/地面砖，加载不出就退回手绘
 require('./js/store.js');
 require('./js/theme.js');
+require('./js/sfx.js');        // 音效层：Kenney CC0 采样，没有音频能力时静默跳过
+require('./js/art.js');        // 统一美术层：吉祥物小竹 / 场景 / 卡片 / 图标 / 背景光晕
 require('./js/dicts.js');
+require('./js/phrases.js');    // 短语工坊的 60 条常用短语（离线内嵌）
 require('./js/dictfile.js');
 require('./js/dropdown.js');
 require('./js/dictimport.js');
@@ -33,6 +36,11 @@ require('./js/games/adventure.js');
 require('./js/grove.js');
 require('./js/games/daily.js');
 require('./js/games/pairs.js');
+require('./js/games/wordle.js');
+require('./js/games/phrase.js');
+require('./js/games/catch.js');
+require('./js/games/quandi.js');
+require('./js/games/stack.js');
 
 var ui = LG.ui;
 var games = LG.games;
@@ -94,15 +102,18 @@ function layout() {
 
 /* 触点分三种事件：列表要能拖动滚动，所以按下不当场算点击 */
 
+function sfx(name, opt) { try { if (LG.sfx) LG.sfx.play(name, opt); } catch (e) {} }
+
 /* 点到了某个区域之后的动作（按钮 / 顶栏 / 转给玩法） */
 function fire(id) {
   if (!id) return;
-  if (id === '__theme') { LG.theme.toggle(); draw(); return; }
-  if (id === '__dd') { LG.dd.open(); draw(); return; }
-  if (id === '__nav') { if (cur < 0) openGame('daily'); else switchGame(-1); return; }
-  if (id === '__home') { switchGame(-1); return; }
-  if (id === '__again') { switchGame(cur); return; }
+  if (id === '__theme') { sfx('click'); LG.theme.toggle(); draw(); return; }
+  if (id === '__dd') { sfx('click'); LG.dd.open(); draw(); return; }
+  if (id === '__nav') { sfx('click'); if (cur < 0) openGame('daily'); else switchGame(-1); return; }
+  if (id === '__home') { sfx('click'); switchGame(-1); return; }
+  if (id === '__again') { sfx('click'); switchGame(cur); return; }
   if (cur < 0) {
+    sfx('click');
     if (id.indexOf('go:') === 0) openGame(id.slice(3));
     else { LG.grove.tap(id); draw(); }
     return;
@@ -264,6 +275,7 @@ function makeCtx() {
     onResult: function (word, ok, score) {
       if (token !== epoch) return;
       LG.record(word, ok, score); refreshHead();
+      sfx(ok ? 'correct' : 'wrong');
     },
     stage: function (s) { if (token === epoch) notice(s, 1600); },
     /* 一局结束 → 存成绩码 + 结算宠物成长，toast 显示结果 */
@@ -271,6 +283,7 @@ function makeCtx() {
       if (token !== epoch) return;
       var out = LG.roundEnd(s);
       if (out) {
+        sfx('finish');
         notice(s + ' · 成长 +' + out.pet.gain, 1750);
         G.__LG_LAST = out.result;
         refreshHead();
@@ -327,9 +340,11 @@ function themeButton() {
 function draw() {
   if (!ui.ctx()) return;
   ui.clear('#0b0e14');
+  try { if (LG.art) LG.art.backdrop(); } catch (e) { complain('背景', e); }
 
   ui.roundRect(0, 0, ui.W, 90, 0, '#1d242e');
-  ui.text('学习游戏盒', 20, 24, 18, '#eef3f9', 'left');
+  try { if (LG.art) LG.art.panda(36, 23, 0.22, { shadow: false }); } catch (e) { complain('吉祥物', e); }
+  ui.text('学习游戏盒', 57, 24, 18, '#eef3f9', 'left');
   ui.button('__nav', cur < 0 ? '今日五词 ›' : '返回大厅 ›', 212, 6, 108, 34, { bg: '#222c38', size: 13 });
   themeButton();
 

@@ -9,13 +9,15 @@ LG.register({
   mount: function (ctx) {
     var i = 0, shown = false;
     var list = ctx.dict;
+    var A = LG.art;
 
     function draw() {
       var ui = ctx.ui;
       var w = list[i];
       ui.text('第 ' + (i + 1) + ' / ' + list.length + ' 个', ui.W / 2, 150, 16, '#8794a7');
 
-      ui.roundRect(30, 190, ui.W - 60, 300, 20, '#1d242e', '#2c3646');
+      A.panel(30, 190, ui.W - 60, 300, { r: 24 });
+      A.panda(324, 236, .42, { shadow: false });
       ui.text(w.n, ui.W / 2, 285, 44, '#eef3f9');
       ui.text('/' + w.p + '/', ui.W / 2, 345, 18, '#8794a7');
       if (shown) {

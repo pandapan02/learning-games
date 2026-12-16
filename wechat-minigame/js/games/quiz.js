@@ -27,10 +27,12 @@ LG.register({
 
     function draw() {
       var ui = ctx.ui;
+      var A = LG.art;
       ui.text('四选一 · 共 ' + total + ' 题　答对 ' + right +
         (combo >= 2 ? '　连击 ' + combo : ''), ui.W / 2, 150, 15, '#8794a7');
 
-      ui.roundRect(30, 185, ui.W - 60, 220, 20, '#1d242e', '#2c3646');
+      A.panel(30, 185, ui.W - 60, 220, { r: 24 });
+      A.panda(330, 356, .36, { shadow: false });
       ui.text(cur.n, ui.W / 2, 260, 42, '#eef3f9');
       ui.text('/' + cur.p + '/', ui.W / 2, 320, 17, '#8794a7');
       ui.text('选出正确的中文意思', ui.W / 2, 370, 14, '#8794a7');

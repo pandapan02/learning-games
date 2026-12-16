@@ -88,6 +88,7 @@ LG.register({
     }
 
     function draw() {
+      var A = LG.art;
       ui.text('拼装 · 剩下 ' + queue.length + ' 个词', ui.W / 2, 140, 16, '#eef3f9');
       if (!cur) return;
       ui.text('拼出：' + cur.t, ui.W / 2, 190, 22, '#ffc857');
@@ -97,7 +98,7 @@ LG.register({
         var k = pair[0];
         var x = 30 + i * 112;
         var val = cur[k] ? (sel[k] ? label({ k: k, v: sel[k] }) : '?') : '无';
-        ui.roundRect(x, 230, 100, 80, 12, revealed ? '#2c3646' : '#1d242e', '#222c38');
+        A.panel(x, 230, 100, 80, { r: 14, shadow: false, fill: revealed ? '#2c3646' : '#1d242e' });
         ui.text(pair[1], x + 50, 252, 12, '#8794a7');
         ui.text(val, x + 50, 286, 18, '#eef3f9');
       });
@@ -113,8 +114,9 @@ LG.register({
           });
         }
       } else {
-        ui.roundRect(24, 340, ui.W - 48, 300, 16, '#1d242e', '#2c3646');
-        ui.text(cur.w, ui.W / 2, 380, 30, '#1d242e');
+        A.panel(24, 340, ui.W - 48, 300, { r: 22 });
+        A.panda(332, 376, .34, { shadow: false });
+        ui.text(cur.w, ui.W / 2, 380, 30, '#eef3f9');
         ui.text('/' + cur.p + '/  ' + cur.t, ui.W / 2, 420, 15, '#8794a7');
         var line = '', lines = [], words = cur.egg.split('');
         // 简单折行：按 22 字切

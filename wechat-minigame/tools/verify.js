@@ -3,7 +3,7 @@
    用法：node tools/verify.js [期望玩法数] */
 const { boot } = require('./harness.js');
 
-const EXPECT = parseInt(process.argv[2] || '15', 10);
+const EXPECT = parseInt(process.argv[2] || '20', 10);
 const H = boot();
 const { LG, errors, stats, tap, draw } = H;
 

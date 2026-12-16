@@ -49,9 +49,13 @@ LG.register({
         ui.W / 2, 140, 16, '#eef3f9');
       ui.text('点左边英文，再点右边中文', ui.W / 2, 168, 13, '#8794a7');
       if (done) {
-        ui.roundRect(40, 300, ui.W - 80, 200, 20, '#1d242e', '#2c3646');
-        ui.text('连线完成', ui.W / 2, 360, 30, '#1d242e');
-        ui.text('共 ' + GROUPS + ' 组　得分 ' + score, ui.W / 2, 420, 18, '#222c38');
+        var A = LG.art;
+        A.panel(40, 240, ui.W - 80, 340, { r: 24 });
+        A.panda(195, 306, .78);
+        ui.text('连线完成', ui.W / 2, 400, 28, '#eef3f9');
+        ui.text('共 ' + GROUPS + ' 组　得分 ' + score, ui.W / 2, 438, 18, '#ffc857');
+        A.action('__again', '再来一局', 62, 492, 128, 46);
+        ui.button('__home', '返回大厅', 200, 492, 128, 46, { size: 16, bg: '#222c38' });
         return;
       }
       for (var i = 0; i < left.length; i++) {

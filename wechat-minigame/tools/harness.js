@@ -18,7 +18,7 @@ const CJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
 function boot(opts) {
   opts = opts || {};
   const errors = [];
-  const stats = { ops: 0, touches: 0, draws: 0, texts: [], paints: [], rects: [], arcs: [], images: [] };
+  const stats = { ops: 0, touches: 0, draws: 0, texts: [], paints: [], rects: [], arcs: [], images: [], audio: [] };
 
   /* ---------- 源码 ---------- */
   const sources = {};
@@ -198,6 +198,15 @@ function boot(opts) {
     hideKeyboard() { kbState.shown = null; kbState.hidden++; },
     onKeyboardInput(cb) { kbListeners.push(cb); },
     onKeyboardConfirm() {},
+    /* 音频：记录每次 play 的 src，便于断言音效层确实接上了（不真的发声） */
+    createInnerAudioContext() {
+      if (opts.noAudio) return undefined;
+      const a = { src: '', autoplay: false, loop: false, volume: 1, onError() {}, _plays: 0 };
+      a.stop = () => {};
+      a.seek = () => {};
+      a.play = () => { a._plays++; stats.audio.push(a.src); };
+      return a;
+    },
     showModal(o) {
       modalLog.push(o.title);
       o.success && o.success({ confirm: modalAnswer, cancel: !modalAnswer });

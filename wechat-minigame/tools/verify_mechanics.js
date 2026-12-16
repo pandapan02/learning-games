@@ -57,7 +57,7 @@ function eyeMid(arcs) {
 
 /* ───────────── 1. 帧循环只给需要的玩法 ───────────── */
 section('1. 帧循环契约');
-const REALTIME = ['snake', 'runner', 'adventure'];
+const REALTIME = ['snake', 'runner', 'adventure', 'catch'];
 const others = games.filter(g => REALTIME.indexOf(g.id) < 0);
 let realtimeOk = true;
 REALTIME.forEach(id => {
@@ -67,7 +67,7 @@ REALTIME.forEach(id => {
   const inst = LG.instance();
   if (!inst || typeof inst.update !== 'function') { realtimeOk = false; fails.push(id + ' 没有声明 update'); }
 });
-check(realtimeOk, '单词蛇 / 酷跑 / 冒险 都声明了 update（会自动跑）');
+check(realtimeOk, '单词蛇 / 酷跑 / 冒险 / 接单词 都声明了 update（会自动跑）');
 
 let turnQuiet = true;
 others.forEach(g => {
@@ -287,7 +287,7 @@ const advIds = advPad.map(r => r.id).sort().join(',');
 check(advIds === 'jump,left,right', '单词冒险有 ← → 和跳（手动挪位在这里）', advIds);
 
 /* ───────────── 5. 每个玩法都能跑起来 ───────────── */
-section('5. 11 个玩法在帧循环下都能跑');
+section('5. 全部玩法在帧循环下都能跑');
 const errBefore = errors.length;
 games.forEach(g => {
   LG.goto(idxOf(g.id));

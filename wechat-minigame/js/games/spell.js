@@ -59,15 +59,20 @@ LG.register({
     }
 
     function draw() {
+      var A = LG.art;
       ui.text('拼写 · 已答 ' + n + '/' + N + '　得分 ' + score, ui.W / 2, 140, 16, '#eef3f9');
       if (done) {
-        ui.roundRect(40, 300, ui.W - 80, 200, 20, '#1d242e', '#2c3646');
-        ui.text('拼写完成', ui.W / 2, 360, 30, '#1d242e');
-        ui.text(n + ' 词　得分 ' + score, ui.W / 2, 420, 18, '#222c38');
+        A.panel(36, 250, 318, 350, { r: 24 });
+        A.panda(195, 318, .78);
+        ui.text('拼写完成', ui.W / 2, 406, 26, '#eef3f9');
+        ui.text(n + ' 词　得分 ' + score, ui.W / 2, 444, 18, '#ffc857');
+        A.action('__again', '再来一局', 56, 496, 128, 46);
+        ui.button('__home', '返回大厅', 206, 496, 128, 46, { size: 16, bg: '#222c38' });
         return;
       }
       if (!cur) return;
-      ui.roundRect(24, 180, ui.W - 48, 190, 18, '#1d242e', '#2c3646');
+      A.panel(24, 180, ui.W - 48, 190, { r: 22 });
+      A.panda(340, 214, .34, { shadow: false });
       ui.text(cur.t, ui.W / 2, 225, 24, '#eef3f9');
       if (cur.p) ui.text('/' + cur.p + '/', ui.W / 2, 265, 14, '#8794a7');
       var target = cur.n.replace(/[^a-zA-Z]/g, '').toLowerCase();

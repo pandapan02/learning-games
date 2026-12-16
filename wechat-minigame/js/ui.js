@@ -79,10 +79,13 @@ var LG = G.LG || (G.LG = {});
     ctx.fillRect(x, y, w, h);
   }
 
-  /* 按钮：画出来的同时登记命中区，返回 id 给 touch 用 */
+  /* 按钮：画出来的同时登记命中区，返回 id 给 touch 用
+     统一带 2px 底部投影（按下感），文字自动换行 / 缩字号 / 截断 */
   function button(id, label, x, y, w, h, opt) {
     opt = opt || {};
-    roundRect(x, y, w, h, 14, opt.bg || '#1d242e', opt.border || null);
+    var dark = !LG.theme || LG.theme.isDark();
+    roundRect(x, y + 2, w, h, 14, dark ? 'rgba(4,7,12,.35)' : 'rgba(27,61,36,.14)');
+    roundRect(x, y, w, h - 2, 14, opt.bg || '#1d242e', opt.border || null);
     var size = opt.size || 20, color = opt.color || '#eef3f9';
     if (opt.bg === '#ffc857' || opt.bg === '#eef3f9' || opt.bg === '#8fdca8') color = '#0b0e14';
     if (opt.bg === '#1565C0' || opt.bg === '#C62828' || opt.bg === '#7B1FA2') color = 'white';
@@ -91,7 +94,7 @@ var LG = G.LG || (G.LG = {});
     var count = Math.max(1, Math.min(lines.length, Math.floor((h - 4) / (size + 3))));
     for (var k = 0; k < count; k++) {
       var value = k === count - 1 && count < lines.length ? fit(lines.slice(k).join(''), w - 14, size) : lines[k];
-      text(value, x + w / 2, y + h / 2 + (k - (count - 1) / 2) * (size + 3), size, color);
+      text(value, x + w / 2, y + (h - 2) / 2 + (k - (count - 1) / 2) * (size + 3), size, color);
     }
     buttons.push({ id: id, x: x, y: y, w: w, h: h });
   }

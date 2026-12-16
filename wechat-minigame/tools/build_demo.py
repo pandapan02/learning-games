@@ -30,6 +30,10 @@ root = Path(ROOT)
 for png in (root / 'assets').rglob('*.png'):
     uri = 'data:image/png;base64,' + base64.b64encode(png.read_bytes()).decode('ascii')
     sources['./js/assets.js'] = sources['./js/assets.js'].replace(png.relative_to(root).as_posix(), uri)
+# 音效同样内联成 data URI（9 个 mp3 合计约 32KB），离线 demo 也能出声
+for mp3 in (root / 'assets' / 'audio').glob('*.mp3'):
+    uri = 'data:audio/mpeg;base64,' + base64.b64encode(mp3.read_bytes()).decode('ascii')
+    sources['./js/sfx.js'] = sources['./js/sfx.js'].replace(mp3.relative_to(root).as_posix(), uri)
 mock = (root / 'mock-wx.js').read_text(encoding='utf-8')
 payload = json.dumps(sources, ensure_ascii=False).replace("</script", "<\\/script")
 
@@ -69,7 +73,7 @@ require('./game.js');
 document.getElementById('next').onclick = function () {
   window.__LG_TOUCH({ clientX: 266, clientY: 23 });   // 注意：game.js 里的 G 是函数内变量，页面层只能用 window.__LG_*
 };
-/* 直接跳到某个玩法：11 个玩法靠「下一玩法」翻太慢 */
+/* 直接跳到某个玩法：20 个玩法靠「下一玩法」翻太慢 */
 (function () {
   var sel = document.getElementById('pick');
   var games = (window.LG && window.LG.games) || [];
