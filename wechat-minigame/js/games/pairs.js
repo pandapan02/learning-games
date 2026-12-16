@@ -28,7 +28,7 @@
       if(!hidden)start(2);
       function draw(){
         if(phase==='choose'){
-          art.fox(195,215,1); u.text(name,195,311,30,'#eef3f9');
+          art.panda(195,215,1); u.text(name,195,311,30,'#eef3f9');
           if(hidden)levels.forEach(function(l,i){
             var y=371+i*105; u.roundRect(22,y,346,86,19,'#1d242e','#2c3646');
             u.text(l[0],48,y+42,22,'#eef3f9','left'); u.text(l[1]*2+' 张  ·  '+(i===2?'无预览':'预览 2 秒'),132,y+27,17,'#cfd8e3','left');
@@ -46,7 +46,7 @@
           u.roundRect(x,y+3,w-8,h-9,15,'#2c3646');
           u.roundRect(x,y,w-8,h-9,15,c.done?'#243027':up&&phase==='miss'?'#3a1f28':back?'#222c38':c.en?'#1d242e':'#162638',up?'#ffc857':null);
           var cx=x+(w-8)/2,cy=y+(h-9)/2;
-          if(back){art.fox(cx,cy-6,.4); u.text(String(j+1),cx,cy+31,13,'#cfd8e3');}
+          if(back){art.panda(cx,cy-6,.4); u.text(String(j+1),cx,cy+31,13,'#cfd8e3');}
           else {
             var tw=w-16,size=18,rows=u.wrap(c.text,tw,size);
             while(size>11 && (rows.length>2 || c.text.split(/\s+/).some(function(token){return u.measure(token,size)>tw;}))){size--;rows=u.wrap(c.text,tw,size);}
@@ -58,7 +58,7 @@
         });
         if(phase==='done'){
           u.text(hidden?(flips<=level[2]?'达标啦！':'全部配好啦！'):'八组全部消除！',195,680,22,'#8fdca8');
-          if(!hidden)art.fox(195,414,1.65);
+          if(!hidden)art.panda(195,414,1.65);
           art.action('__again',hidden?'再选难度':'再玩一局',88,724,214);
         }else if(phase!=='done')u.text(phase==='preview'?'记住位置，2 秒后盖住':phase==='miss'?'不是一对，再试一次':first?'再选一张配对':hidden?'翻开两张，找出意思相同的一对':'选一个词，再选它的意思',195,719,17,phase==='miss'?'#ff8a8a':'#cfd8e3');
       }

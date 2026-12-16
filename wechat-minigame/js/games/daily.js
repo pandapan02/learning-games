@@ -31,13 +31,13 @@
       var tiny=n && questions[0].options.length<2;
       function draw(){
         if(!n || tiny){
-          art.fox(195,285,1.15);
+          art.panda(195,285,1.15);
           u.text(tiny?'至少需要两种释义':review?'暂时没有需要复练的错词':'这本词库是空的',195,412,21,'#eef3f9');
           u.text(tiny?'点顶部词库，换一本再试':review?'答错的词会来到这里，连续答对两次后移出':'请在上方选择词库',195,461,15,'#cfd8e3');
           art.action('__home','返回大厅',85,550,220); return;
         }
         if(ended){
-          u.roundRect(16,136,358,534,24,'#1d242e'); art.fox(286,224,.94);
+          u.roundRect(16,136,358,534,24,'#1d242e'); art.panda(286,224,.94);
           u.text(right===n?'全部答对！':'本轮完成',42,193,24,'#eef3f9','left');
           u.text(right+' / '+n,42,250,43,'#ffc857','left');
           questions.forEach(function(q,j){var y=315+j*68;

@@ -12,23 +12,51 @@
     g.fillStyle=u.color(c,'fill'); g.beginPath(); g.moveTo(a[0],a[1]);
     for(var j=2;j<a.length;j+=2) g.lineTo(a[j],a[j+1]); g.closePath(); g.fill();
   }
-  function fox(x,y,s) {
-    var g=u.ctx(), orange='rgb(255,145,65)', cream='rgb(255,247,218)', ink='rgb(49,43,54)';
+  function oval(g,x,y,rx,ry,rot,c){
+    g.fillStyle=u.color(c,'fill'); g.beginPath(); g.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2); g.fill();
+  }
+  function panda(x,y,s) {
+    var g=u.ctx(), black='rgb(45,49,60)', soft='rgb(69,74,87)', white='rgb(252,250,242)';
+    var page='rgb(255,248,224)', teal='rgb(47,151,116)', amber='rgb(247,190,92)', rim='rgb(93,65,30)';
     g.save(); g.translate(x,y); g.scale(s,s);
-    dot(g,0,33,31,orange); dot(g,0,36,20,cream);
-    [-1,1].forEach(function(d){
-      poly(g,[d*44,0,d*39,-56,d*4,-23],orange);
-      poly(g,[d*34,-15,d*34,-43,d*15,-22],'rgb(173,77,47)');
+    /* 圆耳朵、黑肩膀和白肚皮，先画在头部后面 */
+    [-1,1].forEach(function(d){ dot(g,d*31,-31,17,black); dot(g,d*31,-31,8,soft); });
+    dot(g,0,44,33,black); oval(g,0,48,23,22,0,white);
+    dot(g,-27,61,12,black); dot(g,27,61,12,black);
+    dot(g,-34,43,11,black); dot(g,34,43,11,black);
+    /* 白色大圆脸和黑色眼圈 */
+    oval(g,0,-10,44,38,0,white);
+    oval(g,-19,-10,11.5,14,-.38,black); oval(g,19,-10,11.5,14,.38,black);
+    dot(g,-19,-11,5.4,'white'); dot(g,19,-11,5.4,'white');
+    dot(g,-18,-11,3.1,black); dot(g,18,-11,3.1,black);
+    dot(g,-19,-12,1.3,'white'); dot(g,17,-12,1.3,'white');
+    dot(g,-32,7,5.5,'rgb(246,184,173)'); dot(g,32,7,5.5,'rgb(246,184,173)');
+    /* 口鼻和小微笑 */
+    oval(g,0,11,22,15,0,white); oval(g,0,5,6.5,4.4,0,black);
+    g.strokeStyle=black; g.lineWidth=2.1; g.lineCap='round';
+    g.beginPath(); g.moveTo(0,9); g.lineTo(0,13); g.stroke();
+    g.beginPath(); g.arc(-4.2,13,4.2,0,Math.PI*.85); g.stroke();
+    g.beginPath(); g.arc(4.2,13,4.2,Math.PI*.15,Math.PI); g.stroke();
+    /* 圆框眼镜：深色外沿 + 暖金镜框，双主题都清楚 */
+    g.fillStyle='rgba(190,235,227,.17)';
+    [-21,21].forEach(function(cx){ g.beginPath(); g.arc(cx,-11,16.5,0,Math.PI*2); g.fill(); });
+    [5.4,3.3].forEach(function(lw,k){
+      g.strokeStyle=k?amber:rim; g.lineWidth=lw; g.lineCap='round';
+      [-21,21].forEach(function(cx){ g.beginPath(); g.arc(cx,-11,16.5,0,Math.PI*2); g.stroke(); });
+      g.beginPath(); g.moveTo(-4.5,-13); g.quadraticCurveTo(0,-16,4.5,-13); g.stroke();
+      g.beginPath(); g.moveTo(-37.5,-13); g.lineTo(-46,-16); g.moveTo(37.5,-13); g.lineTo(46,-16); g.stroke();
     });
-    u.roundRect(-43,-31,86,62,29,orange);
-    poly(g,[-42,-5,0,14,42,-5,36,19,0,34,-36,19],cream);
-    [-1,1].forEach(function(d){ dot(g,23*d,10,19,cream); dot(g,d*17,0,4,ink); dot(g,d*18,-1,1.6,'white'); dot(g,d*28,9,4,'salmon'); });
-    dot(g,0,11,4,ink); g.strokeStyle=u.color(ink,'line'); g.lineWidth=2.2;
-    g.beginPath(); g.arc(0,12,7,.4,Math.PI-.4); g.stroke();
-    u.roundRect(-29,27,58,10,5,'rgb(34,142,123)'); poly(g,[15,30,33,49,20,54,11,32],'rgb(34,142,123)');
-    poly(g,[-36,41,0,48,36,41,31,62,0,68,-31,62],'rgb(43,67,110)');
-    poly(g,[-32,39,0,46,32,39,29,57,0,64,-29,57],cream); u.rect(-1,46,2,18,'tan');
-    dot(g,-31,51,7,orange); dot(g,31,51,7,orange); g.restore();
+    g.strokeStyle='rgba(255,246,207,.9)'; g.lineWidth=1.4;
+    g.beginPath(); g.arc(-21,-11,16.5,Math.PI*1.08,Math.PI*1.33); g.stroke();
+    g.beginPath(); g.arc(21,-11,16.5,Math.PI*1.08,Math.PI*1.33); g.stroke();
+    /* 抱着一本摊开的书，爪子搭在两侧 */
+    u.roundRect(-33,35,66,29,7,teal);
+    u.roundRect(-29,33,27,25,4,page); u.roundRect(2,33,27,25,4,page);
+    u.rect(-1,34,2,24,'rgb(205,186,146)');
+    g.strokeStyle='rgba(119,133,137,.48)'; g.lineWidth=1.4;
+    [-24,-18,8,14].forEach(function(ly){ g.beginPath(); g.moveTo(-24,ly); g.lineTo(-9,ly); g.stroke(); g.beginPath(); g.moveTo(8,ly); g.lineTo(24,ly); g.stroke(); });
+    dot(g,-34,49,8,black); dot(g,34,49,8,black);
+    g.restore();
   }
   function landscape(y) {
     var g=u.ctx(), sky=color('rgb(25,118,113)','rgb(36,48,87)');
@@ -39,7 +67,7 @@
     poly(g,[0,146,122,105,164,118,244,58,314,115,358,70,358,186,0,186],color('rgb(63,157,131)','rgb(55,87,117)'));
     poly(g,[0,158,112,133,207,147,310,98,358,120,358,186,0,186],color('rgb(112,187,131)','rgb(49,112,117)'));
     [174,207,320,341].forEach(function(x,i){var b=155-i%2*14; for(var k=0;k<3;k++)poly(g,[x-17-k*3,b+k*14-24,x,b-63+k*13,x+17+k*3,b+k*14-24],'rgb(22,90,78)');});
-    dot(g,280,416,282,color('rgb(20,91,76)','rgb(24,71,74)')); fox(258,98,1.12);
+    dot(g,280,416,282,color('rgb(20,91,76)','rgb(24,71,74)')); panda(258,98,1.12);
     g.restore();
   }
   function action(id,label,x,y,w) {
@@ -70,9 +98,9 @@
       u.text(row[1],x+56,y+31,17,ink,'left'); u.text(row[2],x+12,y+66,12,muted,'left');
       u.zone('go:'+row[0],x,y,174,94);
     });
-    if(tab===2){ fox(195,691,.68); u.text('不确定时，先回「认一认」翻翻卡片',195,616,15,muted); }
-    u.roundRect(16,769,358,58,17,'#222c38'); fox(50,796,.38);
-    u.text('小狐  Lv.'+LG.petLevel(),79,798,16,ink,'left'); u.text('成长值  '+LG.pet().growth,352,798,15,muted,'right');
+    if(tab===2){ panda(195,691,.68); u.text('不确定时，先回「认一认」翻翻卡片',195,616,15,muted); }
+    u.roundRect(16,769,358,58,17,'#222c38'); panda(50,797,.4);
+    u.text('小竹  Lv.'+LG.petLevel(),79,798,16,ink,'left'); u.text('成长值  '+LG.pet().growth,352,798,15,muted,'right');
   }
   function lines(s,x,y,w,h,size,align) {
     var a=u.wrap(s,w,size);
@@ -80,5 +108,5 @@
     var n=Math.min(a.length,Math.floor(h/(size+3)));
     for(var i=0;i<n;i++) u.text(i===n-1 && a.length>n?u.fit(a.slice(i).join(''),w,size):a[i],x,y+(i-(n-1)/2)*(size+3),size,'#eef3f9',align);
   }
-  LG.grove={draw:draw,fox:fox,action:action,lines:lines,tap:function(id){ if(/^tab:[012]$/.test(id)) tab=Number(id.slice(4)); },reset:function(){tab=0;}};
+  LG.grove={draw:draw,panda:panda,action:action,lines:lines,tap:function(id){ if(/^tab:[012]$/.test(id)) tab=Number(id.slice(4)); },reset:function(){tab=0;}};
 })(globalThis.LG);
