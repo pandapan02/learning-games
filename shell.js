@@ -1625,7 +1625,7 @@ function petStageOf(lv) {
   }
 
   /* ── 词库 ── */
-  function setDict(list, name, subject) {
+  function setDict(list, name, subject, src) {
     LG.dict = list || [];
     LG.dictName = name || '自定义';
     /* 词库自带推荐档位：小学 0 / 初中 1 / 高中 2，其它 1 */
@@ -1634,7 +1634,7 @@ function petStageOf(lv) {
     if (subject) LG.subject = subject;
     document.getElementById('dictName').textContent = LG.dictName + ' · ' +
       (SUBJECT_NAMES[LG.subject] || '') + ' · ' + LG.dict.length + ' 词';
-    LG.save('dict', { name: LG.dictName, list: LG.dict, subject: LG.subject });
+    LG.save('dict', { name: LG.dictName, list: LG.dict, subject: LG.subject, src: src || '' });
     /* 科目变了 → 菜单要重排（只留能玩这个科目的玩法） */
     if (document.getElementById('menu')) buildMenu();
     if (LG.cur) open(LG.cur);
@@ -1665,36 +1665,65 @@ function petStageOf(lv) {
     return out;
   }
 
-  /* 内置词库清单（照课本单词表） */
+  /* 内置词库清单（照课本单词表）
+     湘鲁版四年级上册按单元放在最前面：试玩台主要给四年级学生用，
+     一进来就是四上全册，换单元点一下「词库」即可。 */
   var BUILTINS = [
-    { file: 'primary.json', name: '小学核心词（人教 3—6 年级）', sub: '内置 · 703 词 · 三到六年级全套', lv: '新手', lvi: 0 },
+    { group: '湘鲁版 四年级上册 · 按单元选（2024）',
+      file: 'g4-u1to9.json', name: '四年级上册 · 全册复习（Unit 1–9）', sub: '内置 · 147 词 · 九个单元合一份，期末总复习用' },
+    { file: 'g4-u1.json', name: '四年级上册 · Unit 1 情绪与感受', sub: '内置 · 24 词 · excited / worried / happy / angry' },
+    { file: 'g4-u2.json', name: '四年级上册 · Unit 2 感觉与状态', sub: '内置 · 13 词 · feel / nervous / proud / tired' },
+    { file: 'g4-u3.json', name: '四年级上册 · Unit 3 比赛与活动', sub: '内置 · 15 词 · lost / race / play the piano' },
+    { file: 'g4-u4.json', name: '四年级上册 · Unit 4 校园规则', sub: '内置 · 15 词 · library / rule / line up / playground' },
+    { file: 'g4-u5.json', name: '四年级上册 · Unit 5 公园与公共标志', sub: '内置 · 20 词 · 请勿乱扔 / 禁止停车' },
+    { file: 'g4-u6.json', name: '四年级上册 · Unit 6 交通规则', sub: '内置 · 19 词 · stop / traffic light / seat belt' },
+    { file: 'g4-u7.json', name: '四年级上册 · Unit 7 天气', sub: '内置 · 13 词 · windy / snowy / rainy / cloudy' },
+    { file: 'g4-u8.json', name: '四年级上册 · Unit 8 户外活动', sub: '内置 · 11 词 · have a picnic / go camping / ride a bike' },
+    { file: 'g4-u9.json', name: '四年级上册 · Unit 9 恶劣天气与装备', sub: '内置 · 19 词 · raincoat / umbrella / typhoon' },
+    { group: '通用词库 · 人教（3—11 年级）',
+      file: 'primary.json', name: '小学核心词（人教 3—6 年级）', sub: '内置 · 703 词 · 三到六年级全套', lv: '新手', lvi: 0 },
     { file: 'junior.json', name: '初中核心词（人教 7—9 年级）', sub: '内置 · 1904 词 · 七八九年级全套', lv: '简单', lvi: 1 },
-    { file: 'senior.json', name: '高中核心词（人教 必修 1—11）', sub: '内置 · 2941 词 · 高中必修全套', lv: '普通', lvi: 1 },
-    { file: 'g4-u1to9.json', name: '四年级上册 全册（湘鲁版 2024）', sub: '内置 · 147 词 · Unit 1-9 合一份，复习用' },
-    { file: 'g4-u1.json', name: 'Unit 1 · 情绪与感受', sub: '内置 · 24 词 · excited / worried / happy / angry' },
-    { file: 'g4-u2.json', name: 'Unit 2 · 感觉与状态', sub: '内置 · 13 词 · feel / nervous / proud / tired' },
-    { file: 'g4-u3.json', name: 'Unit 3 · 比赛与活动', sub: '内置 · 15 词 · lost / race / play the piano' },
-    { file: 'g4-u4.json', name: 'Unit 4 · 校园规则', sub: '内置 · 15 词 · library / rule / line up / playground' },
-    { file: 'g4-u5.json', name: 'Unit 5 · 公园与公共标志', sub: '内置 · 20 词 · 请勿乱扔 / 禁止停车' },
-    { file: 'g4-u6.json', name: 'Unit 6 · 交通规则', sub: '内置 · 19 词 · stop / traffic light / seat belt' },
-    { file: 'g4-u7.json', name: 'Unit 7 · 天气', sub: '内置 · 13 词 · windy / snowy / rainy / cloudy' },
-    { file: 'g4-u8.json', name: 'Unit 8 · 户外活动', sub: '内置 · 11 词 · have a picnic / go camping / ride a bike' },
-    { file: 'g4-u9.json', name: 'Unit 9 · 恶劣天气与装备', sub: '内置 · 19 词 · raincoat / umbrella / typhoon' }
+    { file: 'senior.json', name: '高中核心词（人教 必修 1—11）', sub: '内置 · 2941 词 · 高中必修全套', lv: '普通', lvi: 1 }
   ];
+
+  function isBuiltinSave(sv) {
+    if (!sv) return false;
+    if (sv.src) return true;
+    var nm = sv.name || '';
+    if (/湘鲁版|四年级上册|小学核心词|初中核心词|高中核心词/.test(nm)) return true;
+    return BUILTINS.some(function (b) { return b.name === nm; });
+  }
 
   function openDict() {
     var box = document.getElementById('dictList');
     box.innerHTML = '';
     var LVCOL = ['#3ddc97', '#ffc857', '#ff8fa0'];
+    var saved = LG.load('dict', null);
+    var curFile = (saved && saved.src) || '';
+    var curName = LG.dictName || '';
+    var lastGroup = '';
     BUILTINS.forEach(function (b) {
+      if (b.group && b.group !== lastGroup) {
+        lastGroup = b.group;
+        var gh = document.createElement('div');
+        gh.className = 'dictGroup';
+        gh.textContent = b.group;
+        box.appendChild(gh);
+      }
       var d = document.createElement('div');
       d.className = 'dictItem';
+      var isCur = curFile ? (curFile === b.file) : (curName === b.name);
+      if (isCur) d.style.borderColor = '#5bb8ff';
       var badge = b.lv
         ? '<span style="font-size:2.1vmin;font-weight:800;color:#0b0e14;background:' +
           LVCOL[b.lvi || 0] + ';border-radius:1vmin;padding:.2vmin .9vmin;margin-left:1vmin;' +
           'vertical-align:middle">' + b.lv + '</span>'
         : '';
-      d.innerHTML = b.name + badge + '<small>' + b.sub + '</small>';
+      var curTag = isCur
+        ? '<span style="font-size:2.1vmin;font-weight:800;color:#0b0e14;background:#5bb8ff;' +
+          'border-radius:1vmin;padding:.2vmin .9vmin;margin-left:1vmin;vertical-align:middle">当前</span>'
+        : '';
+      d.innerHTML = b.name + badge + curTag + '<small>' + b.sub + '</small>';
       d.onclick = function () {
         loadFile(b.file, b.name);
         document.getElementById('picker').classList.remove('on');
@@ -1702,7 +1731,7 @@ function petStageOf(lv) {
       box.appendChild(d);
     });
     var mine = LG.load('dict', null);
-    if (mine && mine.list && mine.list.length) {
+    if (mine && mine.list && mine.list.length && !isBuiltinSave(mine)) {
       var d = document.createElement('div');
       d.className = 'dictItem';
       d.innerHTML = mine.name + '<small>你自己的 · ' + mine.list.length + ' 词</small>';
@@ -1775,7 +1804,7 @@ function petStageOf(lv) {
     xhr.onload = function () {
       try {
         var j = JSON.parse(xhr.responseText);
-        setDict(j.words || [], j.name || label || '内置词库', j.subject || 'en');
+        setDict(j.words || [], j.name || label || '内置词库', j.subject || 'en', fn);
       } catch (e) { console.warn(e); }
     };
     xhr.onerror = function () { console.warn('内置词库读取失败（file:// 下用「导入」）'); };
@@ -1783,6 +1812,7 @@ function petStageOf(lv) {
   }
 
   document.getElementById('btnDict').onclick = openDict;
+  document.getElementById('dictName').onclick = openDict;
   document.getElementById('bClose').onclick = function () { document.getElementById('picker').classList.remove('on'); };
   document.getElementById('bFile').onclick = function () { document.getElementById('fFile').click(); };
   document.getElementById('fFile').onchange = function (e) {
@@ -1875,7 +1905,7 @@ function petStageOf(lv) {
       (SUBJECT_NAMES[LG.subject] || '') + ' · ' + LG.dict.length + ' 词';
         buildMenu();
       } else {
-        loadFile('g4-u1to9.json', '四年级上册 全册');
+        loadFile('g4-u1to9.json', '四年级上册 · 全册复习');
         setTimeout(buildMenu, 350);
       }
     }, 0);

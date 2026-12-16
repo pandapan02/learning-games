@@ -9,7 +9,7 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);user
 #top{display:flex;align-items:center;gap:2vmin;padding:2vmin;flex:0 0 auto}
 #logo{font-size:3.6vmin;font-weight:900;letter-spacing:.2vmin}
 #dictName{margin-left:auto;font-size:2.4vmin;color:var(--dim);max-width:38vw;overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap}
+  text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 #btnDict{font-size:2.4vmin;font-weight:800;padding:.9vmin 1.8vmin;border-radius:1.1vmin;
   background:#1b2230;border:1.5px solid var(--line);color:#c9d3e2}
 #goal{padding:0 2vmin 1vmin;font-size:2.5vmin;color:var(--gold);min-height:3.4vmin}
@@ -32,6 +32,9 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);user
 .dictItem{background:var(--card);border:2px solid var(--line);border-radius:2vmin;padding:2.4vmin;
   margin-bottom:1.6vmin;font-size:3vmin;font-weight:800}
 .dictItem small{display:block;font-size:2.4vmin;color:var(--dim);font-weight:400;margin-top:.6vmin}
+.dictGroup{font-size:2.4vmin;font-weight:800;color:var(--gold);margin:2.4vmin 0 1.2vmin;
+  letter-spacing:.1vmin;line-height:1.5}
+.dictGroup:first-child{margin-top:0}
 textarea{width:100%;height:26vmin;background:#10151c;color:var(--ink);border:2px solid var(--line);
   border-radius:1.8vmin;padding:1.8vmin;font-size:2.7vmin;line-height:1.6;resize:none;
   font-family:ui-monospace,Consolas,monospace;margin-bottom:1.6vmin}
