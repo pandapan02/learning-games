@@ -5,7 +5,7 @@ import os
 import io
 import json
 
-ROOT = r"C:\Users\panda-pan\WorkBuddy\2026-12-02-00-56-45\wechat-minigame"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 files = ["./game.js"]
 # js 根目录全部模块（dict / ui / store / dicts / dictfile / dropdown / dictimport…自动纳入）
@@ -24,6 +24,13 @@ for rel in files:
     with io.open(disk, "r", encoding="utf-8") as f:
         sources[rel] = f.read()
 
+import base64
+from pathlib import Path
+root = Path(ROOT)
+for png in (root / 'assets').rglob('*.png'):
+    uri = 'data:image/png;base64,' + base64.b64encode(png.read_bytes()).decode('ascii')
+    sources['./js/assets.js'] = sources['./js/assets.js'].replace(png.relative_to(root).as_posix(), uri)
+mock = (root / 'mock-wx.js').read_text(encoding='utf-8')
 payload = json.dumps(sources, ensure_ascii=False).replace("</script", "<\\/script")
 
 html = """<!DOCTYPE html>
@@ -33,8 +40,10 @@ html = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>学习游戏盒 · 浏览器演示</title>
 <style>
-html,body{margin:0;padding:0;background:#0b0e14;font-family:-apple-system,"PingFang SC",sans-serif;}
-#wrap{max-width:430px;margin:0 auto;}
+html,body{margin:0;padding:0;background:#142b30;font-family:-apple-system,"PingFang SC",sans-serif;}
+body{display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at top,#315b54,#101e2b)}
+#wrap{width:min(100vw,46.2vh,460px);width:min(100vw,46.2dvh,460px);overflow:hidden;border-radius:18px;box-shadow:0 16px 64px #071e2677;}
+#wrap #bar,#wrap #hint{display:none}
 #game{width:100%;height:auto;aspect-ratio:390/844;display:block;background:#0b0e14;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,.15);}
 #bar{padding:10px 14px;font-size:13px;color:#eef3f9;display:flex;justify-content:space-between;align-items:center;}
 #bar b{font-size:15px;}
@@ -54,7 +63,7 @@ button{background:#1d242e;color:#fff;border:0;border-radius:8px;padding:6px 12px
 <script>
 window.__SOURCES = __PAYLOAD__;
 </script>
-<script src="mock-wx.js"></script>
+<script>__MOCK__</script>
 <script>
 require('./game.js');
 document.getElementById('next').onclick = function () {
@@ -77,7 +86,7 @@ document.getElementById('next').onclick = function () {
 </script>
 </body>
 </html>
-""".replace("__PAYLOAD__", payload)
+""".replace("__MOCK__", mock).replace("__PAYLOAD__", payload)
 
 with io.open(os.path.join(ROOT, "demo.html"), "w", encoding="utf-8") as f:
     f.write(html)

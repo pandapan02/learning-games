@@ -5,7 +5,7 @@
      3) 源码里出现的颜色一个都不能漏映射
      4) 两套主题的对比度都够（背景和主文字的亮度差）
      5) iPhone 13 安全区：刘海 + 右上角胶囊 + 底部横条都不压内容，触摸坐标换算正确
-     6) 两套主题下 11 个玩法 + 弹层全部能画，零报错
+     6) 两套主题下 全部玩法 + 弹层全部能画，零报错
    用法：node tools/verify_theme.js */
 const { boot } = require('./harness.js');
 
@@ -158,15 +158,15 @@ sec('6. 两套主题全量绘制');
   ok(H.stats.texts.indexOf('导入词库') >= 0, name + ' 主题导入面板画出了内容');
   LG.imp.close(); draw();
 
-  /* 11 个玩法挨个画 */
+  /* 全部玩法挨个画 */
   let bad = 0;
   for (let i = 0; i < LG.games.length; i++) {
     const b = errors.length;
-    H.sandbox.__LG_TOUCH({ clientX: toScreen(266, 23).x, clientY: toScreen(266, 23).y });
+    LG.goto(i);
     draw();
     if (errors.length > b) bad++;
   }
-  ok(bad === 0, name + ' 主题 11 个玩法轮流绘制零报错');
+  ok(bad === 0, name + ' 主题 全部玩法轮流绘制零报错');
 });
 
 /* 亮色主题画出来的颜色，和深色主题确实不一样 */

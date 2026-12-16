@@ -30,6 +30,9 @@ require('./js/games/duel.js');
 require('./js/games/board.js');
 require('./js/games/runner.js');
 require('./js/games/adventure.js');
+require('./js/grove.js');
+require('./js/games/daily.js');
+require('./js/games/pairs.js');
 
 var ui = LG.ui;
 var games = LG.games;
@@ -96,7 +99,14 @@ function fire(id) {
   if (!id) return;
   if (id === '__theme') { LG.theme.toggle(); draw(); return; }
   if (id === '__dd') { LG.dd.open(); draw(); return; }
-  if (id === '__nav') { switchGame((cur + 1) % games.length); return; }
+  if (id === '__nav') { if (cur < 0) openGame('daily'); else switchGame(-1); return; }
+  if (id === '__home') { switchGame(-1); return; }
+  if (id === '__again') { switchGame(cur); return; }
+  if (cur < 0) {
+    if (id.indexOf('go:') === 0) openGame(id.slice(3));
+    else { LG.grove.tap(id); draw(); }
+    return;
+  }
   if (inst && inst.onTouch) inst.onTouch(id);
   if (inst && inst.onDown) inst.onDown(id);   // 支持「按住」的玩法（冒险挪位）
   draw();
@@ -183,16 +193,27 @@ function askDelete(id) {
   } else doDel();
 }
 
+var epoch = 0, toastTimer = null;
+function openGame(id) {
+  for (var k = 0; k < games.length; k++) if (games[k].id === id) return switchGame(k);
+}
+function notice(text, ms) {
+  clearTimeout(toastTimer);
+  toast = text; toastUntil = Date.now() + ms;
+  toastTimer = setTimeout(function () { toast = ''; draw(); }, ms);
+}
 function switchGame(i) {
+  if (i !== -1 && !games[i]) return;
+  epoch++; drag = null; clearTimeout(toastTimer);
   stopFrames();
   if (inst && inst.destroy) inst.destroy();
   /* 离开玩法时兜底结算（防止没调 finish 就切走） */
   try { LG.roundEnd(''); } catch (e) {}
   cur = i;
-  try { LG.roundBegin(); } catch (e) {}
-  toast = '';
-  if (games[cur].mount) inst = games[cur].mount(makeCtx());
-  else inst = null;
+  toast = ''; inst = null;
+  if (cur < 0) { LG.grove.reset(); draw(); return; }
+  LG.roundBegin();
+  inst = games[cur].mount(makeCtx());
   refreshHead();
   draw();
   startFrames();
@@ -234,27 +255,28 @@ function refreshHead() {
 }
 
 function makeCtx() {
+  var token = epoch;
   return {
+    review: LG.wrongBook(LG.dicts.words()).filter(function (row) { return row.wrong && row.lv < 2; }),
     dict: LG.dicts.words(),
     ui: ui,
     /* 每次答题 → 写 SRS / 错题本 / 宠物成长（存 wx Storage） */
     onResult: function (word, ok, score) {
-      try { LG.record(word, ok, score); } catch (e) {}
+      if (token !== epoch) return;
+      LG.record(word, ok, score); refreshHead();
     },
-    stage: function (s) { toast = s; toastUntil = Date.now() + 1600; },
+    stage: function (s) { if (token === epoch) notice(s, 1600); },
     /* 一局结束 → 存成绩码 + 结算宠物成长，toast 显示结果 */
     finish: function (s) {
-      var out = null;
-      try { out = LG.roundEnd(s); } catch (e) {}
+      if (token !== epoch) return;
+      var out = LG.roundEnd(s);
       if (out) {
-        toast = s + ' · 宠物+' + out.pet.gain + ' Lv' + out.pet.level;
-        toastUntil = Date.now() + 2600;
+        notice(s + ' · 成长 +' + out.pet.gain, 1750);
         G.__LG_LAST = out.result;
-      } else {
-        toast = s; toastUntil = Date.now() + 2000;
-      }
+        refreshHead();
+      } else notice(s, 1600);
     },
-    redraw: draw
+    redraw: function () { if (token === epoch) draw(); }
   };
 }
 
@@ -308,7 +330,7 @@ function draw() {
 
   ui.roundRect(0, 0, ui.W, 90, 0, '#1d242e');
   ui.text('学习游戏盒', 20, 24, 18, '#eef3f9', 'left');
-  ui.button('__nav', '换玩法 ›', 212, 6, 108, 34, { bg: '#222c38', size: 13 });
+  ui.button('__nav', cur < 0 ? '今日五词 ›' : '返回大厅 ›', 212, 6, 108, 34, { bg: '#222c38', size: 13 });
   themeButton();
 
   /* 词库选择占满一整行，看到就知道是个下拉，不是切玩法 */
@@ -317,15 +339,18 @@ function draw() {
   ui.text(ui.fit('词库 · ' + LG.dicts.label(), 314, 13), 32, 63, 13, '#cfd8e3', 'left');
   ui.text('▾', 354, 63, 13, '#8794a7', 'right');
 
-  /* 玩法名 + 本词库进度 */
-  if (headTick++ % 15 === 0) refreshHead();
-  ui.text(headText, ui.W / 2, 108, 12, '#8794a7');
-
-  if (inst && inst.draw) inst.draw();
+  if (cur < 0) {
+    LG.grove.draw(dictStats());
+  } else {
+    /* 玩法名 + 本词库进度 */
+    if (headTick++ % 15 === 0) refreshHead();
+    ui.text(headText, ui.W / 2, 108, 12, '#8794a7');
+    if (inst && inst.draw) inst.draw();
+  }
 
   if (toast && Date.now() < toastUntil) {
-    ui.roundRect(30, ui.H - 110, ui.W - 60, 62, 12, 'rgba(11,14,20,.94)');
-    ui.text(ui.fit(toast, ui.W - 80, 15), ui.W / 2, ui.H - 79, 15, '#eef3f9');
+    ui.roundRect(24, ui.H - 62, ui.W - 48, 48, 14, 'rgba(11,14,20,.94)');
+    ui.text(ui.fit(toast, ui.W - 68, 14), ui.W / 2, ui.H - 38, 14, '#eef3f9');
   }
 
   /* 弹层最后画，压在上面。出错别再静默吞掉——真机上看不见白屏更难查 */
@@ -349,7 +374,7 @@ try {
 } catch (e) {}
 
 layout();
-switchGame(0);
+switchGame(-1);
 
 /* 图片是异步加载的：加载完重画一帧，回合制玩法才不会一直停在兜底形状上 */
 try {

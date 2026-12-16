@@ -26,7 +26,10 @@ LG.register({
       var d = ctx.dict;
       if (!d.length) return;
       var pool = shuffle(d.slice());
-      var picked = pool.slice(0, Math.min(PAIRS, pool.length));
+      // 消除标记属于本轮，不能污染共享词库或下一轮。
+      var picked = pool.slice(0, Math.min(PAIRS, pool.length)).map(function (w) {
+        return { n: w.n, t: w.t, _gone: false };
+      });
       left = shuffle(picked.slice());
       right = shuffle(picked.slice());
       selL = selR = null; locked = false;
@@ -80,10 +83,10 @@ LG.register({
         score += 5;
         selL._gone = true; selR._gone = true;
         selL = selR = null;
-        round++;
         tip = '对了！+5';
         var remain = left.filter(function (x) { return !x._gone; }).length;
         if (remain === 0) {
+          round++;
           locked = true;
           setTimeout(function () { next(); ctx.redraw(); }, 500);
         } else {

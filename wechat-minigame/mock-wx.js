@@ -100,7 +100,8 @@
   global.wx = {
     env: { USER_DATA_PATH: 'wxfile://usr' },
     getSystemInfoSync: function () {
-      return { pixelRatio: global.__dpr, windowWidth: 390, windowHeight: 844 };
+      return { pixelRatio: global.__dpr, windowWidth: 390, windowHeight: 844,
+        theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' };
     },
     createCanvas: function () { return canvas; },
     onTouchStart: function (cb) { T.start.push(cb); },

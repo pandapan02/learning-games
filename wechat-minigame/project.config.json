@@ -1,7 +1,7 @@
 {
   "appid": "wx39ea6759c0a3f05f",
   "projectname": "学习游戏盒",
-  "description": "湘鲁版四上 147 词 · Canvas 版",
+  "description": "15 款英语学习游戏 · Canvas 版",
   "compileType": "game",
   "setting": {
     "urlCheck": false,
@@ -32,6 +32,13 @@
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [
+      { "type": "folder", "value": "reference" },
+      { "type": "folder", "value": "tools" },
+      { "type": "file", "value": "mock-wx.js" },
+      { "type": "file", "value": "demo.html" },
+      { "type": "file", "value": "HANDOFF.md" },
+      { "type": "file", "value": "README.md" },
+      { "type": "file", "value": "RELEASE.md" },
       { "type": "folder", "value": "toy" },
       { "type": "file", "value": "toy-upload.zip" }
     ],

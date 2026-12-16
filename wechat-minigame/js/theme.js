@@ -84,6 +84,7 @@ var LG = G.LG || (G.LG = {});
 
     /* 颜色翻译：kind = 'text' | 'fill' | 'line' */
     c: function (color, kind) {
+      if (name === 'dark' && kind === 'text' && (color === '#1d242e' || color === '#222c38')) return '#eef3f9';
       if (!color || name === 'dark') return color;
       var map = kind === 'text' ? TEXT : kind === 'line' ? LINE : FILL;
       var hit = pick(map, color);

@@ -83,7 +83,16 @@ var LG = G.LG || (G.LG = {});
   function button(id, label, x, y, w, h, opt) {
     opt = opt || {};
     roundRect(x, y, w, h, 14, opt.bg || '#1d242e', opt.border || null);
-    text(label, x + w / 2, y + h / 2, opt.size || 20, opt.color || '#eef3f9');
+    var size = opt.size || 20, color = opt.color || '#eef3f9';
+    if (opt.bg === '#ffc857' || opt.bg === '#eef3f9' || opt.bg === '#8fdca8') color = '#0b0e14';
+    if (opt.bg === '#1565C0' || opt.bg === '#C62828' || opt.bg === '#7B1FA2') color = 'white';
+    var lines = wrap(label, w - 14, size);
+    while (lines.length * (size + 3) > h - 4 && size > 12) { size--; lines = wrap(label, w - 14, size); }
+    var count = Math.max(1, Math.min(lines.length, Math.floor((h - 4) / (size + 3))));
+    for (var k = 0; k < count; k++) {
+      var value = k === count - 1 && count < lines.length ? fit(lines.slice(k).join(''), w - 14, size) : lines[k];
+      text(value, x + w / 2, y + h / 2 + (k - (count - 1) / 2) * (size + 3), size, color);
+    }
     buttons.push({ id: id, x: x, y: y, w: w, h: h });
   }
 
