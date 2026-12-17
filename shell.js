@@ -1416,7 +1416,7 @@ function petStageOf(lv) {
 
   var STAGE_MAP = {
     /* 第 1 层：识别为主，低压 */
-    memo: 1, quiz: 1, daily: 1, match: 1, matchup: 1, memory: 1, picword: 1,
+    memo: 1, quiz: 1, daily: 1, match: 1, matchup: 1, memory: 1,
     /* 第 2 层：限时、干扰、速度 */
     listen: 2, dialogue: 2, snake: 2, duel: 2, runner: 2, potion: 2, catch: 2, board: 2, stack: 2, pvz: 2, quandi: 2,
     /* 第 3 层：主动产出（拼写、默写、变位） */
