@@ -22,7 +22,7 @@
 
 ---
 
-## 现在有 25 个玩法（全部基于英语单词）
+## 现在有 26 个玩法（全部基于英语单词）
 
 ### 第 1 层 · 识别为主，低压
 
@@ -50,6 +50,7 @@
 | 🃏 词了个词 | `games/stack.js` | 羊了个羊式：多层牌堆 + 槽位压力 |
 | 🌱 单词守卫 | `tools/pvz_work/pvz.js` | 答题换植物，传送带模式塔防；铲子 / 每局 3 次提示 / 6 秒自动提示 |
 | 🏁 圈地 | `games/quandi.js` | 答题画边，补上最后一条边就占格；9 格比大小 |
+| 🏰 攻城 | `games/siege.js` | 红蓝两队轮流答题：答对派兵、连对雷击、建设点升时代/建塔；打空对方城堡血就赢 |
 
 ### 第 3 层 · 主动产出
 
@@ -94,7 +95,7 @@ showcase.html     试玩台（不锁层）
 shell.js          壳：词库加载、间隔重复、宠物、错题本、语音、菜单分层
 shell.css         壳样式
 feel.js           手感层 LG.feel：震动 / 挤压 / 音效
-games/            25 个玩法 + ui.js
+games/            26 个玩法 + ui.js
 dict/             词库 + dialogue.json + audio/
 assets/           PVZ 像素素材 + 草地 svg
 audio/            9 个 Kenney CC0 音效（feel.js 用）
