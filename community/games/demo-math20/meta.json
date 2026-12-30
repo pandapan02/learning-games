@@ -1,0 +1,15 @@
+{
+  "slug": "demo-math20",
+  "title": "示例 · 20以内加减",
+  "author": "学习游戏盒示范",
+  "desc": "一道一道算，点数字作答。用来演示投稿游戏长什么样。",
+  "subject": "数学",
+  "grade": "一-二年级",
+  "tags": [
+    "口算",
+    "示例"
+  ],
+  "entry": "index.html",
+  "cover": "",
+  "source": ""
+}

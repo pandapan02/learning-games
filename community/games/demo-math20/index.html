@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20 以内加减 · 示例投稿</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#f6f3ee;color:#222;padding:16px;user-select:none;-webkit-user-select:none}
+  h1{font-size:22px;margin-bottom:6px}
+  .sub{color:#888;font-size:13px;margin-bottom:18px}
+  #q{font-size:56px;font-weight:900;letter-spacing:2px;margin-bottom:20px}
+  #opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:420px;width:100%}
+  #opts button{font-size:26px;font-weight:800;padding:16px 0;border-radius:14px;border:2px solid #ddd;
+    background:#fff;cursor:pointer}
+  #opts button:active{transform:scale(.96)}
+  #opts button.good{background:#3ddc97;border-color:#3ddc97;color:#fff}
+  #opts button.bad{background:#ff5c6c;border-color:#ff5c6c;color:#fff}
+  #stat{margin-top:18px;color:#666;font-size:14px}
+</style>
+</head>
+<body>
+  <h1>20 以内加减</h1>
+  <div class="sub">点下面正确的得数</div>
+  <div id="q">…</div>
+  <div id="opts"></div>
+  <div id="stat">答对 0 / 0</div>
+<script>
+(function () {
+  var qEl = document.getElementById('q');
+  var optsEl = document.getElementById('opts');
+  var statEl = document.getElementById('stat');
+  var right = 0, total = 0, locked = false, answer = 0;
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+
+  function next() {
+    var a = 1 + rnd(10), b = 1 + rnd(10);
+    var op = rnd(2) === 0 ? '+' : '-';
+    if (op === '-' && b > a) { var t = a; a = b; b = t; }
+    answer = op === '+' ? a + b : a - b;
+    qEl.textContent = a + ' ' + (op === '+' ? '+' : '−') + ' ' + b + ' = ?';
+
+    var set = [answer];
+    while (set.length < 4) {
+      var d = answer + (rnd(7) - 3);
+      if (d < 0 || d > 20 || set.indexOf(d) >= 0) continue;
+      set.push(d);
+    }
+    set.sort(function () { return Math.random() - 0.5; });
+
+    optsEl.innerHTML = '';
+    set.forEach(function (v) {
+      var btn = document.createElement('button');
+      btn.textContent = v;
+      btn.addEventListener('click', function () {
+        if (locked) return;
+        locked = true;
+        total++;
+        if (v === answer) { right++; btn.className = 'good'; }
+        else {
+          btn.className = 'bad';
+          for (var i = 0; i < optsEl.children.length; i++) {
+            if (Number(optsEl.children[i].textContent) === answer) optsEl.children[i].className = 'good';
+          }
+        }
+        statEl.textContent = '答对 ' + right + ' / ' + total;
+        setTimeout(function () { locked = false; next(); }, 550);
+      });
+      optsEl.appendChild(btn);
+    });
+  }
+  next();
+})();
+</script>
+</body>
+</html>

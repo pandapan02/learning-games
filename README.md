@@ -12,13 +12,14 @@
 
 ---
 
-## 三个入口
+## 四个入口
 
 | 入口 | 文件 | 是什么 |
 |---|---|---|
 | 主目录 | `index.html` | 三层认知菜单（今日五词在最前）、间隔重复、宠物、错题本 |
 | 试玩台 | `showcase.html` | 只加载部分玩法；`window.LG_STAGE_FREE = true` 不锁层，随便点 |
 | 玩法试验台 | `demo/index.html` | 下拉菜单选单个玩法，最小壳 |
+| 玩家投稿游戏厅 | `community/index.html` | 其他老师/同学投稿的网页小游戏；投稿走 `community/submit.html`，说明见 `community/README.md` |
 
 ---
 

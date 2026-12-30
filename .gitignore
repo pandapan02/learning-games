@@ -1,4 +1,4 @@
-﻿# 编辑器
+# 编辑器
 .vscode/
 .idea/
 *.swp
@@ -11,6 +11,9 @@ desktop.ini
 # 依赖与缓存
 node_modules/
 *.log
+
+# 投稿工具打出来的 zip（不提交）
+community/games/*/dist/
 
 # 调试截图
 _*.png

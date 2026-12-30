@@ -1,0 +1,12 @@
+{
+  "slug": "my-game",
+  "title": "我的小游戏",
+  "author": "你的名字",
+  "desc": "一句话说清楚怎么玩、练什么",
+  "subject": "通用",
+  "grade": "",
+  "tags": [],
+  "entry": "index.html",
+  "cover": "",
+  "source": ""
+}

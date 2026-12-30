@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投稿 · 学习游戏厅</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  body{background:#f6f3ee;color:#1f2328;line-height:1.75}
+  .wrap{max-width:820px;margin:0 auto;padding:28px 16px 60px}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  h1{font-size:26px;font-weight:900}
+  .spacer{flex:1}
+  a.btn{display:inline-block;text-decoration:none;font-weight:800;font-size:14px;padding:9px 16px;border-radius:10px;background:#1f2328;color:#fff}
+  a.btn.ghost{background:#fff;color:#1f2328;border:1.5px solid #d8d3c6}
+  h2{font-size:19px;margin:26px 0 8px}
+  p,li{font-size:14px;color:#374151}
+  ol,ul{padding-left:22px}
+  pre{background:#1f2328;color:#f3f4f6;border-radius:12px;padding:14px 16px;font-size:12.5px;overflow:auto;line-height:1.6;margin:10px 0}
+  code{font-family:Consolas,"Courier New",monospace;background:#eceae2;border-radius:4px;padding:1px 5px;font-size:13px}
+  pre code{background:transparent;padding:0}
+  .box{background:#fff;border:1.5px solid #e6e1d6;border-radius:14px;padding:14px 18px;margin:10px 0}
+  button.copy{font-size:13px;font-weight:800;padding:6px 12px;border-radius:8px;border:1.5px solid #d8d3c6;background:#fff;cursor:pointer;margin-bottom:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eceae2}
+  footer{margin-top:36px;font-size:13px;color:#8a8f98;text-align:center}
+  footer a{color:#1f2328}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>投稿你的小游戏</h1>
+    <span class="spacer"></span>
+    <a class="btn ghost" href="./index.html">← 玩家投稿</a>
+  </header>
+
+  <p>做了一款网页小游戏（练单词、口算、识字、科学都行），想让它出现在
+    <a href="./index.html">玩家投稿游戏厅</a> 里。三种方式任选。</p>
+
+  <div class="box">
+    <strong>先看要求</strong>
+    <ul>
+      <li>纯静态网页：目录里有 <code>index.html</code>，能离线打开，不依赖你自己的服务器</li>
+      <li>没有广告、没有外链跳转、不收集玩家信息</li>
+      <li>整个游戏 ≤ 60 MB（单个文件 ≤ 30 MB）</li>
+      <li>只收你的原创作品；素材要注明许可</li>
+    </ul>
+  </div>
+
+  <h2>方式 A · 打包成 zip 发过来</h2>
+  <p>在游戏文件夹里（需要 Node 18+）：</p>
+  <pre><code>curl -fsSLO https://pandapan02.github.io/learning-games/community/submit.mjs
+node submit.mjs check     # 检查
+node submit.mjs pack      # 打包成 dist/&lt;slug&gt;.zip</code></pre>
+  <p>没有命令行？直接右键把文件夹压成 zip 也行：<b>zip 最外层放 index.html 和 meta.json</b>。
+    然后把 zip 传到网盘（或你的仓库），把链接填进 Issue。</p>
+
+  <h2>方式 B · 让 AI 代劳（推荐）</h2>
+  <p>把下面这段话复制给你的 AI（Claude Code / Codex / DSH / WorkBuddy 都行），它会帮你生成资料、检查、打包：</p>
+  <button class="copy" id="copyPrompt">复制这段话</button>
+  <pre id="promptText"><code>帮我把这个网页小游戏投稿到「学习游戏盒 · 玩家投稿」。
+先读投稿说明：https://pandapan02.github.io/learning-games/community/README.md
+1. 游戏目录里要有 index.html；没有 meta.json 就按说明创建（标题、署名、简介、学科、年级）。
+2. 下载工具：curl -fsSLO https://pandapan02.github.io/learning-games/community/submit.mjs
+   在游戏目录运行：node submit.mjs check  —— 把 ✗ 全部修掉、! 告诉我。
+3. 运行：node submit.mjs pack  —— 得到 dist/&lt;slug&gt;.zip。
+4. 把 zip 路径、游戏标题/署名/简介告诉我；我去提 Issue：
+   https://github.com/pandapan02/learning-games/issues/new?template=game-submission.yml
+不要改动游戏玩法；不要加广告或外链；不要删原文件。</code></pre>
+
+  <h2>方式 C · 直接提 GitHub Issue</h2>
+  <p><a class="btn" href="https://github.com/pandapan02/learning-games/issues/new?template=game-submission.yml" target="_blank" rel="noopener">打开投稿表单 →</a></p>
+  <p>按表单填：游戏名、署名、简介、学科/年级、zip 链接（网盘或你的仓库）。</p>
+
+  <h2>meta.json 怎么写</h2>
+  <table>
+    <tr><th>字段</th><th>说明</th></tr>
+    <tr><td>title</td><td>游戏名（必填）</td></tr>
+    <tr><td>author</td><td>署名（必填）</td></tr>
+    <tr><td>desc</td><td>一句话介绍（必填）</td></tr>
+    <tr><td>slug</td><td>小写字母/数字/短横线，作网址和文件夹名（不填自动生成）</td></tr>
+    <tr><td>subject / grade / tags</td><td>学科、年级、标签（可选）</td></tr>
+    <tr><td>entry</td><td>入口文件，默认 index.html</td></tr>
+    <tr><td>cover</td><td>封面图文件名（可选）</td></tr>
+    <tr><td>source</td><td>原始仓库/试玩地址（可选）</td></tr>
+  </table>
+
+  <p>审核通过后，我会把你的游戏放到 <code>community/games/&lt;slug&gt;/</code>，更新列表，GitHub Pages 上线。</p>
+
+  <footer>投稿说明全文：<a href="./README.md">community/README.md</a> · 有问题开 <a href="https://github.com/pandapan02/learning-games/issues">Issue</a></footer>
+</div>
+<script>
+document.getElementById('copyPrompt').addEventListener('click', function () {
+  var txt = document.getElementById('promptText').innerText.replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  var done = function () { this.textContent = '已复制 ✓'; setTimeout(function () { document.getElementById('copyPrompt').textContent = '复制这段话'; }, 1500); }.bind(this);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done, function () { fallback(txt, done); });
+  } else fallback(txt, done);
+  function fallback(t, cb) {
+    var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); cb();
+  }
+});
+</script>
+</body>
+</html>
