@@ -13,7 +13,8 @@
       ],
       "usphone": "lɔst",
       "unit": 3,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F615.svg"
     },
     {
       "name": "race",
@@ -22,7 +23,8 @@
       ],
       "usphone": "res",
       "unit": 3,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3C1.svg"
     },
     {
       "name": "dear",
@@ -49,7 +51,8 @@
       ],
       "usphone": "",
       "unit": 3,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3B5.svg"
     },
     {
       "name": "play the piano",
@@ -58,7 +61,8 @@
       ],
       "usphone": "",
       "unit": 3,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3B9.svg"
     },
     {
       "name": "sure",

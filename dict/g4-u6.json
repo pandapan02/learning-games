@@ -103,7 +103,8 @@
       ],
       "usphone": "'træfɪk laɪt",
       "unit": 6,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F6A6.svg"
     },
     {
       "name": "seat belt",
@@ -148,7 +149,8 @@
       ],
       "usphone": "'wɪndo",
       "unit": 6,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1FA9F.svg"
     },
     {
       "name": "head",
@@ -157,7 +159,8 @@
       ],
       "usphone": "hɛd",
       "unit": 6,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F5E3.svg"
     },
     {
       "name": "fire",
@@ -166,7 +169,8 @@
       ],
       "usphone": "'faɪr",
       "unit": 6,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F525.svg"
     },
     {
       "name": "follow",

@@ -13,7 +13,8 @@
       ],
       "usphone": "ˈhevi",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2693.svg"
     },
     {
       "name": "outside",
@@ -22,7 +23,8 @@
       ],
       "usphone": "ˌaʊtˈsaɪd",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3E0.svg"
     },
     {
       "name": "tip",
@@ -49,7 +51,8 @@
       ],
       "usphone": "ˈreɪnkoʊt",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F9E5.svg"
     },
     {
       "name": "also",
@@ -67,7 +70,8 @@
       ],
       "usphone": "ʌmˈbrelə",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2602.svg"
     },
     {
       "name": "dry",
@@ -76,7 +80,8 @@
       ],
       "usphone": "draɪ",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3DC.svg"
     },
     {
       "name": "stand",
@@ -85,7 +90,8 @@
       ],
       "usphone": "stænd",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F9CD.svg"
     },
     {
       "name": "right",
@@ -94,7 +100,8 @@
       ],
       "usphone": "raɪt",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/27A1.svg"
     },
     {
       "name": "maybe",
@@ -121,7 +128,8 @@
       ],
       "usphone": "ˌɪnˈdɔːrz",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3E0.svg"
     },
     {
       "name": "bad",
@@ -130,7 +138,8 @@
       ],
       "usphone": "bæd",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4A9.svg"
     },
     {
       "name": "stay away from",
@@ -166,7 +175,8 @@
       ],
       "usphone": "taɪˈfuːn",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F300.svg"
     },
     {
       "name": "swimming pool",
@@ -175,7 +185,8 @@
       ],
       "usphone": "",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3CA.svg"
     }
   ]
 }

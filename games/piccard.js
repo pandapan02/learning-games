@@ -13,7 +13,7 @@ LG.register({
   subjects: ['en'],
 
   mount: function (root, ctx) {
-    var pool = (ctx.dict || []).filter(function (w) { return w.emoji; });
+    var pool = (ctx.dict || []).filter(function (w) { return w.emoji || w.pic; });
 
     root.innerHTML =
       '<div id="pcWrap" style="display:flex;flex-direction:column;height:100%;width:100%;' +
@@ -71,6 +71,20 @@ LG.register({
       return b;
     }
 
+    function setPic(w) {
+      var base = (location.pathname.indexOf('/demo/') >= 0) ? '../' : '';
+      if (w.pic) {
+        picEl.innerHTML = '';
+        var im = document.createElement('img');
+        im.src = base + w.pic;
+        im.alt = '';
+        im.style.cssText = 'height:min(28vmin,30vh);width:auto;max-width:70vw;object-fit:contain;display:block';
+        picEl.appendChild(im);
+      } else {
+        picEl.textContent = w.emoji || '';
+      }
+    }
+
     function speak() {
       try { if (LG.speech && cur) LG.speech.speak(cur.name); } catch (e) {}
     }
@@ -97,7 +111,7 @@ LG.register({
       cur = list[idx++];
       revealed = false;
       tagEl.textContent = '看图记词 · 第 ' + idx + ' / ' + list.length + ' 张';
-      picEl.textContent = cur.emoji;
+      setPic(cur);
       wordEl.textContent = cur.name;
       phEl.textContent = '';
       meanEl.textContent = '';

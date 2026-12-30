@@ -99,10 +99,25 @@ LG.register({
     }
 
     /* ── 出题 ── */
+    function showPic(w) {
+      var el = document.getElementById('pwPic');
+      var base = (location.pathname.indexOf('/demo/') >= 0) ? '../' : '';
+      if (w.pic) {
+        el.innerHTML = '';
+        var im = document.createElement('img');
+        im.src = base + w.pic;
+        im.alt = '';
+        im.style.cssText = 'height:min(34vmin,180px);width:auto;max-width:60vw;object-fit:contain;display:block';
+        el.appendChild(im);
+      } else {
+        el.textContent = w.emoji || '';
+      }
+    }
+
     function nextQ() {
       if (inStage >= STAGES[stage].n) return endStage();
       answered = false; hinted = false;
-      var pool = (ctx.dict || []).filter(function (w) { return w.emoji; });
+      var pool = (ctx.dict || []).filter(function (w) { return w.emoji || w.pic; });
       if (!pool.length) {
         document.getElementById('pwPic').textContent = '❓';
         document.getElementById('pwTip').textContent = '这个词库没有配图';
@@ -113,7 +128,7 @@ LG.register({
       document.getElementById('pwTag').textContent =
         STAGES[stage].name + ' ' + (inStage + 1) + '/' + STAGES[stage].n +
         (streak >= 2 ? '　连对 ' + streak : '');
-      document.getElementById('pwPic').textContent = cur.emoji;
+      showPic(cur);
       document.getElementById('pwPh').textContent = '';
 
       var opts = [cur.name];

@@ -22,7 +22,8 @@
       ],
       "usphone": "wet",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/23F3.svg"
     },
     {
       "name": "nervous",
@@ -31,7 +32,8 @@
       ],
       "usphone": "nɝvəs",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F630.svg"
     },
     {
       "name": "ready",
@@ -40,7 +42,8 @@
       ],
       "usphone": "rɛdi",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F44D.svg"
     },
     {
       "name": "Take it easy.",
@@ -67,7 +70,8 @@
       ],
       "usphone": "praʊd",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F60E.svg"
     },
     {
       "name": "sad",
@@ -76,7 +80,8 @@
       ],
       "usphone": "sæd",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F622.svg"
     },
     {
       "name": "tired",
@@ -85,7 +90,8 @@
       ],
       "usphone": "ˈtaɪrd",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F62B.svg"
     },
     {
       "name": "hungry",
@@ -94,7 +100,8 @@
       ],
       "usphone": "ˈhʌŋgrɪ",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F924.svg"
     },
     {
       "name": "give",
@@ -103,7 +110,8 @@
       ],
       "usphone": "ɡɪv",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F91D.svg"
     },
     {
       "name": "jump",
@@ -112,7 +120,8 @@
       ],
       "usphone": "dʒʌmp",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/26F9.svg"
     },
     {
       "name": "back",
@@ -121,7 +130,8 @@
       ],
       "usphone": "bæk",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F519.svg"
     }
   ]
 }

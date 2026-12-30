@@ -13,7 +13,8 @@
       ],
       "usphone": "ɪk'saɪtɪd",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F929.svg"
     },
     {
       "name": "come",
@@ -22,7 +23,8 @@
       ],
       "usphone": "kʌm",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F44B.svg"
     },
     {
       "name": "worried",
@@ -31,7 +33,8 @@
       ],
       "usphone": "wɝrɪd",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F61F.svg"
     },
     {
       "name": "love",
@@ -40,7 +43,8 @@
       ],
       "usphone": "lʌv",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F48C.svg"
     },
     {
       "name": "wrong",
@@ -49,7 +53,8 @@
       ],
       "usphone": "rɔŋ",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/274C.svg"
     },
     {
       "name": "What's wrong?",
@@ -67,7 +72,8 @@
       ],
       "usphone": "faɪnd",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F50D.svg"
     },
     {
       "name": "here",
@@ -76,7 +82,8 @@
       ],
       "usphone": "hɪr",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4CD.svg"
     },
     {
       "name": "birthday",
@@ -85,7 +92,8 @@
       ],
       "usphone": "bɝθde",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F382.svg"
     },
     {
       "name": "card",
@@ -94,7 +102,8 @@
       ],
       "usphone": "kɑrd",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4C7.svg"
     },
     {
       "name": "nice",
@@ -103,7 +112,8 @@
       ],
       "usphone": "naɪs",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F44F.svg"
     },
     {
       "name": "happy",
@@ -112,7 +122,8 @@
       ],
       "usphone": "hæpɪ",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/263A.svg"
     },
     {
       "name": "angry",
@@ -121,7 +132,8 @@
       ],
       "usphone": "ˈæŋgrɪ",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F620.svg"
     },
     {
       "name": "make",
@@ -148,7 +160,8 @@
       ],
       "usphone": "dæns",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F483.svg"
     },
     {
       "name": "tango",
@@ -157,7 +170,8 @@
       ],
       "usphone": "ˈtæŋɡoʊ",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F57A.svg"
     },
     {
       "name": "break",
@@ -166,7 +180,8 @@
       ],
       "usphone": "brek",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4A5.svg"
     },
     {
       "name": "cup",
@@ -175,7 +190,8 @@
       ],
       "usphone": "kʌp",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F964.svg"
     },
     {
       "name": "cake",
@@ -184,7 +200,8 @@
       ],
       "usphone": "kek",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F370.svg"
     },
     {
       "name": "clean",
@@ -193,7 +210,8 @@
       ],
       "usphone": "klin",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F9F9.svg"
     },
     {
       "name": "fast",
@@ -202,7 +220,8 @@
       ],
       "usphone": "fæst",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3CE.svg"
     },
     {
       "name": "late",
@@ -211,7 +230,8 @@
       ],
       "usphone": "let",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/23F0.svg"
     },
     {
       "name": "party",
@@ -220,7 +240,8 @@
       ],
       "usphone": "pɑrti",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F389.svg"
     }
   ]
 }

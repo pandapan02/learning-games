@@ -13,7 +13,8 @@
       ],
       "usphone": "bɪ'ɡɪn",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/25B6.svg"
     },
     {
       "name": "weather",
@@ -22,7 +23,8 @@
       ],
       "usphone": "'wɛðɚ",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/26C5.svg"
     },
     {
       "name": "windy",
@@ -31,7 +33,8 @@
       ],
       "usphone": "'wɪndi",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F32C.svg"
     },
     {
       "name": "see",
@@ -49,7 +52,8 @@
       ],
       "usphone": "'snoɪ",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F328.svg"
     },
     {
       "name": "snowman",
@@ -58,7 +62,8 @@
       ],
       "usphone": "'snomæn",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2603.svg"
     },
     {
       "name": "rainy",
@@ -67,7 +72,8 @@
       ],
       "usphone": "'reni",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F327.svg"
     },
     {
       "name": "sunny",
@@ -76,7 +82,8 @@
       ],
       "usphone": "'sʌni",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2600.svg"
     },
     {
       "name": "most",
@@ -94,7 +101,8 @@
       ],
       "usphone": "'klaʊdi",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2601.svg"
     },
     {
       "name": "rain",
@@ -103,7 +111,8 @@
       ],
       "usphone": "ren",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F327.svg"
     },
     {
       "name": "cloud",
@@ -112,7 +121,8 @@
       ],
       "usphone": "klaʊd",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2601.svg"
     },
     {
       "name": "wind",
@@ -121,7 +131,8 @@
       ],
       "usphone": "wɪnd; (for v.) waɪnd",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F32C.svg"
     }
   ]
 }

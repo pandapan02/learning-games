@@ -13,7 +13,8 @@
       ],
       "usphone": "ɪk'saɪtɪd",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F929.svg"
     },
     {
       "name": "come",
@@ -22,7 +23,8 @@
       ],
       "usphone": "kʌm",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F44B.svg"
     },
     {
       "name": "worried",
@@ -31,7 +33,8 @@
       ],
       "usphone": "wɝrɪd",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F61F.svg"
     },
     {
       "name": "love",
@@ -40,7 +43,8 @@
       ],
       "usphone": "lʌv",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F48C.svg"
     },
     {
       "name": "wrong",
@@ -49,7 +53,8 @@
       ],
       "usphone": "rɔŋ",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/274C.svg"
     },
     {
       "name": "What's wrong?",
@@ -67,7 +72,8 @@
       ],
       "usphone": "faɪnd",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F50D.svg"
     },
     {
       "name": "here",
@@ -76,7 +82,8 @@
       ],
       "usphone": "hɪr",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4CD.svg"
     },
     {
       "name": "birthday",
@@ -85,7 +92,8 @@
       ],
       "usphone": "bɝθde",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F382.svg"
     },
     {
       "name": "card",
@@ -94,7 +102,8 @@
       ],
       "usphone": "kɑrd",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4C7.svg"
     },
     {
       "name": "nice",
@@ -103,7 +112,8 @@
       ],
       "usphone": "naɪs",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F44F.svg"
     },
     {
       "name": "happy",
@@ -112,7 +122,8 @@
       ],
       "usphone": "hæpɪ",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/263A.svg"
     },
     {
       "name": "angry",
@@ -121,7 +132,8 @@
       ],
       "usphone": "ˈæŋgrɪ",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F620.svg"
     },
     {
       "name": "make",
@@ -148,7 +160,8 @@
       ],
       "usphone": "dæns",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F483.svg"
     },
     {
       "name": "tango",
@@ -157,7 +170,8 @@
       ],
       "usphone": "ˈtæŋɡoʊ",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F57A.svg"
     },
     {
       "name": "break",
@@ -166,7 +180,8 @@
       ],
       "usphone": "brek",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4A5.svg"
     },
     {
       "name": "cup",
@@ -175,7 +190,8 @@
       ],
       "usphone": "kʌp",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F964.svg"
     },
     {
       "name": "cake",
@@ -184,7 +200,8 @@
       ],
       "usphone": "kek",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F370.svg"
     },
     {
       "name": "clean",
@@ -193,7 +210,8 @@
       ],
       "usphone": "klin",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F9F9.svg"
     },
     {
       "name": "fast",
@@ -202,7 +220,8 @@
       ],
       "usphone": "fæst",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3CE.svg"
     },
     {
       "name": "late",
@@ -211,7 +230,8 @@
       ],
       "usphone": "let",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/23F0.svg"
     },
     {
       "name": "party",
@@ -220,7 +240,8 @@
       ],
       "usphone": "pɑrti",
       "unit": 1,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F389.svg"
     },
     {
       "name": "feel",
@@ -238,7 +259,8 @@
       ],
       "usphone": "wet",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/23F3.svg"
     },
     {
       "name": "nervous",
@@ -247,7 +269,8 @@
       ],
       "usphone": "nɝvəs",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F630.svg"
     },
     {
       "name": "ready",
@@ -256,7 +279,8 @@
       ],
       "usphone": "rɛdi",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F44D.svg"
     },
     {
       "name": "Take it easy.",
@@ -283,7 +307,8 @@
       ],
       "usphone": "praʊd",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F60E.svg"
     },
     {
       "name": "sad",
@@ -292,7 +317,8 @@
       ],
       "usphone": "sæd",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F622.svg"
     },
     {
       "name": "tired",
@@ -301,7 +327,8 @@
       ],
       "usphone": "ˈtaɪrd",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F62B.svg"
     },
     {
       "name": "hungry",
@@ -310,7 +337,8 @@
       ],
       "usphone": "ˈhʌŋgrɪ",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F924.svg"
     },
     {
       "name": "give",
@@ -319,7 +347,8 @@
       ],
       "usphone": "ɡɪv",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F91D.svg"
     },
     {
       "name": "jump",
@@ -328,7 +357,8 @@
       ],
       "usphone": "dʒʌmp",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/26F9.svg"
     },
     {
       "name": "back",
@@ -337,7 +367,8 @@
       ],
       "usphone": "bæk",
       "unit": 2,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F519.svg"
     },
     {
       "name": "lost",
@@ -346,7 +377,8 @@
       ],
       "usphone": "lɔst",
       "unit": 3,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F615.svg"
     },
     {
       "name": "race",
@@ -355,7 +387,8 @@
       ],
       "usphone": "res",
       "unit": 3,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3C1.svg"
     },
     {
       "name": "dear",
@@ -382,7 +415,8 @@
       ],
       "usphone": "",
       "unit": 3,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3B5.svg"
     },
     {
       "name": "play the piano",
@@ -391,7 +425,8 @@
       ],
       "usphone": "",
       "unit": 3,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3B9.svg"
     },
     {
       "name": "sure",
@@ -868,7 +903,8 @@
       ],
       "usphone": "'træfɪk laɪt",
       "unit": 6,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F6A6.svg"
     },
     {
       "name": "seat belt",
@@ -913,7 +949,8 @@
       ],
       "usphone": "'wɪndo",
       "unit": 6,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1FA9F.svg"
     },
     {
       "name": "head",
@@ -922,7 +959,8 @@
       ],
       "usphone": "hɛd",
       "unit": 6,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F5E3.svg"
     },
     {
       "name": "fire",
@@ -931,7 +969,8 @@
       ],
       "usphone": "'faɪr",
       "unit": 6,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F525.svg"
     },
     {
       "name": "follow",
@@ -949,7 +988,8 @@
       ],
       "usphone": "bɪ'ɡɪn",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/25B6.svg"
     },
     {
       "name": "weather",
@@ -958,7 +998,8 @@
       ],
       "usphone": "'wɛðɚ",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/26C5.svg"
     },
     {
       "name": "windy",
@@ -967,7 +1008,8 @@
       ],
       "usphone": "'wɪndi",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F32C.svg"
     },
     {
       "name": "see",
@@ -985,7 +1027,8 @@
       ],
       "usphone": "'snoɪ",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F328.svg"
     },
     {
       "name": "snowman",
@@ -994,7 +1037,8 @@
       ],
       "usphone": "'snomæn",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2603.svg"
     },
     {
       "name": "rainy",
@@ -1003,7 +1047,8 @@
       ],
       "usphone": "'reni",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F327.svg"
     },
     {
       "name": "sunny",
@@ -1012,7 +1057,8 @@
       ],
       "usphone": "'sʌni",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2600.svg"
     },
     {
       "name": "most",
@@ -1030,7 +1076,8 @@
       ],
       "usphone": "'klaʊdi",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2601.svg"
     },
     {
       "name": "rain",
@@ -1039,7 +1086,8 @@
       ],
       "usphone": "ren",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F327.svg"
     },
     {
       "name": "cloud",
@@ -1048,7 +1096,8 @@
       ],
       "usphone": "klaʊd",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2601.svg"
     },
     {
       "name": "wind",
@@ -1057,7 +1106,8 @@
       ],
       "usphone": "wɪnd; (for v.) waɪnd",
       "unit": 7,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F32C.svg"
     },
     {
       "name": "outdoors",
@@ -1066,7 +1116,8 @@
       ],
       "usphone": "ˌaʊtˈdɔːrz",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3DD.svg"
     },
     {
       "name": "have a picnic",
@@ -1075,7 +1126,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F9FA.svg"
     },
     {
       "name": "fly a kite",
@@ -1084,7 +1136,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1FA81.svg"
     },
     {
       "name": "hey",
@@ -1093,7 +1146,8 @@
       ],
       "usphone": "heɪ",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F44B.svg"
     },
     {
       "name": "both",
@@ -1111,7 +1165,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F39E.svg"
     },
     {
       "name": "really",
@@ -1129,7 +1184,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3A6.svg"
     },
     {
       "name": "go camping",
@@ -1138,7 +1194,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3D5.svg"
     },
     {
       "name": "watch TV",
@@ -1147,7 +1204,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4FA.svg"
     },
     {
       "name": "ride a bike",
@@ -1156,7 +1214,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F6B2.svg"
     },
     {
       "name": "heavy",
@@ -1165,7 +1224,8 @@
       ],
       "usphone": "ˈhevi",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2693.svg"
     },
     {
       "name": "outside",
@@ -1174,7 +1234,8 @@
       ],
       "usphone": "ˌaʊtˈsaɪd",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3E0.svg"
     },
     {
       "name": "tip",
@@ -1201,7 +1262,8 @@
       ],
       "usphone": "ˈreɪnkoʊt",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F9E5.svg"
     },
     {
       "name": "also",
@@ -1219,7 +1281,8 @@
       ],
       "usphone": "ʌmˈbrelə",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/2602.svg"
     },
     {
       "name": "dry",
@@ -1228,7 +1291,8 @@
       ],
       "usphone": "draɪ",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3DC.svg"
     },
     {
       "name": "stand",
@@ -1237,7 +1301,8 @@
       ],
       "usphone": "stænd",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F9CD.svg"
     },
     {
       "name": "right",
@@ -1246,7 +1311,8 @@
       ],
       "usphone": "raɪt",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/27A1.svg"
     },
     {
       "name": "maybe",
@@ -1273,7 +1339,8 @@
       ],
       "usphone": "ˌɪnˈdɔːrz",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3E0.svg"
     },
     {
       "name": "bad",
@@ -1282,7 +1349,8 @@
       ],
       "usphone": "bæd",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4A9.svg"
     },
     {
       "name": "stay away from",
@@ -1318,7 +1386,8 @@
       ],
       "usphone": "taɪˈfuːn",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F300.svg"
     },
     {
       "name": "swimming pool",
@@ -1327,7 +1396,8 @@
       ],
       "usphone": "",
       "unit": 9,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3CA.svg"
     }
   ]
 }

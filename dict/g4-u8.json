@@ -13,7 +13,8 @@
       ],
       "usphone": "ˌaʊtˈdɔːrz",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3DD.svg"
     },
     {
       "name": "have a picnic",
@@ -22,7 +23,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F9FA.svg"
     },
     {
       "name": "fly a kite",
@@ -31,7 +33,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1FA81.svg"
     },
     {
       "name": "hey",
@@ -40,7 +43,8 @@
       ],
       "usphone": "heɪ",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F44B.svg"
     },
     {
       "name": "both",
@@ -58,7 +62,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F39E.svg"
     },
     {
       "name": "really",
@@ -76,7 +81,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3A6.svg"
     },
     {
       "name": "go camping",
@@ -85,7 +91,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F3D5.svg"
     },
     {
       "name": "watch TV",
@@ -94,7 +101,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F4FA.svg"
     },
     {
       "name": "ride a bike",
@@ -103,7 +111,8 @@
       ],
       "usphone": "",
       "unit": 8,
-      "emoji": ""
+      "emoji": "",
+      "pic": "assets/icons/openmoji/1F6B2.svg"
     }
   ]
 }
