@@ -1885,12 +1885,23 @@ function petStageOf(lv) {
       '@keyframes rh{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}' +
       '#rotateHint .t{font-size:20px;font-weight:800}' +
       '#rotateHint .s{font-size:14px;color:#8794a7}' +
-      '@media (orientation:portrait) and (max-width:820px){#rotateHint{display:flex}}';
+      '@media (orientation:portrait) and (max-width:820px){#rotateHint{display:flex}}' +
+      '#rotateHint.noRh{display:none!important}' +
+      '#rotateHint .noRhBtn{font-size:15px;font-weight:800;padding:10px 18px;border-radius:10px;' +
+        'background:#1b2230;border:1.5px solid #2a3442;color:#5bb8ff;cursor:pointer}';
     document.head.appendChild(st);
     var box = document.createElement('div');
     box.id = 'rotateHint';
     box.innerHTML = '<div class="ico">📱</div><div class="t">请把手机横过来</div>' +
-      '<div class="s">横屏后继续玩</div>';
+      '<div class="s">横屏后继续玩；不能横屏（或横屏看不到界面）就点下面</div>';
+    var noRhBtn = document.createElement('button');
+    noRhBtn.className = 'noRhBtn';
+    noRhBtn.textContent = '仍然竖屏继续 →';
+    noRhBtn.onclick = function () {
+      box.classList.add('noRh');
+      try { window.LG_VERTICAL_OK = true; } catch (e) {}
+    };
+    box.appendChild(noRhBtn);
     document.body.appendChild(box);
   }
 
