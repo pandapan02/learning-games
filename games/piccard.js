@@ -60,6 +60,9 @@ LG.register({
     var idx = 0, remembered = 0;
     var cur = null, revealed = false, done = false;
 
+    /* ── 跟读录音（零成本：只录 + 回放，不接云、不打分） ── */
+    var rec = null, recChunks = [], recStream = null, recUrl = null, recTimer = null, recording = false, recGen = 0;
+
     function btn(label, style, fn) {
       var b = document.createElement('button');
       b.textContent = label;
@@ -89,20 +92,90 @@ LG.register({
       try { if (LG.speech && cur) LG.speech.speak(cur.name); } catch (e) {}
     }
 
-    function showFace() {
-      actsEl.innerHTML = '';
-      actsEl.appendChild(btn('轻点揭晓 👆', { bg: 'rgba(255,200,87,.12)', border: '#ffc857', color: '#ffc857' }, reveal));
+    function stopStream() {
+      if (recStream) {
+        try { recStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        recStream = null;
+      }
     }
+    function cleanupRec() {
+      recGen++;
+      if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+      try { if (rec && rec.state && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+      rec = null; recording = false;
+      stopStream();
+    }
+    function resetRec() {
+      cleanupRec();
+      if (recUrl) { try { URL.revokeObjectURL(recUrl); } catch (e) {} recUrl = null; }
+      recChunks = [];
+    }
+    function toast(msg) { try { if (LG.toast) LG.toast(msg); } catch (e) {} }
+
+    function startRec() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        toast('这个浏览器不支持录音');
+        return;
+      }
+      resetRec();
+      var myGen = recGen;
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        if (myGen !== recGen) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
+        recStream = stream;
+        rec = new MediaRecorder(stream);
+        recChunks = [];
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+        rec.onstop = function () {
+          stopStream();
+          if (myGen !== recGen) return;
+          recUrl = URL.createObjectURL(new Blob(recChunks, { type: (rec && rec.mimeType) || 'audio/webm' }));
+          renderActs();
+        };
+        rec.start();
+        recording = true;
+        renderActs();
+        recTimer = setTimeout(stopRec, 8000);
+      }).catch(function () {
+        recording = false;
+        toast('麦克风没开（要允许麦克风权限）');
+        renderActs();
+      });
+    }
+    function stopRec() {
+      if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+      recording = false;
+      try { if (rec && rec.state && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+      renderActs();
+    }
+    function playRec() { if (recUrl) { try { new Audio(recUrl).play(); } catch (e) {} } }
+
+    function renderActs() {
+      actsEl.innerHTML = '';
+      if (!revealed) {
+        actsEl.appendChild(btn('轻点揭晓 👆', { bg: 'rgba(255,200,87,.12)', border: '#ffc857', color: '#ffc857' }, reveal));
+        return;
+      }
+      actsEl.appendChild(btn('🔊 再听一遍', { bg: '#16222f', border: '#2c4a66', color: '#5bb8ff' }, speak));
+      if (recording) {
+        actsEl.appendChild(btn('⏺ 结束', { bg: 'rgba(255,92,108,.12)', border: '#ff5c6c', color: '#ff8fa0' }, stopRec));
+      } else if (recUrl) {
+        actsEl.appendChild(btn('▶ 听我读的', { bg: '#16222f', border: '#2c4a66', color: '#5bb8ff' }, playRec));
+        actsEl.appendChild(btn('🎙 重录', { bg: '#161d27', border: '#2a3442', color: '#eef3f9' }, startRec));
+      } else {
+        actsEl.appendChild(btn('🎙 跟读', { bg: '#161d27', border: '#2a3442', color: '#eef3f9' }, startRec));
+      }
+      actsEl.appendChild(btn('✓ 记住了', { bg: 'rgba(61,220,151,.14)', border: '#3ddc97', color: '#3ddc97' }, function () { selfRate(true); }));
+      actsEl.appendChild(btn('↻ 再看一次', { bg: 'rgba(255,92,108,.12)', border: '#ff5c6c', color: '#ff8fa0' }, function () { selfRate(false); }));
+    }
+
+    function showFace() { renderActs(); }
 
     function reveal() {
       if (revealed || done) return;
       revealed = true;
       meanEl.textContent = (cur.trans || []).join('；') || '（没有释义）';
       phEl.textContent = cur.usphone ? '/' + cur.usphone + '/' : '';
-      actsEl.innerHTML = '';
-      actsEl.appendChild(btn('🔊 再听一遍', { bg: '#16222f', border: '#2c4a66', color: '#5bb8ff' }, speak));
-      actsEl.appendChild(btn('✓ 记住了', { bg: 'rgba(61,220,151,.14)', border: '#3ddc97', color: '#3ddc97' }, function () { selfRate(true); }));
-      actsEl.appendChild(btn('↻ 再看一次', { bg: 'rgba(255,92,108,.12)', border: '#ff5c6c', color: '#ff8fa0' }, function () { selfRate(false); }));
+      renderActs();
       speak();
     }
 
@@ -110,6 +183,7 @@ LG.register({
       if (idx >= list.length) return finish();
       cur = list[idx++];
       revealed = false;
+      resetRec();
       tagEl.textContent = '看图记词 · 第 ' + idx + ' / ' + list.length + ' 张';
       setPic(cur);
       wordEl.textContent = cur.name;
@@ -127,6 +201,7 @@ LG.register({
 
     function finish() {
       done = true;
+      resetRec();
       tagEl.textContent = '';
       picEl.textContent = remembered === list.length ? '🎉' : '💪';
       wordEl.textContent = '';
@@ -147,6 +222,7 @@ LG.register({
     return {
       destroy: function () {
         try { LG.speech && LG.speech.cancel && LG.speech.cancel(); } catch (e) {}
+        try { resetRec(); } catch (e) {}
         done = true;
       }
     };
